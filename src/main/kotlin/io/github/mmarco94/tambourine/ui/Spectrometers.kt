@@ -89,7 +89,8 @@ private inline fun DrawScope.spectrometerDrawer(
             val frequencyEnd = 2.0.pow(humanHearingRangeLog.progress(end))
             frequencies.avgInRange(frequencyStart, frequencyEnd)
         }
-        val heightPercentage = (amplitude * boost).toFloat().coerceIn(0f, size.height)
+        val rawAmp = (amplitude * boost).toFloat()
+        val heightPercentage = if (rawAmp.isFinite()) rawAmp.coerceIn(0f, 1f) else 0f
 
         drawer(start * size.width, end * size.width, heightPercentage)
     }
@@ -114,13 +115,13 @@ fun SmallFakeSpectrometers(
     val padding = 2.dp
     Canvas(modifier.padding(padding)) {
         val decodedSongData = decodedSongData
-        val songAmplitude = if (songLength != null && decodedSongData != null) {
-            val percent = position / songLength
+        val songAmplitude = if (songLength != null && songLength.isPositive() && decodedSongData != null && decodedSongData.maxAmplitude > 0.0) {
+            val percent = (position / songLength).coerceIn(0.0, 1.0)
             val realAmpl = decodedSongData.waveformsPerChannel.maxOf {
                 val index = (it.size * percent).roundToInt().coerceIn(it.indices)
                 it[index]
             }
-            0.1f + sqrt((realAmpl / decodedSongData.maxAmplitude).toFloat()) * 0.9f
+            0.1f + sqrt((realAmpl / decodedSongData.maxAmplitude).toFloat().coerceAtLeast(0f)) * 0.9f
         } else {
             0.2f
         }

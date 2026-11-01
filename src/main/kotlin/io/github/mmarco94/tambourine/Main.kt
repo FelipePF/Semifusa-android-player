@@ -140,11 +140,12 @@ class MainActivity : ComponentActivity() {
             var openSettings by remember { mutableStateOf(false) }
             val systemAppearance by systemAppearanceSettings()
 
-            BackHandler(enabled = openSettings || libraryTab != null || selectedPanel != Panel.LIBRARY) {
+            BackHandler(enabled = true) {
                 when {
                     openSettings -> openSettings = false
                     libraryTab != null -> libraryTab = null
                     selectedPanel != Panel.LIBRARY -> selectedPanel = Panel.LIBRARY
+                    else -> moveTaskToBack(true)
                 }
             }
 

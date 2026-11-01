@@ -463,33 +463,15 @@ private fun waveformAnimations(
     wfData: @Composable () -> Triple<Long, DoubleArray?, Double>,
     animationStates: MutableState<DoubleArray>,
 ) {
-    val anims = remember {
-        List(SongDecoder.WAVEFORM_SIZE) { Animatable(0f) }
-    }
-    val spring = remember { spring<Float>(stiffness = Spring.StiffnessVeryLow) }
     val wfdata = wfData()
-    val cs = rememberCoroutineScope()
-    LaunchedEffect(wfdata) {
+    LaunchedEffect(wfdata.first, wfdata.second, wfdata.third) {
         val (_, wf, scale) = wfdata
-        val targetState = DoubleArray(SongDecoder.WAVEFORM_SIZE) { index ->
-            val h = wf?.getOrZero(index)?.div(scale) ?: fakeHeight
+        val safeScale = if (scale > 0.0) scale else 1.0
+        animationStates.value = DoubleArray(SongDecoder.WAVEFORM_SIZE) { index ->
+            val h = wf?.getOrZero(index)?.div(safeScale) ?: fakeHeight
             val baseHeight = fakeHeight / 2
             baseHeight + h * (1 - baseHeight)
         }
-        anims.forEachIndexed { i, anim ->
-            val targetValue = targetState[i].toFloat()
-            if (anim.targetValue != targetValue) {
-                cs.launch {
-                    anim.animateTo(
-                        targetValue = targetValue,
-                        animationSpec = spring,
-                    )
-                }
-            }
-        }
-    }
-    animationStates.value = DoubleArray(SongDecoder.WAVEFORM_SIZE) {
-        anims[it].value.toDouble()
     }
 }
 
