@@ -300,7 +300,17 @@ private fun BottomBar(
     selectedPanel: Panel,
     selectPanel: (Panel) -> Unit,
 ) {
-    NavigationBar {
+    val theme by Preferences.theme.state
+    val isDark = when (theme) {
+        TambourineTheme.UserPreference.DARK,
+        TambourineTheme.UserPreference.AMOLED -> true
+        TambourineTheme.UserPreference.LIGHT -> false
+        TambourineTheme.UserPreference.AUTO ->
+            LocalAppearanceSettings.current.colorScheme == AppearanceSettings.ColorSchemePreference.DARK
+    }
+    NavigationBar(
+        containerColor = if (isDark) Color.Black else NavigationBarDefaults.containerColor,
+    ) {
         Panel.entries.forEach { panel ->
             NavigationBarItem(
                 panel == selectedPanel,
