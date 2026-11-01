@@ -61,13 +61,13 @@ object AppState {
             setOf(libFolder) + extra + fromIntent
         }
             .toLibrary()
-            .stateIn(appScope, started = SharingStarted.Eagerly, initialValue = LibraryCache.load())
+            .stateIn(appScope, started = SharingStarted.Eagerly, initialValue = null)
     }
 
     val player: PlayerController by lazy {
         PlayerController(
             coroutineScope = appScope,
-            quit = { activeActivity?.finish() },
+            quit = { activeActivity?.moveTaskToBack(true) },
             raise = {},
             musicLibrary = musicLibrary,
         )
@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
                             selectedPanel = selectedPanel,
                             selectPanel = { selectedPanel = it },
                             openSettings = { openSettings = true },
-                            closeApp = { finish() },
+                            closeApp = { moveTaskToBack(true) },
                             libraryTab = libraryTab,
                             selectLibraryTab = { libraryTab = it },
                         )

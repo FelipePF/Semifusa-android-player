@@ -36,18 +36,18 @@ fun SongListUI(
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
-            val counter = mutableMapOf<Any, Int>()
+            val counter = mutableMapOf<String, Int>()
             val itemsKeyed = items.associateWith { item ->
                 val key = when (item) {
-                    is SongListItem.AlbumListItem -> item.album.uniqueKey
-                    is SongListItem.ArtistListItem -> item.artist.uniqueKey
-                    is SongListItem.QueuedSongListItem -> item.song.uniqueKey
-                    is SongListItem.SongListItem -> item.song.uniqueKey
+                    is SongListItem.AlbumListItem -> "album:${item.album.artist.name}:${item.album.title}"
+                    is SongListItem.ArtistListItem -> "artist:${item.artist.name}"
+                    is SongListItem.QueuedSongListItem -> "queued:${item.song.file}"
+                    is SongListItem.SongListItem -> "song:${item.song.file}"
                 }
                 val count = counter.compute(key) { _, oldV ->
                     (oldV ?: 0) + 1
                 }
-                key to count
+                "$key#$count"
             }
             itemsIndexed(items, key = { _, item -> itemsKeyed.getValue(item) }) { index, item ->
                 val offset = if (index == listState.firstVisibleItemIndex) listState.firstVisibleItemScrollOffset else 0
