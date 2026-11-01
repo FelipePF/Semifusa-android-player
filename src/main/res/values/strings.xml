@@ -86,6 +86,7 @@
     <string name="theme_auto">Automatic</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
+    <string name="theme_amoled">AMOLED Black</string>
 
     <string name="help_play_a_song_title">Play a song</string>
     <string name="help_play_a_song_message">To begin, select a song from your library</string>

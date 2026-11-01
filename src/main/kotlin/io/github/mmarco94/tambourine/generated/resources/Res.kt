@@ -82,6 +82,7 @@ val Res.string.theme get() = R.string.theme
 val Res.string.theme_auto get() = R.string.theme_auto
 val Res.string.theme_dark get() = R.string.theme_dark
 val Res.string.theme_light get() = R.string.theme_light
+val Res.string.theme_amoled get() = R.string.theme_amoled
 
 val Res.string.help_play_a_song_title get() = R.string.help_play_a_song_title
 val Res.string.help_play_a_song_message get() = R.string.help_play_a_song_message

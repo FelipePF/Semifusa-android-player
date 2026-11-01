@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.mmarco94.tambourine.LocalAppearanceSettings
 import io.github.mmarco94.tambourine.generated.resources.Res
+import io.github.mmarco94.tambourine.generated.resources.theme_amoled
 import io.github.mmarco94.tambourine.generated.resources.theme_auto
 import io.github.mmarco94.tambourine.generated.resources.theme_dark
 import io.github.mmarco94.tambourine.generated.resources.theme_light
@@ -25,7 +26,10 @@ private const val TOO_BRIGHT_THRESHOLD_SATURATION = 0.3
 object TambourineTheme {
 
     enum class UserPreference(val nameRes: StringResource) {
-        AUTO(Res.string.theme_auto), LIGHT(Res.string.theme_light), DARK(Res.string.theme_dark),
+        AUTO(Res.string.theme_auto),
+        LIGHT(Res.string.theme_light),
+        DARK(Res.string.theme_dark),
+        AMOLED(Res.string.theme_amoled),
     }
 
     val shapes: Shapes = Shapes(
@@ -45,6 +49,7 @@ object TambourineTheme {
     data class ColorSchemeContainer(
         val light: ColorScheme,
         val dark: ColorScheme,
+        val amoled: ColorScheme,
     ) {
         @Composable
         fun auto(): ColorScheme {
@@ -52,6 +57,7 @@ object TambourineTheme {
             return when (theme) {
                 UserPreference.LIGHT -> light
                 UserPreference.DARK -> dark
+                UserPreference.AMOLED -> amoled
                 UserPreference.AUTO -> when (LocalAppearanceSettings.current.colorScheme) {
                     AppearanceSettings.ColorSchemePreference.LIGHT -> light
                     AppearanceSettings.ColorSchemePreference.NO_PREFERENCE -> light
@@ -101,6 +107,30 @@ object TambourineTheme {
                 tertiaryContainer = tertiary.darker().color,
                 onTertiaryContainer = tertiary.darker().contrast().color,
                 outlineVariant = Color.White.copy(alpha = 0.2f),
+            ),
+            amoled = darkColorScheme(
+                primary = primary.color,
+                onPrimary = primary.contrast().color,
+                primaryContainer = primary.darker(2f).color,
+                onPrimaryContainer = primary.darker(2f).contrast().color,
+                surface = Color.Black,
+                onSurface = Color.White,
+                background = Color.Black,
+                onBackground = Color.White,
+                surfaceContainer = Color.Black,
+                surfaceContainerLow = Color.Black,
+                surfaceContainerLowest = Color.Black,
+                surfaceContainerHigh = Color(0xFF0A0A0A),
+                surfaceContainerHighest = Color(0xFF121212),
+                secondary = secondary.color,
+                onSecondary = secondary.contrast().color,
+                secondaryContainer = secondary.darker(2f).color,
+                onSecondaryContainer = secondary.darker(2f).contrast().color,
+                tertiary = tertiary.color,
+                onTertiary = tertiary.contrast().color,
+                tertiaryContainer = tertiary.darker(2f).color,
+                onTertiaryContainer = tertiary.darker(2f).contrast().color,
+                outlineVariant = Color.White.copy(alpha = 0.15f),
             ),
             light = lightColorScheme(
                 primary = primary.color,

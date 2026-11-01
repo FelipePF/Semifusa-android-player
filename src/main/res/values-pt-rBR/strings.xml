@@ -85,6 +85,7 @@
     <string name="theme_auto">Automático</string>
     <string name="theme_dark">Escuro</string>
     <string name="theme_light">Claro</string>
+    <string name="theme_amoled">Preto AMOLED</string>
 
     <string name="help_play_a_song_title">Tocar uma música</string>
     <string name="help_play_a_song_message">Para começar, selecione uma música da sua biblioteca</string>

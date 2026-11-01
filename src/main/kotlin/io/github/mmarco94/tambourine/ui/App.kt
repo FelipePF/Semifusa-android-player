@@ -86,15 +86,20 @@ fun App(
                     openSettings = openSettings,
                     closeApp = closeApp,
                 ) { lib ->
-                    BoxWithConstraints {
-                        val w = constraints.maxWidth
-                        val large = w >= (BIG_SONG_ROW_DESIRED_WIDTH * 2).toPxApprox()
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val large = maxWidth >= 600.dp
+                        LaunchedEffect(large) {
+                            if (large && selectedPanel == PLAYER) {
+                                selectPanel(LIBRARY)
+                            }
+                        }
+                        val leftPanel = if (selectedPanel == PLAYER) LIBRARY else selectedPanel
                         val visiblePanels = if (large) {
-                            listOf(selectedPanel, PLAYER).distinct()
+                            listOf(leftPanel, PLAYER)
                         } else {
                             listOf(selectedPanel)
                         }
-                        Column {
+                        Column(Modifier.fillMaxSize()) {
                             BoxWithConstraints(
                                 modifier = Modifier.fillMaxWidth().weight(1f),
                             ) {
@@ -102,7 +107,7 @@ fun App(
                                     modifier = Modifier.fillMaxSize(),
                                     large = large,
                                     height = maxHeight,
-                                    selectedPanel = selectedPanel,
+                                    selectedPanel = if (large) leftPanel else selectedPanel,
                                     visiblePanels = visiblePanels,
                                     selectPanel = selectPanel,
                                     library = lib,
@@ -282,7 +287,7 @@ private fun RailBar(
             if (panel != PLAYER) {
                 NavigationRailItem(
                     panel == selectedPanel,
-                    onClick = { if (panel == selectedPanel) selectPanel(PLAYER) else selectPanel(panel) },
+                    onClick = { selectPanel(panel) },
                     icon = { Icon(panel.icon, null) },
                 )
             }

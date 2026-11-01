@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mmarco94.tambourine.data.AlbumCover
 import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.utils.FadeIn
+import io.github.mmarco94.tambourine.utils.Preferences
 import kotlin.time.Duration.Companion.milliseconds
 
 private val DEFAULT_BACKGROUND_FADE_IN_DURATION = 300.milliseconds
@@ -98,6 +99,11 @@ fun AlbumCover(
 
 @Composable
 fun AlbumCoverBackground(cover: AlbumCover?, modifier: Modifier) {
+    val theme by Preferences.theme.state
+    if (theme == TambourineTheme.UserPreference.AMOLED) {
+        Box(modifier.background(Color.Black))
+        return
+    }
     FadeIn(
         targetState = cover,
         duration = DEFAULT_BACKGROUND_FADE_IN_DURATION,
