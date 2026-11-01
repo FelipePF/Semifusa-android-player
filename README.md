@@ -1,55 +1,85 @@
-# Tambourine Music Player
+# Tambourine Music Player (Port para Android)
 
-_Your music, minus the clutter._
+_Sua música, sem distrações._
 
-A simple and straight-to-the point music player for your local library.
+Um reprodutor de música simples, rápido e direto ao ponto para a sua biblioteca local — agora portado nativamente para **Android** (`.apk`).
 
-<a href='https://flathub.org/apps/io.github.mmarco94.tambourine'><img width='240' alt='Download on Flathub' src='https://dl.flathub.org/assets/badges/flathub-badge-en.png'/></a>
+### 📥 Download e Instalação no Android
 
-![Main screen](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/main_window.png)
+Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Tambourine-android-port/releases) (ou diretamente o arquivo [`tambourine-android.apk`](tambourine-android.apk) na raiz do repositório) e instale no seu dispositivo Android (Android 8.0 / API 26 ou superior).
 
-### Features
+![Tela principal](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/main_window.png)
 
-- Browse your music collection
-- Play songs
-- That's it really (well... there is a bit more: lyrics, waveform, gapless playback, filter/sort, etc.)
+---
 
-### Tenets
+## 📱 Pensado para Celulares Dobráveis (Foldables)
 
-- Linux first
-- Local only: no internet connection will ever be established
-- Read-only: your music will be accessed only in read mode
-- Stateless: no cache/database/whatever will be created. The metadata in your songs _are_ the database
-- Imperfect: there will be use-cases that are not solved by this software, and that's fine
+Esta versão para Android foi projetada e otimizada especialmente para **celulares dobráveis (Foldables)**, além de smartphones convencionais e tablets:
 
-## Screenshots
+- **Layout Responsivo em Duas Colunas (Tela Aberta):** Quando o celular dobrável está aberto, o Tambourine aproveita toda a tela interna exibindo **dois painéis simultâneos lado a lado** — mantendo o **Player** sempre visível de um lado enquanto você navega pela **Biblioteca** ou pela **Fila de Reprodução** do outro, com barra lateral (`NavigationRail`).
+- **Modo Compacto Inteligente (Tela Externa / Fechado):** Com o aparelho fechado (ou em telas tradicionais), a interface se adapta automaticamente para o layout compacto de coluna única com **barra de navegação inferior (`BottomBar`)**.
+- **Continuidade sem Interrupções:** Ao abrir ou fechar o celular dobrável, o layout e os painéis fazem a transição em tempo real sem reiniciar a atividade e sem interromper a música em reprodução.
 
-![The currently playing queue](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/queue.png)
-![Light theme](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/7b7280ba2f4faf6f379e5c49545549a8c17f6f6b/screenshots/light_theme.png)
-![Artist filter and sorting options](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/filters.png)
-![Artist filter with lyrics](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/filter_lyrics.png)
-![The search interface](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/search.png)
-![Small window form factor](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/small.png)
+---
 
-## Translations
+### ✨ Funcionalidades
 
-The app is translated in:
+- **Escaneamento automático (`MediaStore`) + Seletor de Pastas/Arquivos:** Carrega automaticamente as músicas do aparelho ou permite escolher pastas e arquivos manualmente.
+- **Cores dinâmicas por álbum:** A paleta de cores de toda a interface se adapta suavemente à capa da música em reprodução (com suporte a tema Claro, Escuro e Automático).
+- **Forma de onda interativa:** Barra de progresso em formato de onda estéreo gerada a partir do áudio da faixa.
+- **Letras sincronizadas (`.lrc` e embutidas):** Acompanhe a letra em tempo real com rolagem automática e toque no verso para avançar/retroceder.
+- **Controles de mídia do Android (`MediaSession`):** Integração com controles na tela de bloqueio, barra de notificações e fones Bluetooth.
+- **Filtros e ordenação avançados:** Filtre e ordene rapidamente por artista, álbum, faixa, data, listas de reprodução (`.m3u`) ou busca textual.
 
-- English
-- Brazilian
-- Croatian
-- German
-- Italian
-- Russian
+### 🎯 Princípios do Projeto
 
-To add a translation, add a `string.xml` file in the appropriate folder
-inside [the app's resources](https://github.com/MMarco94/tambourine-music-player/tree/main/src/main/composeResources).
-For example, see
-the [Italian](https://github.com/MMarco94/tambourine-music-player/blob/main/src/main/composeResources/values-it/strings.xml)
-or the
-[Brazilian](https://github.com/MMarco94/tambourine-music-player/blob/main/src/main/composeResources/values-pt-rBR/strings.xml)
-translation files.
+- **100% Local e Offline:** Nenhuma conexão com a internet é estabelecida; suas músicas permanecem apenas no seu dispositivo.
+- **Somente Leitura:** Sua coleção de músicas é acessada apenas em modo de leitura, sem alterar seus arquivos originais.
+- **Leve e Direto:** Os próprios metadados das suas músicas são a fonte da verdade, sem bancos de dados pesados ou rastreadores.
 
-[DEVELOPMENT.md](DEVELOPMENT.md) has instructions on how to run the app, so you can validate the translation.
+---
 
-Please read https://kotlinlang.org/docs/multiplatform/compose-multiplatform-resources.html for more information.
+## 📸 Capturas de Tela
+
+![Fila de reprodução atual](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/queue.png)
+![Tema claro](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/7b7280ba2f4faf6f379e5c49545549a8c17f6f6b/screenshots/light_theme.png)
+![Filtro de artistas e opções de ordenação](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/filters.png)
+![Filtro de artista com letras](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/filter_lyrics.png)
+![Interface de busca](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/search.png)
+![Formato compacto (tela externa / smartphone)](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/small.png)
+
+---
+
+## 🌍 Traduções
+
+O aplicativo está traduzido para:
+
+- Português Brasileiro (`pt-rBR`)
+- Inglês (`en`)
+- Alemão (`de`)
+- Croata (`hr`)
+- Francês (`fr`)
+- Italiano (`it`)
+- Russo (`ru`)
+
+Para adicionar ou editar uma tradução, adicione um arquivo `strings.xml` na pasta correspondente dentro dos [recursos do app](src/main/res), como o arquivo em [Português Brasileiro](src/main/res/values-pt-rBR/strings.xml).
+
+---
+
+## 🛠️ Compilando o APK a partir do código-fonte
+
+Para gerar o `.apk` localmente via linha de comando:
+
+```bash
+./gradlew assembleRelease
+```
+
+O pacote assinado será gerado em `build/outputs/apk/release/tambourine-release.apk`.
+
+---
+
+## 💻 Projeto Original (Linux Desktop)
+
+Este repositório é um port para Android baseado no projeto original [Tambourine Music Player](https://github.com/MMarco94/tambourine-music-player) desenvolvido por [MMarco94](https://github.com/MMarco94) para Linux Desktop. Caso procure a versão original de Desktop para Linux, ela está disponível no Flathub:
+
+<a href='https://flathub.org/apps/io.github.mmarco94.tambourine'><img width='160' alt='Baixar no Flathub' src='https://dl.flathub.org/assets/badges/flathub-badge-en.png'/></a>
