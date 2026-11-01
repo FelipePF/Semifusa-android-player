@@ -59,8 +59,9 @@ sealed interface AlbumCover {
         override val fullHeight: Int,
         val file: Path,
         override val previewImage: ImageBitmap,
+        val precomputedPalette: List<Color>? = null,
     ) : AlbumCover {
-        override val colorPalette: List<Color> = previewImage.palette(4)
+        override val colorPalette: List<Color> = precomputedPalette ?: previewImage.palette(4)
         override val colorScheme: TambourineTheme.ColorSchemeContainer =
             TambourineTheme.colorScheme(colorPalette.map { it.hsb() })
 
@@ -88,8 +89,9 @@ sealed interface AlbumCover {
         override val fullHeight: Int,
         val uri: Uri,
         override val previewImage: ImageBitmap,
+        val precomputedPalette: List<Color>? = null,
     ) : AlbumCover {
-        override val colorPalette: List<Color> = previewImage.palette(4)
+        override val colorPalette: List<Color> = precomputedPalette ?: previewImage.palette(4)
         override val colorScheme: TambourineTheme.ColorSchemeContainer =
             TambourineTheme.colorScheme(colorPalette.map { it.hsb() })
 
@@ -119,8 +121,9 @@ sealed interface AlbumCover {
         override val fullWidth: Int,
         override val fullHeight: Int,
         override val previewImage: ImageBitmap,
+        precomputedPalette: List<Color>? = null,
     ) : AlbumCover {
-        override val colorPalette: List<Color> = previewImage.palette(4)
+        override val colorPalette: List<Color> = precomputedPalette ?: previewImage.palette(4)
         override val colorScheme: TambourineTheme.ColorSchemeContainer =
             TambourineTheme.colorScheme(colorPalette.map { it.hsb() })
 

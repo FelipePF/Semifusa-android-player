@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.documentfile.provider.DocumentFile
+import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.utils.Preferences
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,7 @@ fun AppSettingsWindow(close: () -> Unit) {
             cs.launch(Dispatchers.IO) {
                 val resolvedPath = resolveTreeUriToPath(treeUri)
                 if (resolvedPath != null) {
+                    LibraryCache.invalidate()
                     Preferences.libraryFolder.set(resolvedPath)
                 } else {
                     // Copy files from SAF DocumentTree into app imported music folder so standard file APIs can read them
@@ -54,6 +56,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                         val importDir = File(context.filesDir, "imported_music/${docTree.name ?: "folder"}")
                         importDir.mkdirs()
                         copyDocumentTree(context, docTree, importDir)
+                        LibraryCache.invalidate()
                         Preferences.libraryFolder.set(importDir.toPath())
                     }
                 }
@@ -84,8 +87,9 @@ fun AppSettingsWindow(close: () -> Unit) {
                     }
                 }
                 if (newPaths.isNotEmpty()) {
+                    LibraryCache.invalidate()
                     Preferences.extraPaths.set(Preferences.extraPaths.get() + newPaths)
-                    Preferences.libraryFolder.sendSignal()
+                    Preferences.requestLibraryRescan()
                 }
             }
         }
@@ -117,7 +121,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                         value = stringResource(if (scanDeviceMusic) Res.string.yes else Res.string.no),
                         modifier = Modifier.clickable {
                             Preferences.scanDeviceMusic.set(!scanDeviceMusic)
-                            Preferences.libraryFolder.sendSignal()
+                            Preferences.requestLibraryRescan()
                         },
                         leadingContent = { Icon(Icons.Default.LibraryMusic, contentDescription = null) },
                         tailingContent = {
@@ -125,7 +129,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 checked = scanDeviceMusic,
                                 onCheckedChange = {
                                     Preferences.scanDeviceMusic.set(it)
-                                    Preferences.libraryFolder.sendSignal()
+                                    Preferences.requestLibraryRescan()
                                 }
                             )
                         }

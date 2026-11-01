@@ -37,6 +37,16 @@ class LiveLibrary(
     private val partialDateParserCache = PartialDateParserCache()
 
     suspend fun start(flowCollector: FlowCollector<Library>) {
+        val cached = LibraryCache.load()
+        if (cached != null) {
+            logger.info {
+                val diff = creationTime.elapsedNow()
+                "Loaded cached library with ${cached.songs.size} songs in $diff"
+            }
+            flowCollector.emit(cached)
+            return
+        }
+
         val decoder = CoversDecoder(scope)
         val rawMetadatas = mutableMapOf<Path, RawMetadataSong>()
         val rawPlaylists = mutableMapOf<Path, List<M3uEntry>>()
@@ -60,6 +70,9 @@ class LiveLibrary(
         }
 
         val library = Library.from(rawMetadatas, rawPlaylists, rawImages, rawLyrics)
+        if (library.songs.isNotEmpty()) {
+            LibraryCache.save(library)
+        }
         logger.info {
             val diff = creationTime.elapsedNow()
             "Processed ${rawMetadatas.size} songs, ${rawPlaylists.size} playlists, ${rawImages.size} images, ${rawLyrics.size} lyrics ($diff since beginning)"

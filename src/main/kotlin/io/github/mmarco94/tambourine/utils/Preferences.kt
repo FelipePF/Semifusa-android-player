@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import io.github.mmarco94.tambourine.AppContextHolder
+import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.ui.TambourineTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -82,14 +83,19 @@ object Preferences {
         }
     )
 
+    fun requestLibraryRescan() {
+        LibraryCache.invalidate()
+        libraryFolder.sendSignal()
+    }
+
     class PreferenceContainer<T>(
         val read: () -> T,
         val write: (T) -> Unit,
     ) {
         private class Box<T>(val wrapped: T)
 
-        private val currentValueBoxed = MutableStateFlow(Box(read()))
-        private val currentValue = currentValueBoxed.map { it.wrapped }
+        private val currentValueBoxed by lazy { MutableStateFlow(Box(read())) }
+        private val currentValue by lazy { currentValueBoxed.map { it.wrapped } }
 
         val flow: Flow<T>
             get() = currentValue
@@ -102,7 +108,10 @@ object Preferences {
             }
 
         fun reloadFromDisk() {
-            currentValueBoxed.value = Box(read())
+            val diskValue = read()
+            if (diskValue != currentValueBoxed.value.wrapped) {
+                currentValueBoxed.value = Box(diskValue)
+            }
         }
 
         fun sendSignal() {

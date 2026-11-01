@@ -26,6 +26,7 @@ import io.github.mmarco94.tambourine.playerController
 import io.github.mmarco94.tambourine.ui.LibraryUIState.*
 import io.github.mmarco94.tambourine.ui.Panel.*
 import io.github.mmarco94.tambourine.utils.HSLColor
+import io.github.mmarco94.tambourine.utils.Preferences
 import io.github.mmarco94.tambourine.utils.hsb
 import io.github.mmarco94.tambourine.utils.throttle
 import org.jetbrains.compose.resources.StringResource
@@ -386,8 +387,13 @@ private fun LibraryEmptyComposable(openSettings: () -> Unit, closeApp: () -> Uni
                 Icons.Default.LibraryMusic,
                 stringResource(Res.string.empty_library),
             ) {
-                Button(openSettings) {
-                    Text(stringResource(Res.string.action_open_settings))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { Preferences.requestLibraryRescan() }) {
+                        Text(stringResource(Res.string.reload_library))
+                    }
+                    OutlinedButton(openSettings) {
+                        Text(stringResource(Res.string.action_open_settings))
+                    }
                 }
             }
         }

@@ -20,6 +20,7 @@ import androidx.documentfile.provider.DocumentFile
 import io.github.mmarco94.tambourine.audio.PlayerController
 import io.github.mmarco94.tambourine.audio.Position
 import io.github.mmarco94.tambourine.data.Library
+import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.data.SongQueue
 import io.github.mmarco94.tambourine.data.toLibrary
@@ -44,12 +45,14 @@ object AppContextHolder {
     var appContext: Context? = null
 }
 
-class MainActivity : ComponentActivity() {
+object AppState {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    val intentFiles = MutableStateFlow<List<Path>>(emptyList())
 
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private val intentFiles = MutableStateFlow<List<Path>>(emptyList())
+    @Volatile
+    var activeActivity: ComponentActivity? = null
 
-    private val musicLibrary: StateFlow<Library?> by lazy {
+    val musicLibrary: StateFlow<Library?> by lazy {
         combine(
             Preferences.libraryFolder.flow,
             Preferences.extraPaths.flow,
@@ -58,29 +61,26 @@ class MainActivity : ComponentActivity() {
             setOf(libFolder) + extra + fromIntent
         }
             .toLibrary()
-            .stateIn(appScope, started = SharingStarted.Eagerly, initialValue = null)
+            .stateIn(appScope, started = SharingStarted.Eagerly, initialValue = LibraryCache.load())
     }
 
-    private val player: PlayerController by lazy {
+    val player: PlayerController by lazy {
         PlayerController(
             coroutineScope = appScope,
-            quit = { finish() },
+            quit = { activeActivity?.finish() },
             raise = {},
             musicLibrary = musicLibrary,
         )
     }
+}
+
+class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppContextHolder.appContext = applicationContext
+        AppState.activeActivity = this
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        Preferences.libraryFolder.reloadFromDisk()
-        Preferences.scanDeviceMusic.reloadFromDisk()
-        Preferences.extraPaths.reloadFromDisk()
-        Preferences.useSystemDecorations.reloadFromDisk()
-        Preferences.fontScale.reloadFromDisk()
-        Preferences.theme.reloadFromDisk()
 
         handleViewIntent(intent)
 
@@ -94,8 +94,8 @@ class MainActivity : ComponentActivity() {
             val permissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()
             ) { granted ->
-                if (granted) {
-                    Preferences.libraryFolder.sendSignal()
+                if (granted && AppState.musicLibrary.value?.songs.isNullOrEmpty()) {
+                    Preferences.requestLibraryRescan()
                 }
             }
 
@@ -106,29 +106,27 @@ class MainActivity : ComponentActivity() {
                 ) == PackageManager.PERMISSION_GRANTED
                 if (!hasPerm) {
                     permissionLauncher.launch(permissionToRequest)
-                } else {
-                    Preferences.libraryFolder.sendSignal()
                 }
             }
 
             val cs = rememberCoroutineScope()
             var selectedPanel by remember { mutableStateOf(Panel.LIBRARY) }
             var libraryTab: LibraryHeaderTab? by remember { mutableStateOf(null) }
-            val filesFromArgs by intentFiles.collectAsState()
+            val filesFromArgs by AppState.intentFiles.collectAsState()
 
             val library by remember {
-                val ms = mutableStateOf<Library?>(null)
+                val ms = mutableStateOf<Library?>(AppState.musicLibrary.value)
                 var done = false
                 cs.launch(start = CoroutineStart.UNDISPATCHED) {
-                    musicLibrary
+                    AppState.musicLibrary
                         .onEach { lib ->
                             if (lib != null && !done) {
                                 done = true
                                 if (filesFromArgs.isNotEmpty()) {
                                     val queue = createQueue(lib, filesFromArgs)
                                     if (queue != null) {
-                                        player.transformQueue { queue to Position.Current }
-                                        player.play()
+                                        AppState.player.transformQueue { queue to Position.Current }
+                                        AppState.player.play()
                                         selectedPanel = Panel.PLAYER
                                     }
                                 }
@@ -151,7 +149,7 @@ class MainActivity : ComponentActivity() {
             }
 
             CompositionLocalProvider(
-                playerController provides player,
+                playerController provides AppState.player,
                 LocalAppearanceSettings provides systemAppearance,
             ) {
                 MaterialTheme(TambourineTheme.getDefaultScheme()) {
@@ -175,6 +173,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        if (AppState.activeActivity === this) {
+            AppState.activeActivity = null
+        }
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleViewIntent(intent)
@@ -183,7 +188,7 @@ class MainActivity : ComponentActivity() {
     private fun handleViewIntent(intent: Intent?) {
         val dataUri: Uri = intent?.data ?: return
         if (intent.action == Intent.ACTION_VIEW) {
-            appScope.launch(Dispatchers.IO) {
+            AppState.appScope.launch(Dispatchers.IO) {
                 try {
                     val doc = DocumentFile.fromSingleUri(this@MainActivity, dataUri)
                     val fileName = doc?.name ?: "opened_${dataUri.hashCode()}.mp3"
@@ -196,7 +201,8 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     val path = dest.toPath()
-                    intentFiles.value = listOf(path)
+                    LibraryCache.invalidate()
+                    AppState.intentFiles.value = listOf(path)
                     Preferences.extraPaths.set(Preferences.extraPaths.get() + path)
                 } catch (_: Exception) {
                 }
