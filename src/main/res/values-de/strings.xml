@@ -35,7 +35,7 @@
     <string name="choose">Auswählen</string>
     <string name="artists">Künstler</string>
     <string name="albums">Alben</string>
-    <string name="songs">Songs</string>>
+    <string name="songs">Songs</string>
     <plurals name="n_songs">
         <item quantity="one">%1$d Song</item>
         <item quantity="other">%1$d Songs</item>

@@ -1,4 +1,5 @@
 <resources>
+    <string name="app_name" translatable="false">Tambourine</string>
     <string name="main_menu_library">Library</string>
     <string name="main_menu_queue">Queue</string>
     <string name="main_menu_player">Player</string>
@@ -94,4 +95,9 @@
     <string name="duration_hours">%1$dh</string>
     <string name="duration_minutes">%1$dm</string>
     <string name="duration_seconds">%1$ss</string>
+
+    <string name="scan_device_music">Scan device music (MediaStore)</string>
+    <string name="open_audio_files">Open audio files</string>
+    <string name="grant_permission">Grant audio permission</string>
+    <string name="permission_required_message">Allow access to audio files to load your music library</string>
 </resources>

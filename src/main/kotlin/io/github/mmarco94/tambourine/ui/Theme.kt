@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import io.github.mmarco94.klibportal.portals.Settings
 import io.github.mmarco94.tambourine.LocalAppearanceSettings
 import io.github.mmarco94.tambourine.generated.resources.Res
 import io.github.mmarco94.tambourine.generated.resources.theme_auto
@@ -54,9 +53,9 @@ object TambourineTheme {
                 UserPreference.LIGHT -> light
                 UserPreference.DARK -> dark
                 UserPreference.AUTO -> when (LocalAppearanceSettings.current.colorScheme) {
-                    Settings.Appearance.ColorScheme.LIGHT -> light
-                    Settings.Appearance.ColorScheme.NO_PREFERENCE -> light
-                    Settings.Appearance.ColorScheme.DARK -> dark
+                    AppearanceSettings.ColorSchemePreference.LIGHT -> light
+                    AppearanceSettings.ColorSchemePreference.NO_PREFERENCE -> light
+                    AppearanceSettings.ColorSchemePreference.DARK -> dark
                 }
             }
         }

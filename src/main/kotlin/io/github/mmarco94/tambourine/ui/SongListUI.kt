@@ -4,16 +4,9 @@ import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.copy
-import androidx.compose.foundation.LocalScrollbarStyle
-import androidx.compose.foundation.VerticalScrollbar
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.v2.ScrollbarAdapter
-import androidx.compose.foundation.v2.maxScrollOffset
-import androidx.compose.material3.DividerDefaults
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -22,12 +15,8 @@ import androidx.compose.ui.unit.dp
 import io.github.mmarco94.tambourine.data.SongListItem
 import io.github.mmarco94.tambourine.data.SongQueueController
 import io.github.mmarco94.tambourine.playerController
-import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlin.math.abs
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
-
-private val logger = KotlinLogging.logger {}
 
 /** The ideal position of the focused item in the screen */
 private const val TARGET_POSITION_ON_SCREEN = 0.2f
@@ -40,10 +29,10 @@ fun SongListUI(
     controller: SongQueueController,
     contentPadding: PaddingValues = PaddingValues(bottom = 128.dp),
 ) {
-    val state = state()
+    val listState = state()
     Box {
         LazyColumn(
-            state = state,
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
@@ -61,7 +50,7 @@ fun SongListUI(
                 key to count
             }
             itemsIndexed(items, key = { _, item -> itemsKeyed.getValue(item) }) { index, item ->
-                val offset = if (index == state.firstVisibleItemIndex) state.firstVisibleItemScrollOffset else 0
+                val offset = if (index == listState.firstVisibleItemIndex) listState.firstVisibleItemScrollOffset else 0
                 when (item) {
                     is SongListItem.ArtistListItem -> {
                         ArtistRow(maxTrackNumber, item.artist, item.songs, offset, controller)
@@ -95,112 +84,6 @@ fun SongListUI(
                 }
             }
         }
-        VerticalScrollbar(
-            modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight(),
-            adapter = rememberSongListScrollbarAdapter(items, state),
-            style = LocalScrollbarStyle.current.copy(
-                minimalHeight = 64.dp,
-            )
-        )
-    }
-}
-
-@Composable
-private fun computeApproximateItemHeights(items: List<SongListItem>): Pair<List<Dp>, List<Dp>> {
-    val songHeight = songRowEstimateHeight()
-    val songHeightWithInfo = songRowEstimateHeight(showInfo = true)
-    val songHeightWithAll = songRowEstimateHeight(showInfo = true, showAlbum = true)
-
-    val itemsHeight = remember(items, songHeight, songHeightWithInfo, songHeightWithAll) {
-        items.map { item ->
-            when (item) {
-                is SongListItem.AlbumListItem -> when (item.songs.size) {
-                    // Same as the item height
-                    in 0..ALBUM_ROW_SHOW_ALBUM_INFO_THRESHOLD -> songHeightWithInfo * item.songs.size
-                    // Max of items, album
-                    else -> maxOf(240.dp, songHeight * item.songs.size)
-                } + DividerDefaults.Thickness
-
-                is SongListItem.ArtistListItem -> songHeightWithAll * item.songs.size + DividerDefaults.Thickness
-                is SongListItem.QueuedSongListItem -> songHeightWithAll
-                is SongListItem.SongListItem -> songHeightWithAll
-            }
-        }
-    }
-    val itemsOffsets = remember(itemsHeight) {
-        itemsHeight.runningFold(0.dp) { a, b -> a + b }
-    }
-    return itemsHeight to itemsOffsets
-}
-
-@Composable
-private fun rememberSongListScrollbarAdapter(
-    items: List<SongListItem>,
-    scrollState: LazyListState,
-): ScrollbarAdapter {
-    val (itemsHeight, itemsOffsets) = computeApproximateItemHeights(items)
-    val density = LocalDensity.current
-    // Inspired by LazyLineContentAdapter
-    return object : ScrollbarAdapter {
-        private fun offsetOf(index: Int): Double {
-            with(density) {
-                val base = itemsOffsets.getOrNull(index)?.toPx() ?: 0f
-                val diff = scrollState.layoutInfo.visibleItemsInfo.sumOf { item ->
-                    if (item.index !in itemsHeight.indices) {
-                        item.size.toDouble()
-                    } else if (item.index < index) {
-                        val diff = item.size.toDouble() - itemsHeight[item.index].toPx()
-                        if (diff.absoluteValue > 1) {
-                            logger.trace { "Element at index ${item.index} has unexpected height! Expecting ${itemsHeight[item.index]}, found ${item.size.toDp()}" }
-                        }
-                        diff
-                    } else 0.0
-                }
-                return base + diff
-            }
-        }
-
-        override val scrollOffset: Double
-            get() {
-                val firstItem = scrollState.layoutInfo.visibleItemsInfo.minByOrNull { it.index }
-                return if (firstItem == null) {
-                    0.0
-                } else {
-                    offsetOf(firstItem.index) - firstItem.offset
-                }
-            }
-        override val contentSize: Double
-            get() {
-                return offsetOf(itemsOffsets.lastIndex) +
-                        scrollState.layoutInfo.beforeContentPadding +
-                        scrollState.layoutInfo.afterContentPadding
-            }
-        override val viewportSize: Double
-            get() = scrollState.layoutInfo.viewportSize.height.toDouble()
-
-        override suspend fun scrollTo(scrollOffset: Double) {
-            val distance = scrollOffset - this.scrollOffset
-
-            // if we scroll less than viewport we need to use scrollBy function to avoid
-            // undesirable scroll jumps (when an item size is different)
-            //
-            // if we scroll more than viewport we should immediately jump to this position
-            // without recreating all items between the current and the new position
-            if (abs(distance) <= viewportSize) {
-                scrollState.scrollBy(distance.toFloat())
-            } else {
-                snapTo(scrollOffset)
-            }
-        }
-
-        private suspend fun snapTo(scrollOffset: Double) {
-            val scrollOffsetCoerced = scrollOffset.coerceIn(0.0, maxScrollOffset)
-            val index = itemsOffsets.indices
-                .indexOfLast { offsetOf(it) < scrollOffsetCoerced }
-                .coerceIn(items.indices)
-            val offset = (scrollOffsetCoerced - offsetOf(index)).roundToInt()
-            scrollState.scrollToItem(index, offset)
-        }
     }
 }
 
@@ -222,11 +105,6 @@ fun rememberLazySongListState(
     return checkNotNull(ret.value)
 }
 
-/**
- * A very complicated machine to keep the currently playing item on the screen.
- * @param tryNotToScroll if true, will scroll only if focused item is near the edges of the screen
- * @return this weird interface is because of performances
- */
 @Composable
 fun rememberInjectedLazySongListState(
     height: Dp,
@@ -306,10 +184,9 @@ fun rememberInjectedLazySongListState(
             pos == 0 && listState.layoutInfo.visibleItemsInfo.any { it.index == listState.layoutInfo.totalItemsCount - 1 }
         val isMovingToLast =
             pos == listState.layoutInfo.totalItemsCount - 1 && listState.layoutInfo.visibleItemsInfo.any { it.index == 0 }
-        // Whether the focused element is already "pretty centered" in the screen
         val insideTheScreen = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == pos }?.let { itemInfo ->
-            val pos = with(density) { itemInfo.offset.toDp() } + positionInItem
-            pos in (height * TARGET_POSITION_ON_SCREEN..height * (1 - TARGET_POSITION_ON_SCREEN))
+            val p = with(density) { itemInfo.offset.toDp() } + positionInItem
+            p in (height * TARGET_POSITION_ON_SCREEN..height * (1 - TARGET_POSITION_ON_SCREEN))
         } ?: false
         val shouldTriggerScroll =
             !(insideTheScreen && tryNotToScroll) && (isVisible || isMovingToFirst || isMovingToLast || sortOrder != sorter)
@@ -322,8 +199,7 @@ fun rememberInjectedLazySongListState(
     }
 }
 
-private val maxDistance = 2500.dp
-
+@Suppress("UNUSED_PARAMETER")
 private suspend fun resumableScroll(
     state: LazyListState,
     targetIndex: Int,
@@ -331,28 +207,11 @@ private suspend fun resumableScroll(
     animationState: MutableState<AnimationState<Float, AnimationVector1D>>,
     density: Density,
 ) {
-    var animationState by animationState
-    val maxDistancePx = with(density) { maxDistance.toPx().toInt() }
-    state.scroll {
-        val scrollScope = LazyLayoutScrollScope(state, this)
-        var distance = scrollScope.calculateDistanceTo(targetIndex, targetOffset)
-        while (distance.absoluteValue in 2..maxDistancePx) {
-            var prevValue = 0f
-            animationState = animationState.copy(value = 0f)
-            var totalScroll = 0f
-            animationState.animateTo(distance.toFloat(), sequentialAnimation = animationState.velocity != 0f) {
-                val delta = value - prevValue
-                prevValue = value
-                totalScroll += scrollBy(delta)
-            }
-            if (totalScroll.absoluteValue <= 1) {
-                // Scroll isn't scrolling. Let's just zap and call it a day
-                break
-            }
-            distance = scrollScope.calculateDistanceTo(targetIndex, targetOffset)
+    if (targetIndex >= 0) {
+        try {
+            state.animateScrollToItem(targetIndex, targetOffset)
+        } catch (_: Exception) {
+            state.scrollToItem(targetIndex, targetOffset)
         }
-        // Done!
-        animationState = AnimationState(0f)
-        scrollScope.snapToItem(targetIndex, targetOffset)
     }
 }

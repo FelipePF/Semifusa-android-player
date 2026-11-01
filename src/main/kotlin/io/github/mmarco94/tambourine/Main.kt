@@ -1,19 +1,22 @@
 package io.github.mmarco94.tambourine
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.configureSwingGlobalsForCompose
-import androidx.compose.ui.graphics.colorspace.ColorSpaces
-import androidx.compose.ui.input.key.*
-import androidx.compose.ui.platform.LocalFontFamilyResolver
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontSynthesis
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.window.WindowScope
-import androidx.compose.ui.window.awaitApplication
-import io.github.mmarco94.klibportal.portals.Settings
+import androidx.core.content.ContextCompat
+import androidx.documentfile.provider.DocumentFile
 import io.github.mmarco94.tambourine.audio.PlayerController
 import io.github.mmarco94.tambourine.audio.Position
 import io.github.mmarco94.tambourine.data.Library
@@ -22,92 +25,112 @@ import io.github.mmarco94.tambourine.data.SongQueue
 import io.github.mmarco94.tambourine.data.toLibrary
 import io.github.mmarco94.tambourine.ui.*
 import io.github.mmarco94.tambourine.utils.Preferences
-import io.github.mmarco94.tambourine.utils.loadDbusCollection
-import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.*
-import org.jetbrains.skia.FontMgr
-import org.slf4j.bridge.SLF4JBridgeHandler
-import java.awt.GraphicsEnvironment
-import java.awt.Toolkit
-import java.lang.reflect.Field
+import kotlinx.coroutines.launch
+import java.io.File
 import java.nio.file.Path
-import javax.swing.UIManager
-import kotlin.system.exitProcess
 import kotlin.time.Clock
 
-// This is the first instruction of the file by design
 val APP_EXECUTION_START = Clock.System.now()
 val playerController = staticCompositionLocalOf<PlayerController> { throw IllegalStateException() }
-val mainWindowScope = staticCompositionLocalOf<WindowScope> { throw IllegalStateException() }
-val LocalAppearanceSettings = compositionLocalOf<Settings.Appearance> { throw IllegalStateException() }
-private val logger = KotlinLogging.logger {}
+val LocalAppearanceSettings = compositionLocalOf<AppearanceSettings> { throw IllegalStateException() }
 
-fun main(args: Array<String>) {
-    Thread.currentThread().priority = Thread.MAX_PRIORITY
-    val filesFromArgs = args.map { Path.of(it) }
-    runBlocking {
-        preloadUiEnvironment()
-        preloadDbus()
+object AppContextHolder {
+    @Volatile
+    var appContext: Context? = null
+}
 
-        // Start loading ASAP
-        val musicLibrary: StateFlow<Library?> = Preferences.libraryFolder.flow
-            .map { lib -> setOf(lib) + filesFromArgs }
+class MainActivity : ComponentActivity() {
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val intentFiles = MutableStateFlow<List<Path>>(emptyList())
+
+    private val musicLibrary: StateFlow<Library?> by lazy {
+        combine(
+            Preferences.libraryFolder.flow,
+            Preferences.extraPaths.flow,
+            intentFiles,
+        ) { libFolder, extra, fromIntent ->
+            setOf(libFolder) + extra + fromIntent
+        }
             .toLibrary()
-            .stateIn(this, started = SharingStarted.Eagerly, null)
+            .stateIn(appScope, started = SharingStarted.Eagerly, initialValue = null)
+    }
 
-        // Uncomment to get all logs from ffsampledsp
-//         val root = java.util.logging.Logger.getLogger(com.tagtraum.ffsampledsp.FFNativeLibraryLoader::class.java.name)
-//         root.level = java.util.logging.Level.ALL
+    private val player: PlayerController by lazy {
+        PlayerController(
+            coroutineScope = appScope,
+            quit = { finish() },
+            raise = {},
+            musicLibrary = musicLibrary,
+        )
+    }
 
-        SLF4JBridgeHandler.removeHandlersForRootLogger()
-        SLF4JBridgeHandler.install()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        AppContextHolder.appContext = applicationContext
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
 
-        awaitApplication {
-            Thread.currentThread().priority = Thread.MAX_PRIORITY
+        Preferences.libraryFolder.reloadFromDisk()
+        Preferences.scanDeviceMusic.reloadFromDisk()
+        Preferences.extraPaths.reloadFromDisk()
+        Preferences.useSystemDecorations.reloadFromDisk()
+        Preferences.fontScale.reloadFromDisk()
+        Preferences.theme.reloadFromDisk()
 
-            remember {
-                // Changing the WM class so the icon for the window is properly set.
-                // Source - https://stackoverflow.com/a/29218320
-                try {
-                    val xToolkit = Toolkit.getDefaultToolkit()
-                    val awtAppClassNameField: Field = xToolkit.javaClass.getDeclaredField("awtAppClassName")
-                    awtAppClassNameField.setAccessible(true)
-                    awtAppClassNameField.set(xToolkit, "io.github.mmarco94.tambourine")
-                } catch (e: Exception) {
-                    logger.warn(e) { "Cannot change default WMClass" }
+        handleViewIntent(intent)
+
+        setContent {
+            val permissionToRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_AUDIO
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+
+            val permissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) { granted ->
+                if (granted) {
+                    Preferences.libraryFolder.sendSignal()
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                val hasPerm = ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    permissionToRequest
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!hasPerm) {
+                    permissionLauncher.launch(permissionToRequest)
+                } else {
+                    Preferences.libraryFolder.sendSignal()
                 }
             }
 
             val cs = rememberCoroutineScope()
-            // Using `alwaysOnTop` is the most reliable method. awt.Window.toFront() doesn't work :(
-            var bringToTop by remember { mutableStateOf(false) }
-            val player = remember {
-                PlayerController(
-                    cs,
-                    quit = { exitApplication() },
-                    raise = { bringToTop = true },
-                    musicLibrary = musicLibrary,
-                )
-            }
             var selectedPanel by remember { mutableStateOf(Panel.LIBRARY) }
             var libraryTab: LibraryHeaderTab? by remember { mutableStateOf(null) }
+            val filesFromArgs by intentFiles.collectAsState()
+
             val library by remember {
                 val ms = mutableStateOf<Library?>(null)
                 var done = false
                 cs.launch(start = CoroutineStart.UNDISPATCHED) {
                     musicLibrary
-                        .onEach {
-                            if (it != null && !done) {
+                        .onEach { lib ->
+                            if (lib != null && !done) {
                                 done = true
                                 if (filesFromArgs.isNotEmpty()) {
-                                    val queue = createQueue(it, filesFromArgs)
+                                    val queue = createQueue(lib, filesFromArgs)
                                     if (queue != null) {
                                         player.transformQueue { queue to Position.Current }
                                         player.play()
+                                        selectedPanel = Panel.PLAYER
                                     }
-                                } else if (it.songs.isNotEmpty()) {
-                                    player.warmUp(it.songs.random())
                                 }
                             }
                         }
@@ -115,41 +138,34 @@ fun main(args: Array<String>) {
                 }
                 ms
             }
+
             var openSettings by remember { mutableStateOf(false) }
             val systemAppearance by systemAppearanceSettings()
+
+            BackHandler(enabled = openSettings || libraryTab != null || selectedPanel != Panel.LIBRARY) {
+                when {
+                    openSettings -> openSettings = false
+                    libraryTab != null -> libraryTab = null
+                    selectedPanel != Panel.LIBRARY -> selectedPanel = Panel.LIBRARY
+                }
+            }
+
             CompositionLocalProvider(
                 playerController provides player,
                 LocalAppearanceSettings provides systemAppearance,
             ) {
                 MaterialTheme(TambourineTheme.getDefaultScheme()) {
-                    MainWindow(
-                        title = "Tambourine",
-                        onCloseRequest = ::exitApplication,
-                        onPreviewKeyEvent = { event ->
-                            handleKeypress(
-                                cs,
-                                event,
-                                player,
-                                libraryTab,
-                                { selectedPanel = it },
-                                { libraryTab = it })
-                        },
-                        alwaysOnTop = bringToTop.also { bringToTop = false },
-                    ) {
-                        val fontResolver = LocalFontFamilyResolver.current
-                        remember { cs.launch(Dispatchers.Default) { preloadFonts(fontResolver) } }
-                        CompositionLocalProvider(mainWindowScope provides this@MainWindow) {
-                            LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")
-                            App(
-                                library = library,
-                                selectedPanel = selectedPanel,
-                                selectPanel = { selectedPanel = it },
-                                openSettings = { openSettings = true },
-                                closeApp = ::exitApplication,
-                                libraryTab = libraryTab,
-                                selectLibraryTab = { libraryTab = it },
-                            )
-                        }
+                    Scaled {
+                        LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")
+                        App(
+                            library = library,
+                            selectedPanel = selectedPanel,
+                            selectPanel = { selectedPanel = it },
+                            openSettings = { openSettings = true },
+                            closeApp = { finish() },
+                            libraryTab = libraryTab,
+                            selectLibraryTab = { libraryTab = it },
+                        )
                     }
                     if (openSettings) {
                         AppSettingsWindow { openSettings = false }
@@ -157,52 +173,35 @@ fun main(args: Array<String>) {
                 }
             }
         }
-        exitProcess(0)
     }
-}
 
-private suspend fun preloadFonts(fontResolver: FontFamily.Resolver) {
-    coroutineScope {
-        val fonts = with(TambourineTheme.typography) {
-            listOf(
-                bodySmall, bodyMedium, bodyLarge,
-                labelSmall, labelMedium, labelLarge,
-                titleSmall, titleMedium, titleLarge,
-            )
-        }
-        for (font in fonts) {
-            launch(Dispatchers.Default) {
-                fontResolver.resolve(
-                    fontFamily = font.fontFamily,
-                    fontWeight = font.fontWeight ?: FontWeight.Normal,
-                    fontStyle = font.fontStyle ?: FontStyle.Normal,
-                    fontSynthesis = font.fontSynthesis ?: FontSynthesis.All,
-                )
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleViewIntent(intent)
+    }
+
+    private fun handleViewIntent(intent: Intent?) {
+        val dataUri: Uri = intent?.data ?: return
+        if (intent.action == Intent.ACTION_VIEW) {
+            appScope.launch(Dispatchers.IO) {
+                try {
+                    val doc = DocumentFile.fromSingleUri(this@MainActivity, dataUri)
+                    val fileName = doc?.name ?: "opened_${dataUri.hashCode()}.mp3"
+                    val importDir = File(filesDir, "imported_music/opened")
+                    importDir.mkdirs()
+                    val dest = File(importDir, fileName)
+                    contentResolver.openInputStream(dataUri)?.use { input ->
+                        dest.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    val path = dest.toPath()
+                    intentFiles.value = listOf(path)
+                    Preferences.extraPaths.set(Preferences.extraPaths.get() + path)
+                } catch (_: Exception) {
+                }
             }
         }
-    }
-}
-
-private fun CoroutineScope.preloadDbus() {
-    launch(Dispatchers.Default) {
-        loadDbusCollection()
-        loadInitialSystemTheme()
-    }
-}
-
-private fun CoroutineScope.preloadUiEnvironment() {
-    // Since this app includes no Swing component, we can avoid overriding its look and feel.
-    // This saves ~200ms of time of application setup, see `configureSwingGlobalsForCompose`
-    System.setProperty("skiko.rendering.laf.global", "false")
-    System.setProperty("compose.application.configure.swing.globals", "false")
-    @OptIn(ExperimentalComposeUiApi::class)
-    configureSwingGlobalsForCompose()
-    launch(Dispatchers.Default) {
-        GraphicsEnvironment.getLocalGraphicsEnvironment().defaultScreenDevice.defaultConfiguration
-        UIManager.getDefaults()
-        // Loading some classes with heavy static fields
-        FontMgr.default
-        ColorSpaces.Srgb
     }
 }
 
@@ -224,99 +223,4 @@ private fun createQueue(library: Library, filesFromArgs: List<Path>): SongQueue?
             position = 0,
         )
     }
-}
-
-private fun handleKeypress(
-    cs: CoroutineScope,
-    event: KeyEvent,
-    player: PlayerController,
-    libraryTab: LibraryHeaderTab?,
-    selectedPanel: (Panel) -> Unit,
-    selectLibraryTab: (LibraryHeaderTab?) -> Unit,
-): Boolean {
-    if (event.type == KeyEventType.KeyDown) {
-        if (event.isCtrlPressed) {
-            when (event.key) {
-                Key.S -> {
-                    cs.launch {
-                        player.transformQueue { queue ->
-                            queue?.toggleShuffle() to Position.Current
-                        }
-                    }
-                    return true
-                }
-
-                Key.R -> {
-                    cs.launch {
-                        player.transformQueue { queue ->
-                            queue?.toggleRepeat() to Position.Current
-                        }
-                    }
-                    return true
-                }
-
-                Key.DirectionLeft -> {
-                    cs.launch {
-                        player.transformQueue { queue ->
-                            queue?.previous() to Position.Current
-                        }
-                    }
-                    return true
-                }
-
-                Key.DirectionRight -> {
-                    cs.launch {
-                        player.transformQueue { queue ->
-                            queue?.next() to Position.Current
-                        }
-                    }
-                    return true
-                }
-
-                Key.F -> {
-                    selectedPanel(Panel.LIBRARY)
-                    selectLibraryTab(LibraryHeaderTab.SEARCH)
-                    return true
-                }
-            }
-        } else {
-            when (event.key) {
-                Key.Spacebar -> {
-                    if (libraryTab != LibraryHeaderTab.SEARCH) {
-                        cs.launch {
-                            if (player.pause) {
-                                player.play()
-                            } else {
-                                player.pause()
-                            }
-                        }
-                    }
-                    return true
-                }
-
-                Key.F1 -> {
-                    selectedPanel(Panel.LIBRARY)
-                    return true
-                }
-
-                Key.F2 -> {
-                    selectedPanel(Panel.QUEUE)
-                    return true
-                }
-
-                Key.F3 -> {
-                    selectedPanel(Panel.PLAYER)
-                    return true
-                }
-
-                Key.Escape -> {
-                    if (libraryTab != null) {
-                        selectLibraryTab(null)
-                        return true
-                    }
-                }
-            }
-        }
-    }
-    return false
 }

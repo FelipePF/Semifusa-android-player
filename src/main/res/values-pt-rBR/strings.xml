@@ -94,4 +94,9 @@
     <string name="duration_hours">%1$dh</string>
     <string name="duration_minutes">%1$dm</string>
     <string name="duration_seconds">%1$ss</string>
+
+    <string name="scan_device_music">Escanear músicas do aparelho (MediaStore)</string>
+    <string name="open_audio_files">Abrir arquivos de música</string>
+    <string name="grant_permission">Permitir acesso às músicas</string>
+    <string name="permission_required_message">Permita o acesso aos arquivos de áudio para carregar sua biblioteca</string>
 </resources>

@@ -1,7 +1,8 @@
 package io.github.mmarco94.tambourine.color
 
+import android.graphics.Bitmap
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import io.github.mmarco94.tambourine.color.ColorHistogram.Companion.idx
 
 @PublishedApi
@@ -53,13 +54,21 @@ class ColorHistogram(
         }
 
         fun build(image: ImageBitmap, sampling: Int): VBox {
-            val bitmap = image.asSkiaBitmap()
+            val rawBitmap = image.asAndroidBitmap()
+            val bitmap = if (rawBitmap.config == Bitmap.Config.HARDWARE) {
+                rawBitmap.copy(Bitmap.Config.ARGB_8888, false)
+            } else {
+                rawBitmap
+            }
             val histogram = IntArray(1 shl (3 * BITS_PER_COLOR))
             val maxColorValue = (1 shl BITS_PER_COLOR) - 1
             val shift: Int = 8 - BITS_PER_COLOR
             val imgWidth = bitmap.width
-            for (i in 0 until imgWidth * image.height step sampling) {
-                val pixel = bitmap.getColor(i % imgWidth, i / imgWidth)
+            val imgHeight = bitmap.height
+            val pixels = IntArray(imgWidth * imgHeight)
+            bitmap.getPixels(pixels, 0, imgWidth, 0, 0, imgWidth, imgHeight)
+            for (i in 0 until imgWidth * imgHeight step sampling) {
+                val pixel = pixels[i]
                 val r = (pixel shr 16 and 0xFF) shr shift
                 val g = (pixel shr 8 and 0xFF) shr shift
                 val b = (pixel and 0xFF) shr shift

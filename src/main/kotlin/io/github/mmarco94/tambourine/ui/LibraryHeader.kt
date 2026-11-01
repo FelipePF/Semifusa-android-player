@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,9 +14,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.v2.ScrollbarAdapter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -97,23 +94,14 @@ private class FilterSortPopupRenderer(
         SimpleListItem(item.description(), item)
     }
 
+    @Suppress("UNUSED_PARAMETER")
     @Composable
     fun BoxScope.ScrollBar(state: LazyListState) {
-        ScrollBar(rememberScrollbarAdapter(state))
     }
 
+    @Suppress("UNUSED_PARAMETER")
     @Composable
     fun BoxScope.ScrollBar(state: LazyGridState) {
-        ScrollBar(rememberScrollbarAdapter(state))
-    }
-
-    @Composable
-    private fun BoxScope.ScrollBar(adapter: ScrollbarAdapter) {
-        Box(Modifier.matchParentSize()) {
-            VerticalScrollbar(
-                modifier = Modifier.align(Alignment.CenterEnd), adapter = adapter
-            )
-        }
     }
 
     fun onClick(item: SortFilterOption) {
@@ -205,7 +193,6 @@ fun LibraryHeader(
                     FlowRow(
                         Modifier.padding(2.dp).weight(1f),
                         verticalArrangement = Arrangement.Center,
-                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         artistRenderer.Tag(tab, setTab)
                         albumRenderer.Tag(tab, setTab)

@@ -60,8 +60,8 @@
     <string name="album_sorter_date_description">Per data (più recenti prima)</string>
     <string name="album_sorter_date_inverse_description">Per data (più vecchi prima)</string>
     <string name="song_sorter_track">Traccia</string>
-    <string name="song_sorter_track_description">Per posizione nell'album</string>
-    <string name="song_sorter_track_inverse_description">Per posizione nell'album (inverso)</string>
+    <string name="song_sorter_track_description">Per posizione nell\'album</string>
+    <string name="song_sorter_track_inverse_description">Per posizione nell\'album (inverso)</string>
     <string name="song_sorter_title">Titolo</string>
     <string name="song_sorter_title_description">Per titolo</string>
     <string name="song_sorter_title_inverse_description">Per titolo (inverso)</string>

@@ -1,14 +1,13 @@
 package io.github.mmarco94.tambourine.ui
 
+import android.graphics.RuntimeShader
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import org.intellij.lang.annotations.Language
-import org.jetbrains.skia.RuntimeEffect
-import org.jetbrains.skia.RuntimeShaderBuilder
-
 
 @Language("AGSL")
 private const val paperLikeShader = """
@@ -19,16 +18,26 @@ half4 main(float2 uv) {
     return half4(noise1, noise2, noise3, 0.0);
 }"""
 
-private val paperLikeShaderBrush = ShaderBrush(
-    RuntimeShaderBuilder(RuntimeEffect.makeForShader(paperLikeShader))
-        .makeShader()
-)
+private val paperLikeShaderBrush: ShaderBrush? by lazy {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        try {
+            ShaderBrush(RuntimeShader(paperLikeShader))
+        } catch (_: Throwable) {
+            null
+        }
+    } else {
+        null
+    }
+}
 
 @Composable
 fun Modifier.paperNoise(strength: Float = 0.05f, baseBgColor: Color = Color.Transparent): Modifier {
+    val brush = paperLikeShaderBrush
     return drawWithContent {
         drawContent()
         drawRect(baseBgColor)
-        drawRect(paperLikeShaderBrush, alpha = strength)
+        if (brush != null && strength > 0f) {
+            drawRect(brush, alpha = strength)
+        }
     }
 }

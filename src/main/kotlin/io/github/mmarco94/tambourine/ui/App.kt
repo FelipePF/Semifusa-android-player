@@ -3,12 +3,8 @@ package io.github.mmarco94.tambourine.ui
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.LocalContextMenuRepresentation
-import androidx.compose.foundation.LocalScrollbarStyle
-import androidx.compose.foundation.defaultScrollbarStyle
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Home
@@ -77,17 +73,9 @@ fun App(
         colorScheme = mainImage?.colorScheme?.auto() ?: MaterialTheme.colorScheme,
         shapes = TambourineTheme.shapes,
     ) {
-        CompositionLocalProvider(
-            LocalScrollbarStyle provides defaultScrollbarStyle().copy(
-                thickness = 12.dp,
-                shape = RoundedCornerShape(6.dp),
-                unhoverColor = MaterialTheme.colorScheme.onBackground.copy(alpha = .12f),
-                hoverColor = MaterialTheme.colorScheme.onBackground.copy(alpha = .5f),
-            ),
-            LocalContextMenuRepresentation provides MenuContextRepresentation,
-        ) {
-            Surface(color = MaterialTheme.colorScheme.background) {
-                AlbumCoverBackground(mainImage, Modifier.fillMaxSize())
+        Surface(color = MaterialTheme.colorScheme.background) {
+            AlbumCoverBackground(mainImage, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().systemBarsPadding()) {
                 val libUIState by derivedStateOf {
                     if (player.queue != null) NORMAL else library.toUIState()
                 }

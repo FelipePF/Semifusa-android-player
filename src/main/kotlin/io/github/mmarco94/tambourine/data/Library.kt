@@ -10,9 +10,6 @@ import net.bjoernpetersen.m3u.model.M3uEntry
 import net.bjoernpetersen.m3u.model.MediaPath
 import net.bjoernpetersen.m3u.model.MediaUrl
 import java.nio.file.Path
-import javax.sound.sampled.AudioFormat
-import javax.sound.sampled.AudioInputStream
-import javax.sound.sampled.AudioSystem
 import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 import kotlin.time.Duration
@@ -99,21 +96,6 @@ data class Song(
                 (album == null || this.album.uniqueKey == album) &&
                 (playlist == null || this.uniqueKey in playlist.songSet) &&
                 (queryFilter.all { matches(it) })
-    }
-
-    fun audioStream(): AudioInputStream {
-        val audioStream: AudioInputStream = AudioSystem.getAudioInputStream(file.toFile())
-        val format: AudioFormat = audioStream.format
-        val pcmFormat = AudioFormat(
-            AudioFormat.Encoding.PCM_SIGNED,
-            format.sampleRate,
-            16,
-            format.channels,
-            2 * format.channels,
-            format.sampleRate,
-            format.isBigEndian,
-        )
-        return AudioSystem.getAudioInputStream(pcmFormat, audioStream)
     }
 }
 

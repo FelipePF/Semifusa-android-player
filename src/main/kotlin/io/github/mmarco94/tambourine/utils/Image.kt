@@ -1,16 +1,18 @@
 package io.github.mmarco94.tambourine.utils
 
-import org.jetbrains.skia.*
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import kotlin.math.roundToInt
 
+internal fun decodeByteArrayToBitmap(bytes: ByteArray): Bitmap? {
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+}
 
-/**
- * See the implementation of Image.toBitmap() for inspiration
- */
-internal fun Image.toBitmap(
+internal fun Bitmap.scaleToMin(
     minWidth: Int,
     minHeight: Int,
 ): Bitmap {
+    if (this.width <= 0 || this.height <= 0) return this
     val height = maxOf(
         ((minWidth * this.height).toFloat() / this.width).roundToInt(),
         minHeight,
@@ -19,17 +21,6 @@ internal fun Image.toBitmap(
         ((minHeight * this.width).toFloat() / this.height).roundToInt(),
         minWidth,
     ).coerceAtMost(this.width)
-    val bitmap = Bitmap()
-    bitmap.allocPixels(ImageInfo.makeN32(width, height, ColorAlphaType.PREMUL))
-    val canvas = Canvas(bitmap)
-    canvas.drawImageRect(
-        this,
-        Rect.makeWH(this.width.toFloat(), this.height.toFloat()),
-        Rect.makeWH(width.toFloat(), height.toFloat()),
-        SamplingMode.DEFAULT,
-        null,
-        true,
-    )
-    bitmap.setImmutable()
-    return bitmap
+    if (width == this.width && height == this.height) return this
+    return Bitmap.createScaledBitmap(this, width.coerceAtLeast(1), height.coerceAtLeast(1), true)
 }

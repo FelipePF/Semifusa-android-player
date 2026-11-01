@@ -5,12 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,10 +25,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
-import io.github.mmarco94.tambourine.mainWindowScope
+import io.github.mmarco94.tambourine.utils.Preferences
 
 @Composable
 fun Dp.toPxApprox(): Float = with(LocalDensity.current) { toPx() }
@@ -70,9 +71,6 @@ fun SingleLineText(
     )
 }
 
-/**
- * Like, IconButton, but might be bigger
- */
 @Composable
 fun BigIconButton(
     size: Dp,
@@ -119,7 +117,18 @@ fun IconButtonWithBG(
 
 @Composable
 fun WindowDraggableArea(content: @Composable () -> Unit) {
-    mainWindowScope.current.apply {
-        this.WindowDraggableArea(content = content)
+    content()
+}
+
+@Composable
+fun Scaled(content: @Composable () -> Unit) {
+    val fontScale = Preferences.fontScale.state.value
+    CompositionLocalProvider(
+        LocalDensity provides Density(
+            LocalDensity.current.density,
+            LocalDensity.current.fontScale * fontScale
+        )
+    ) {
+        content()
     }
 }

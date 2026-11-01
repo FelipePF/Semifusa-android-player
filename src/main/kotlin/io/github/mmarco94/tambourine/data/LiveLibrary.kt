@@ -1,21 +1,20 @@
-// It turns our it's faster to just use Dispatchers.Default rather than creating 64 threads
 @file:Suppress("BlockingMethodInNonBlockingContext")
 
 package io.github.mmarco94.tambourine.data
 
+import android.provider.MediaStore
+import io.github.mmarco94.tambourine.AppContextHolder
+import io.github.mmarco94.tambourine.utils.Preferences
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import net.bjoernpetersen.m3u.M3uParser
 import net.bjoernpetersen.m3u.model.M3uEntry
 import org.jetbrains.compose.resources.getSystemResourceEnvironment
-import java.nio.file.*
-import java.util.concurrent.atomic.AtomicInteger
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
@@ -24,246 +23,184 @@ import kotlin.time.TimeSource
 
 private val logger = KotlinLogging.logger {}
 
-private val PLAYLIST_EXTENSIONS = setOf("m3u")
+private val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8")
 private val IMAGES_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "bmp", "gif", "tiff")
 private val LYRICS_EXTENSIONS = setOf("lrc")
+private val AUDIO_EXTENSIONS = setOf("mp3", "flac", "ogg", "opus", "m4a", "aac", "wav", "wma", "alac", "aiff")
 
 class LiveLibrary(
     private val scope: CoroutineScope,
     private val roots: Set<Path>,
 ) {
     private val creationTime = TimeSource.Monotonic.markNow()
-    private val watchService: WatchService = FileSystems.getDefault().newWatchService()
-    private val watchServiceMutex = Mutex()
-    private val registeredKeys = mutableMapOf<Path, WatchKey>()
-    private val pendingEvents = AtomicInteger(0)
-
-    private var eventChannel = Channel<InternalEvent>()
-
     private val env = scope.async { getSystemResourceEnvironment() }
     private val partialDateParserCache = PartialDateParserCache()
 
-    private class MetadataCollection<T> {
-        val data = mutableMapOf<Path, T>()
-        val size get() = data.size
-        fun add(path: Path, item: T) {
-            data[path] = item
-        }
-
-        fun onFileDeleted(deletedPath: Path) {
-            data.keys.removeIf { path ->
-                path.startsWith(deletedPath)
-            }
-        }
-    }
-
     suspend fun start(flowCollector: FlowCollector<Library>) {
-        suspendCancellableCoroutine<Unit> { cont ->
-            scope.launch {
-                logger.info { "Started song loading" }
-                roots.forEach { root ->
-                    onNew(root, decoder = CoversDecoder(scope))
+        val decoder = CoversDecoder(scope)
+        val rawMetadatas = mutableMapOf<Path, RawMetadataSong>()
+        val rawPlaylists = mutableMapOf<Path, List<M3uEntry>>()
+        val rawImages = mutableMapOf<Path, Deferred<AlbumCover?>>()
+        val rawLyrics = mutableMapOf<Path, Lyrics>()
+
+        // 1. Scan Android MediaStore if enabled
+        if (Preferences.scanDeviceMusic.get()) {
+            scanMediaStore(decoder, rawMetadatas)
+        }
+
+        // 2. Scan custom folders/files in roots
+        for (root in roots) {
+            try {
+                if (root.exists()) {
+                    scanPathRecursive(root, decoder, rawMetadatas, rawPlaylists, rawImages, rawLyrics)
                 }
-                while (true) {
-                    val monitorKey = runInterruptible(Dispatchers.Default) {
-                        watchService.take()
-                    }
-                    val dirPath = monitorKey.watchable() as Path
-                    monitorKey.pollEvents().forEach { event ->
-                        onFileEvent(dirPath, event, decoder = CoversDecoder(scope))
-                    }
-                    if (!monitorKey.reset()) {
-                        monitorKey.cancel()
-                        break
-                    }
+            } catch (e: Exception) {
+                logger.warn(e) { "Could not scan path $root" }
+            }
+        }
+
+        val library = Library.from(rawMetadatas, rawPlaylists, rawImages, rawLyrics)
+        logger.info {
+            val diff = creationTime.elapsedNow()
+            "Processed ${rawMetadatas.size} songs, ${rawPlaylists.size} playlists, ${rawImages.size} images, ${rawLyrics.size} lyrics ($diff since beginning)"
+        }
+        flowCollector.emit(library)
+    }
+
+    private suspend fun scanMediaStore(
+        decoder: CoversDecoder,
+        rawMetadatas: MutableMap<Path, RawMetadataSong>,
+    ) {
+        val ctx = AppContextHolder.appContext ?: return
+        try {
+            val projection = arrayOf(
+                MediaStore.Audio.Media._ID,
+                MediaStore.Audio.Media.DATA,
+                MediaStore.Audio.Media.TITLE,
+                MediaStore.Audio.Media.ALBUM,
+                MediaStore.Audio.Media.ARTIST,
+                MediaStore.Audio.Media.ALBUM_ARTIST,
+                MediaStore.Audio.Media.DURATION,
+                MediaStore.Audio.Media.TRACK,
+                MediaStore.Audio.Media.YEAR,
+                MediaStore.Audio.Media.ALBUM_ID,
+            )
+            val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 OR ${MediaStore.Audio.Media.DURATION} > 1000"
+            ctx.contentResolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                selection,
+                null,
+                null
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                val dataCol = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
+                val titleCol = cursor.getColumnIndex(MediaStore.Audio.Media.TITLE)
+                val albumCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM)
+                val artistCol = cursor.getColumnIndex(MediaStore.Audio.Media.ARTIST)
+                val albumArtistCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST)
+                val durationCol = cursor.getColumnIndex(MediaStore.Audio.Media.DURATION)
+                val trackCol = cursor.getColumnIndex(MediaStore.Audio.Media.TRACK)
+                val yearCol = cursor.getColumnIndex(MediaStore.Audio.Media.YEAR)
+                val albumIdCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ID)
+
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idCol)
+                    val filePath = if (dataCol >= 0) cursor.getString(dataCol) else null
+                    val title = if (titleCol >= 0) cursor.getString(titleCol) else null
+                    val album = if (albumCol >= 0) cursor.getString(albumCol) else null
+                    val artist = if (artistCol >= 0) cursor.getString(artistCol) else null
+                    val albumArtist = if (albumArtistCol >= 0) cursor.getString(albumArtistCol) else null
+                    val durationMs = if (durationCol >= 0) cursor.getLong(durationCol) else 0L
+                    val track = if (trackCol >= 0) cursor.getInt(trackCol) else null
+                    val year = if (yearCol >= 0) cursor.getInt(yearCol) else null
+                    val albumId = if (albumIdCol >= 0) cursor.getLong(albumIdCol) else 0L
+
+                    val song = RawMetadataSong.fromMediaStoreRow(
+                        filePath = filePath,
+                        mediaId = id,
+                        albumId = albumId,
+                        title = title,
+                        album = album,
+                        artist = artist,
+                        albumArtist = albumArtist,
+                        durationMs = durationMs,
+                        rawTrack = track,
+                        year = year,
+                        decoder = decoder,
+                        env = env,
+                        partialDateParserCache = partialDateParserCache,
+                    )
+                    rawMetadatas[song.file] = song
                 }
             }
-            scope.launch {
-                val rawMetadatas = MetadataCollection<RawMetadataSong>()
-                val rawPlaylists = MetadataCollection<List<M3uEntry>>()
-                val rawImages = MetadataCollection<Deferred<AlbumCover?>>()
-                val rawLyrics = MetadataCollection<Lyrics>()
-                while (true) {
-                    when (val event = eventChannel.receive()) {
-                        is InternalEvent.NewSong -> rawMetadatas.add(event.file, event.metadata)
-                        is InternalEvent.NewPlaylist -> rawPlaylists.add(event.file, event.playlist)
-                        is InternalEvent.NewImage -> rawImages.add(event.file, event.image)
-                        is InternalEvent.NewLyric -> rawLyrics.add(event.file, event.lyrics)
-                        is InternalEvent.FileDeleted -> {
-                            rawMetadatas.onFileDeleted(event.fileOrFolder)
-                            rawPlaylists.onFileDeleted(event.fileOrFolder)
-                            rawImages.onFileDeleted(event.fileOrFolder)
-                            rawLyrics.onFileDeleted(event.fileOrFolder)
+        } catch (e: SecurityException) {
+            logger.warn { "Permission not yet granted to query MediaStore: ${e.message}" }
+        } catch (e: Exception) {
+            logger.error(e) { "Error scanning MediaStore" }
+        }
+    }
+
+    private suspend fun scanPathRecursive(
+        fileOrFolder: Path,
+        decoder: CoversDecoder,
+        rawMetadatas: MutableMap<Path, RawMetadataSong>,
+        rawPlaylists: MutableMap<Path, List<M3uEntry>>,
+        rawImages: MutableMap<Path, Deferred<AlbumCover?>>,
+        rawLyrics: MutableMap<Path, Lyrics>,
+    ) {
+        if (fileOrFolder.isDirectory()) {
+            try {
+                Files.newDirectoryStream(fileOrFolder).use { stream ->
+                    for (child in stream) {
+                        scanPathRecursive(child, decoder, rawMetadatas, rawPlaylists, rawImages, rawLyrics)
+                    }
+                }
+            } catch (e: Exception) {
+                logger.debug { "Cannot read directory $fileOrFolder: ${e.message}" }
+            }
+        } else {
+            val ext = fileOrFolder.extension.lowercase()
+            when {
+                ext in PLAYLIST_EXTENSIONS -> {
+                    try {
+                        rawPlaylists[fileOrFolder] = M3uParser.parse(fileOrFolder)
+                    } catch (e: Exception) {
+                        logger.debug { "Cannot parse playlist $fileOrFolder: ${e.message}" }
+                    }
+                }
+                ext in IMAGES_EXTENSIONS -> {
+                    try {
+                        rawImages[fileOrFolder] = decoder.decode(fileOrFolder)
+                    } catch (e: Exception) {
+                        logger.debug { "Cannot parse image $fileOrFolder: ${e.message}" }
+                    }
+                }
+                ext in LYRICS_EXTENSIONS -> {
+                    try {
+                        Lyrics.of(fileOrFolder.readText())?.let {
+                            rawLyrics[fileOrFolder] = it
                         }
-
-                        is InternalEvent.FolderProcessed -> {}
-                        is InternalEvent.FileIgnored -> {}
-                    }
-                    val remaining = pendingEvents.decrementAndGet()
-                    if (remaining == 0) {
-                        val library = Library.from(rawMetadatas.data, rawPlaylists.data, rawImages.data, rawLyrics.data)
-                        System.gc()
-                        logger.info {
-                            val diff = creationTime.elapsedNow()
-                            "Processed ${rawMetadatas.size} songs, ${rawPlaylists.size} playlists, ${rawImages.size} images, ${rawLyrics.size} lyrics ($diff since beginning)"
-                        }
-                        flowCollector.emit(library)
+                    } catch (e: Exception) {
+                        logger.debug { "Cannot parse lyrics $fileOrFolder: ${e.message}" }
                     }
                 }
-            }
-            cont.invokeOnCancellation {
-                scope.launch {
-                    watchServiceMutex.withLock {
-                        registeredKeys.values.forEach {
-                            it.cancel()
+                ext in AUDIO_EXTENSIONS -> {
+                    if (fileOrFolder !in rawMetadatas) {
+                        try {
+                            rawMetadatas[fileOrFolder] = RawMetadataSong.fromMusicFile(
+                                fileOrFolder,
+                                decoder,
+                                env,
+                                partialDateParserCache
+                            )
+                        } catch (e: Exception) {
+                            logger.debug { "Cannot parse song $fileOrFolder: ${e.message}" }
                         }
-                        registeredKeys.clear()
                     }
                 }
             }
         }
-    }
-
-    private fun onFileEvent(dirPath: Path, event: WatchEvent<*>, decoder: CoversDecoder) {
-        val file = dirPath.resolve(event.context() as Path)
-        when (event.kind()) {
-            StandardWatchEventKinds.ENTRY_CREATE -> onNew(file, decoder)
-            StandardWatchEventKinds.ENTRY_DELETE -> onDeleted(file)
-            else -> onModified(file, decoder)
-        }
-    }
-
-    private fun onNew(fileOrFolder: Path, decoder: CoversDecoder) {
-        pendingEvents.incrementAndGet()
-        scope.launch {
-            if (fileOrFolder.isDirectory()) {
-                onNewFolder(fileOrFolder, decoder)
-            } else {
-                onNewFile(fileOrFolder, decoder)
-            }
-        }
-    }
-
-    /** Warning: increment pendingEvents before calling this! */
-    private suspend fun onNewFolder(folder: Path, decoder: CoversDecoder) {
-        Files.newDirectoryStream(folder).use { stream ->
-            stream.forEach { file ->
-                onNew(file, decoder)
-            }
-        }
-        watchServiceMutex.withLock {
-            registeredKeys.remove(folder)?.cancel()
-            if (folder.exists()) {
-                registeredKeys[folder] = folder.register(
-                    watchService,
-                    StandardWatchEventKinds.ENTRY_CREATE,
-                    StandardWatchEventKinds.ENTRY_MODIFY,
-                    StandardWatchEventKinds.ENTRY_DELETE
-                )
-            }
-        }
-        eventChannel.send(InternalEvent.FolderProcessed)
-    }
-
-    /** Warning: increment pendingEvents before calling this! */
-    private suspend fun onNewFile(file: Path, decoder: CoversDecoder) {
-        val extension = file.extension.lowercase()
-        when (extension) {
-            in PLAYLIST_EXTENSIONS -> onNewPlaylist(file)
-            in IMAGES_EXTENSIONS -> onNewImage(file, decoder)
-            in LYRICS_EXTENSIONS -> onNewLyric(file)
-            else -> onNewSong(file, decoder)
-        }
-    }
-
-    private suspend fun onNewSong(file: Path, decoder: CoversDecoder) {
-        try {
-            val songInfo = RawMetadataSong.fromMusicFile(file, decoder, env, partialDateParserCache)
-            eventChannel.send(InternalEvent.NewSong(file, songInfo))
-        } catch (e: Exception) {
-            eventChannel.send(InternalEvent.FileIgnored)
-            logger.error { "Error while parsing music file $file: ${e.message}" }
-        }
-    }
-
-    private suspend fun onNewPlaylist(file: Path) {
-        try {
-            val playlistInfo = M3uParser.parse(file)
-            eventChannel.send(InternalEvent.NewPlaylist(file, playlistInfo))
-        } catch (e: Exception) {
-            eventChannel.send(InternalEvent.FileIgnored)
-            logger.error {
-                "Error while parsing playlist file $file: ${e.message}"
-            }
-        }
-    }
-
-    private suspend fun onNewImage(file: Path, decoder: CoversDecoder) {
-        try {
-            val decoded = decoder.decode(file)
-            eventChannel.send(InternalEvent.NewImage(file, decoded))
-        } catch (e: Exception) {
-            eventChannel.send(InternalEvent.FileIgnored)
-            logger.error { "Error while parsing image file $file: ${e.message}" }
-        }
-    }
-
-    private suspend fun onNewLyric(file: Path) {
-        try {
-            val lyrics = Lyrics.of(file.readText())
-            if (lyrics == null) {
-                logger.debug { "Empty lyrics file $file" }
-                eventChannel.send(InternalEvent.FileIgnored)
-            } else {
-                eventChannel.send(InternalEvent.NewLyric(file, lyrics))
-            }
-        } catch (e: Exception) {
-            eventChannel.send(InternalEvent.FileIgnored)
-            logger.error { "Error while parsing lyrics file $file: ${e.message}" }
-        }
-    }
-
-    private fun onDeleted(fileOrFolder: Path) {
-        pendingEvents.incrementAndGet()
-        scope.launch {
-            watchServiceMutex.withLock {
-                registeredKeys.remove(fileOrFolder)?.cancel()
-            }
-            eventChannel.send(InternalEvent.FileDeleted(fileOrFolder))
-        }
-    }
-
-    private fun onModified(fileOrFolder: Path, decoder: CoversDecoder) {
-        onNew(fileOrFolder, decoder)
-    }
-
-    private sealed interface InternalEvent {
-        data class NewSong(
-            val file: Path,
-            val metadata: RawMetadataSong,
-        ) : InternalEvent
-
-        data class NewPlaylist(
-            val file: Path,
-            val playlist: List<M3uEntry>,
-        ) : InternalEvent
-
-        data class NewImage(
-            val file: Path,
-            val image: Deferred<AlbumCover?>,
-        ) : InternalEvent
-
-        data class NewLyric(
-            val file: Path,
-            val lyrics: Lyrics,
-        ) : InternalEvent
-
-        data class FileDeleted(
-            val fileOrFolder: Path,
-        ) : InternalEvent
-
-        object FileIgnored : InternalEvent
-        object FolderProcessed : InternalEvent
     }
 }
 

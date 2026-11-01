@@ -1,64 +1,42 @@
 package io.github.mmarco94.tambourine.ui
 
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
-import io.github.mmarco94.klibportal.portals.Settings
-import io.github.mmarco94.klibportal.portals.appearanceSettingsFlow
-import io.github.mmarco94.klibportal.portals.readAppearanceSettings
-import io.github.mmarco94.tambourine.utils.GLOBAL_CONNECTION
-import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.platform.LocalContext
 
-private val logger = KotlinLogging.logger {}
-
-private val defaultSystemAppearance = Settings.Appearance(
-    colorScheme = Settings.Appearance.ColorScheme.NO_PREFERENCE,
-    accentColor = null,
-    contrast = Settings.Appearance.Contrast.NORMAL,
-    reducedMotion = Settings.Appearance.ReducedMotion.NORMAL,
-)
-
-private val INITIAL_SYSTEM_THEME = CompletableDeferred<Settings.Appearance>()
-
-suspend fun loadInitialSystemTheme() {
-    val dbusCollection = GLOBAL_CONNECTION.await()
-    val theme = if (dbusCollection == null) {
-        defaultSystemAppearance
-    } else {
-        try {
-            readAppearanceSettings(dbusCollection)
-        } catch (e: Exception) {
-            logger.error(e) { "Failed to read appearance" }
-            defaultSystemAppearance
-        }
+data class AppearanceSettings(
+    val colorScheme: ColorSchemePreference,
+    val accentColor: Triple<Double, Double, Double>?,
+) {
+    enum class ColorSchemePreference {
+        NO_PREFERENCE, LIGHT, DARK
     }
-    INITIAL_SYSTEM_THEME.complete(theme)
 }
 
 @Composable
-fun systemAppearanceSettings(): State<Settings.Appearance> {
-    val dbusCollection = runBlocking { GLOBAL_CONNECTION.await() }
-    if (dbusCollection == null) {
-        return mutableStateOf(defaultSystemAppearance)
-    }
-    val flow = remember {
-        flow {
-            val dbusCollection = GLOBAL_CONNECTION.await()
-            if (dbusCollection == null) {
-                emit(defaultSystemAppearance)
-            } else {
-                emitAll(appearanceSettingsFlow(dbusCollection))
+fun systemAppearanceSettings(): State<AppearanceSettings> {
+    val isDark = isSystemInDarkTheme()
+    val context = LocalContext.current
+    val accent = remember(context, isDark) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                val colorInt = context.getColor(android.R.color.system_accent1_400)
+                val r = ((colorInt shr 16) and 0xFF) / 255.0
+                val g = ((colorInt shr 8) and 0xFF) / 255.0
+                val b = (colorInt and 0xFF) / 255.0
+                Triple(r, g, b)
+            } catch (_: Throwable) {
+                null
             }
+        } else {
+            null
         }
-            .catch { e -> logger.error(e) { "Failed to read appearance" } }
-            .flowOn(Dispatchers.Default)
     }
-    return flow.collectAsState(remember {
-        runBlocking { INITIAL_SYSTEM_THEME.await() }
-    })
+    return rememberUpdatedState(
+        AppearanceSettings(
+            colorScheme = if (isDark) AppearanceSettings.ColorSchemePreference.DARK else AppearanceSettings.ColorSchemePreference.LIGHT,
+            accentColor = accent,
+        )
+    )
 }

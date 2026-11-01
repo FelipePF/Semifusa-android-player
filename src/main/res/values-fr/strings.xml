@@ -1,11 +1,11 @@
 <resources>
     <string name="main_menu_library">Bibliothèque</string>
-    <string name="main_menu_queue">File d'attente</string>
+    <string name="main_menu_queue">File d\'attente</string>
     <string name="main_menu_player">Lecteur</string>
 
     <string name="action_play">Jouer</string>
     <string name="action_pause">Pause</string>
-    <string name="action_shuffle_from_here">Mélanger à partir d'ici</string>
+    <string name="action_shuffle_from_here">Mélanger à partir d\'ici</string>
     <string name="action_enable_shuffle">Activer le mode aléatoire</string>
     <string name="action_disable_shuffle">Désactiver le mode aléatoire</string>
     <string name="action_repeat_song">Répéter le morceau</string>
@@ -15,8 +15,8 @@
     <string name="action_max_volume">Volume maximum</string>
     <string name="action_play_next">Jouer suivant</string>
     <string name="action_add_to_queue">Ajouter à la file</string>
-    <string name="action_play_album">Jouer l'album</string>
-    <string name="action_play_artist">Jouer l'artiste</string>
+    <string name="action_play_album">Jouer l\'album</string>
+    <string name="action_play_artist">Jouer l\'artiste</string>
     <string name="action_go_to_previous_song">Jouer le morceau suivant</string>
     <string name="action_go_to_next_song">Jouer le morceau précédent</string>
     <string name="action_show_lyrics">Montrer les lyrics</string>
@@ -24,7 +24,7 @@
     <string name="action_search">Recherche</string>
     <string name="action_close">Fermer</string>
     <string name="action_reset">Réinitialiser</string>
-    <string name="action_close_app">Fermer l'application</string>
+    <string name="action_close_app">Fermer l\'application</string>
     <string name="action_open_menu">Ouvrir le menu</string>
     <string name="action_choose_library">Choisir la bibliothèque</string>
     <string name="action_open_settings">Ouvrir les paramètres</string>
@@ -60,8 +60,8 @@
     <string name="album_sorter_date_description">Par date (croissant)</string>
     <string name="album_sorter_date_inverse_description">Par date (décroissant)</string>
     <string name="song_sorter_track">Piste</string>
-    <string name="song_sorter_track_description">Par position dans l'album</string>
-    <string name="song_sorter_track_inverse_description">Par position dans l'album (inverse)</string>
+    <string name="song_sorter_track_description">Par position dans l\'album</string>
+    <string name="song_sorter_track_inverse_description">Par position dans l\'album (inverse)</string>
     <string name="song_sorter_title">Titre</string>
     <string name="song_sorter_title_description">Par titre</string>
     <string name="song_sorter_title_inverse_description">Par titre (inverse)</string>

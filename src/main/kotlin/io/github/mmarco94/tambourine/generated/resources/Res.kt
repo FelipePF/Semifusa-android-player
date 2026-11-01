@@ -1,0 +1,102 @@
+package io.github.mmarco94.tambourine.generated.resources
+
+import io.github.mmarco94.tambourine.R
+
+object Res {
+    object string
+    object plurals
+}
+
+val Res.string.app_name get() = R.string.app_name
+val Res.string.main_menu_library get() = R.string.main_menu_library
+val Res.string.main_menu_queue get() = R.string.main_menu_queue
+val Res.string.main_menu_player get() = R.string.main_menu_player
+
+val Res.string.action_play get() = R.string.action_play
+val Res.string.action_pause get() = R.string.action_pause
+val Res.string.action_shuffle_from_here get() = R.string.action_shuffle_from_here
+val Res.string.action_enable_shuffle get() = R.string.action_enable_shuffle
+val Res.string.action_disable_shuffle get() = R.string.action_disable_shuffle
+val Res.string.action_repeat_song get() = R.string.action_repeat_song
+val Res.string.action_repeat_queue get() = R.string.action_repeat_queue
+val Res.string.action_repeat_none get() = R.string.action_repeat_none
+val Res.string.action_mute_volume get() = R.string.action_mute_volume
+val Res.string.action_max_volume get() = R.string.action_max_volume
+val Res.string.action_play_next get() = R.string.action_play_next
+val Res.string.action_add_to_queue get() = R.string.action_add_to_queue
+val Res.string.action_play_album get() = R.string.action_play_album
+val Res.string.action_play_artist get() = R.string.action_play_artist
+val Res.string.action_go_to_previous_song get() = R.string.action_go_to_previous_song
+val Res.string.action_go_to_next_song get() = R.string.action_go_to_next_song
+val Res.string.action_show_lyrics get() = R.string.action_show_lyrics
+val Res.string.action_hide_lyrics get() = R.string.action_hide_lyrics
+val Res.string.action_search get() = R.string.action_search
+val Res.string.action_close get() = R.string.action_close
+val Res.string.action_reset get() = R.string.action_reset
+val Res.string.action_close_app get() = R.string.action_close_app
+val Res.string.action_open_menu get() = R.string.action_open_menu
+val Res.string.action_choose_library get() = R.string.action_choose_library
+val Res.string.action_open_settings get() = R.string.action_open_settings
+val Res.string.action_remove_filter get() = R.string.action_remove_filter
+
+val Res.string.sort get() = R.string.sort
+val Res.string.do_not_sort get() = R.string.do_not_sort
+val Res.string.choose get() = R.string.choose
+val Res.string.artists get() = R.string.artists
+val Res.string.albums get() = R.string.albums
+val Res.string.songs get() = R.string.songs
+val Res.string.playlists get() = R.string.playlists
+
+val Res.string.artist_sorter_name get() = R.string.artist_sorter_name
+val Res.string.artist_sorter_name_description get() = R.string.artist_sorter_name_description
+val Res.string.artist_sorter_name_inverse_description get() = R.string.artist_sorter_name_inverse_description
+val Res.string.album_sorter_title get() = R.string.album_sorter_title
+val Res.string.album_sorter_title_description get() = R.string.album_sorter_title_description
+val Res.string.album_sorter_title_inverse_description get() = R.string.album_sorter_title_inverse_description
+val Res.string.album_sorter_date get() = R.string.album_sorter_date
+val Res.string.album_sorter_date_description get() = R.string.album_sorter_date_description
+val Res.string.album_sorter_date_inverse_description get() = R.string.album_sorter_date_inverse_description
+val Res.string.song_sorter_track get() = R.string.song_sorter_track
+val Res.string.song_sorter_track_description get() = R.string.song_sorter_track_description
+val Res.string.song_sorter_track_inverse_description get() = R.string.song_sorter_track_inverse_description
+val Res.string.song_sorter_title get() = R.string.song_sorter_title
+val Res.string.song_sorter_title_description get() = R.string.song_sorter_title_description
+val Res.string.song_sorter_title_inverse_description get() = R.string.song_sorter_title_inverse_description
+val Res.string.song_sorter_date get() = R.string.song_sorter_date
+val Res.string.song_sorter_date_description get() = R.string.song_sorter_date_description
+val Res.string.song_sorter_date_inverse_description get() = R.string.song_sorter_date_inverse_description
+
+val Res.string.loading___ get() = R.string.loading___
+val Res.string.yes get() = R.string.yes
+val Res.string.no get() = R.string.no
+val Res.string.settings get() = R.string.settings
+val Res.string.reload_library get() = R.string.reload_library
+val Res.string.use_system_decorations get() = R.string.use_system_decorations
+val Res.string.music_library_folder get() = R.string.music_library_folder
+val Res.string.font_size get() = R.string.font_size
+val Res.string.empty_queue get() = R.string.empty_queue
+val Res.string.empty_library get() = R.string.empty_library
+val Res.string.no_search_results get() = R.string.no_search_results
+
+val Res.string.theme get() = R.string.theme
+val Res.string.theme_auto get() = R.string.theme_auto
+val Res.string.theme_dark get() = R.string.theme_dark
+val Res.string.theme_light get() = R.string.theme_light
+
+val Res.string.help_play_a_song_title get() = R.string.help_play_a_song_title
+val Res.string.help_play_a_song_message get() = R.string.help_play_a_song_message
+
+val Res.string.duration_negative get() = R.string.duration_negative
+val Res.string.duration_infinite get() = R.string.duration_infinite
+val Res.string.duration_hours get() = R.string.duration_hours
+val Res.string.duration_minutes get() = R.string.duration_minutes
+val Res.string.duration_seconds get() = R.string.duration_seconds
+
+val Res.string.scan_device_music get() = R.string.scan_device_music
+val Res.string.open_audio_files get() = R.string.open_audio_files
+val Res.string.grant_permission get() = R.string.grant_permission
+val Res.string.permission_required_message get() = R.string.permission_required_message
+
+val Res.plurals.n_songs get() = R.plurals.n_songs
+val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue
+val Res.plurals.n_songs_remaining get() = R.plurals.n_songs_remaining

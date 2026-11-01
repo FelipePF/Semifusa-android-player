@@ -76,8 +76,9 @@ fun Color.hsb(): HSLColor {
     val r = (this.red * 255).roundToInt()
     val g = (this.green * 255).roundToInt()
     val b = (this.blue * 255).roundToInt()
-    val hsb = java.awt.Color.RGBtoHSB(r, g, b, null)
+    val hsv = FloatArray(3)
+    android.graphics.Color.RGBToHSV(r, g, b, hsv)
     // https://stackoverflow.com/questions/1582356/fastest-way-of-finding-the-middle-value-of-a-triple
     val lightness = max(min(r, g), min(max(r, g), b))
-    return HSLColor(hsb[0] * 360, hsb[1], lightness / 255f)
+    return HSLColor(hsv[0], hsv[1], lightness / 255f)
 }

@@ -1,33 +1,31 @@
 package io.github.mmarco94.tambourine.audio
 
+import android.content.ContentUris
+import android.media.AudioAttributes
+import android.media.MediaMetadata
+import android.media.MediaPlayer
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.provider.MediaStore
 import androidx.compose.runtime.*
-import io.github.mmarco94.tambourine.audio.PlayerCommand.*
-import io.github.mmarco94.tambourine.audio.PlayerController.SongDecodingProcess
+import androidx.compose.ui.graphics.asAndroidBitmap
+import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.data.Library
 import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.data.SongQueue
-import io.github.mmarco94.tambourine.mpris.MPRISPlayerController
-import io.github.mmarco94.tambourine.utils.debugElapsed
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.swing.Swing
-import java.io.IOException
-import kotlin.concurrent.thread
+import java.io.FileInputStream
+import kotlin.io.path.exists
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private val logger = KotlinLogging.logger {}
-
-private val BUFFER = 10.seconds
-private val FIRST_READ_BUFFER = MAX_SILENCE_PADDING
-val LOW_LATENCY_BUFFER = 100.milliseconds
-private val SONG_SWITCH_THRESHOLD = 100.milliseconds
 
 sealed interface Position {
     data object Current : Position
@@ -48,41 +46,21 @@ private sealed interface PlayerCommand {
     data object ExitLowLatencyMode : PlayerCommand
     data class WarmUp(val randomSong: Song) : PlayerCommand
     class SetLevel(val level: Float) : PlayerCommand
+    data object TrackFinished : PlayerCommand
 }
 
 class PlayerController(
     private val coroutineScope: CoroutineScope,
-    quit: () -> Unit,
-    raise: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") quit: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") raise: () -> Unit,
     musicLibrary: Flow<Library?>,
 ) {
-
     private val commandChannel: Channel<PlayerCommand> = Channel(Channel.UNLIMITED)
-    private val stateChannel = Channel<State>(Channel.CONFLATED)
-    private val mprisPlayer = run {
-        try {
-            MPRISPlayerController(
-                coroutineScope,
-                this,
-                quit = quit,
-                raise = raise,
-            )
-        } catch (e: Exception) {
-            logger.error { "Error creating MPRIS: ${e.message}" }
-            null
-        }
-    }
 
     data class CurrentlyPlaying(
         val jobsScope: CoroutineScope,
         val queue: SongQueue,
-        val player: Player,
-        val decodedSongData: StateFlow<SongDecoder.DecodedSongData?>,
-    )
-
-    data class SongDecodingProcess(
-        val jobsScope: CoroutineScope,
-        val player: Player,
+        val mediaPlayer: MediaPlayer,
         val decodedSongData: StateFlow<SongDecoder.DecodedSongData?>,
     )
 
@@ -99,7 +77,6 @@ class PlayerController(
         val lowLatencyMode: Boolean,
         val level: Float,
     ) {
-
         companion object {
             val initial = State(
                 currentlyPlaying = null,
@@ -111,16 +88,14 @@ class PlayerController(
             )
         }
 
-        data class StateChangeResult(
-            val newState: State,
-            val maxAllowedPause: Duration,
-        )
-
-        inline fun change(f: State.() -> State) = StateChangeResult(
-            this.f(), ZERO
-        )
-
         fun calculateCurrentPosition(now: Instant): Duration {
+            val mp = currentlyPlaying?.mediaPlayer
+            if (mp != null) {
+                try {
+                    return mp.currentPosition.coerceAtLeast(0).milliseconds
+                } catch (_: Exception) {
+                }
+            }
             val actualPosition = position.position
             if (pause || currentlyPlaying == null) {
                 return actualPosition
@@ -130,123 +105,6 @@ class PlayerController(
                 .coerceAtLeast(ZERO)
             return actualPosition + elapsed
         }
-
-        suspend fun play(): StateChangeResult {
-            return if (currentlyPlaying != null && !pause) {
-                val bufferingCap = if (lowLatencyMode) LOW_LATENCY_BUFFER / 2 else null
-                val decodedSongData = currentlyPlaying.decodedSongData.value
-                val limit = if (decodedSongData != null && decodedSongData.done) {
-                    decodedSongData.songNonSilentLengthFrames()
-                } else {
-                    Long.MAX_VALUE
-                }
-
-                val result = currentlyPlaying.player.playFrame(bufferingCap, limit)
-                if (
-                    result == Player.PlayResult.Finished &&
-                    !seeking &&
-                    currentlyPlaying.player.pendingFlush() < SONG_SWITCH_THRESHOLD
-                ) {
-                    val (next, keepPlaying) = currentlyPlaying.queue.nextInQueue()
-                    changeQueue(
-                        queue = next,
-                        position = Position.Beginning,
-                        keepBufferedContent = true,
-                    ).change { copy(pause = this.pause || !keepPlaying) }
-                } else {
-                    val maxAllowedPause = when (result) {
-                        is Player.PlayResult.Played -> ZERO
-                        is Player.PlayResult.NotPlayed -> (bufferingCap ?: BUFFER) / 10
-                        is Player.PlayResult.Finished -> {
-                            // I'll resume playing only when the "if" above will become true
-                            if (seeking) {
-                                Duration.INFINITE
-                            } else {
-                                currentlyPlaying.player.pendingFlush() - SONG_SWITCH_THRESHOLD
-                            }
-                        }
-                    }
-                    StateChangeResult(
-                        copy(position = PositionState(currentlyPlaying.player.position)),
-                        maxAllowedPause = maxAllowedPause,
-                    )
-                }
-            } else {
-                StateChangeResult(this, Duration.INFINITE)
-            }
-        }
-
-        fun clearQueue(): State {
-            currentlyPlaying?.apply {
-                player.stop()
-                jobsScope.cancel()
-            }
-            return State(
-                currentlyPlaying = null,
-                position = PositionState(ZERO),
-                pause = true,
-                seeking = seeking,
-                lowLatencyMode = lowLatencyMode,
-                level = level
-            )
-        }
-
-        suspend fun changeQueue(
-            queue: SongQueue?,
-            position: Position,
-            keepBufferedContent: Boolean,
-        ): State {
-            if (queue == null) {
-                return clearQueue()
-            }
-
-            val new = queue.currentSong
-
-            val newCp = if (currentlyPlaying?.queue?.currentSongKey != new.uniqueKey) {
-                currentlyPlaying?.jobsScope?.cancel()
-                val preparations = logger.debugElapsed("Preparing song ${new.title}") {
-                    prepareSong(
-                        song = new,
-                        position = position,
-                        oldPlayer = currentlyPlaying?.player,
-                        level = level,
-                        keepBufferedContent = keepBufferedContent,
-                    )
-                }
-                if (preparations == null) {
-                    return clearQueue()
-                } else {
-                    CurrentlyPlaying(
-                        preparations.jobsScope,
-                        queue,
-                        preparations.player,
-                        preparations.decodedSongData,
-                    )
-                }
-            } else {
-                currentlyPlaying.copy(queue = queue).apply {
-                    when (position) {
-                        Position.Beginning -> {
-                            val decoded = currentlyPlaying.decodedSongData.value
-                            val startPadding = decoded?.songSilenceStart() ?: ZERO
-                            player.seekTo(startPadding, keepBufferedContent)
-                        }
-
-                        is Position.Specific -> player.seekTo(position.time, keepBufferedContent)
-                        Position.Current -> {}
-                    }
-                }
-            }
-            return copy(
-                currentlyPlaying = newCp,
-                position = PositionState(newCp.player.position),
-            )
-        }
-
-        suspend fun setLevel(level: Float): State {
-            currentlyPlaying?.player?.setLevel(level)
-            return copy(level = level)
-        }
     }
 
     private var observableState by mutableStateOf(State.initial)
@@ -254,6 +112,46 @@ class PlayerController(
     val queue by derivedStateOf { observableState.currentlyPlaying?.queue }
     val pause by derivedStateOf { observableState.pause }
     val position by derivedStateOf { observableState.position }
+
+    private val mediaSession: MediaSession? = try {
+        AppContextHolder.appContext?.let { ctx ->
+            MediaSession(ctx, "TambourineMediaSession").apply {
+                setCallback(object : MediaSession.Callback() {
+                    override fun onPlay() {
+                        coroutineScope.launch { play() }
+                    }
+
+                    override fun onPause() {
+                        coroutineScope.launch { pause() }
+                    }
+
+                    override fun onSkipToNext() {
+                        coroutineScope.launch {
+                            transformQueue { q -> q?.next() to Position.Beginning }
+                            play()
+                        }
+                    }
+
+                    override fun onSkipToPrevious() {
+                        coroutineScope.launch {
+                            transformQueue { q -> q?.previous() to Position.Beginning }
+                            play()
+                        }
+                    }
+
+                    override fun onSeekTo(pos: Long) {
+                        coroutineScope.launch {
+                            transformQueue { q -> q to Position.Specific(pos.milliseconds) }
+                        }
+                    }
+                })
+                isActive = true
+            }
+        }
+    } catch (e: Exception) {
+        logger.warn(e) { "Failed to create Android MediaSession" }
+        null
+    }
 
     fun position(now: Instant): Duration {
         return observableState.calculateCurrentPosition(now)
@@ -269,17 +167,11 @@ class PlayerController(
         }
     }
 
-    /**
-     * Warning: the function re-composes like crazy!
-     */
     @Composable
     fun Position(): androidx.compose.runtime.State<Duration> {
         return Position { it }
     }
 
-    /**
-     * Warning: the function re-composes like crazy!
-     */
     @Composable
     fun <T> Position(
         transform: (Duration) -> T
@@ -295,9 +187,6 @@ class PlayerController(
         return ret
     }
 
-    /**
-     * `onPositionChange` will be called like crazy
-     */
     @Composable
     fun ObservePosition(
         onPositionChange: (Duration) -> Unit,
@@ -319,215 +208,302 @@ class PlayerController(
     }
 
     suspend fun play() {
-        sendCommand(Play)
+        commandChannel.send(PlayerCommand.Play)
     }
 
     suspend fun pause() {
-        sendCommand(Pause)
+        commandChannel.send(PlayerCommand.Pause)
     }
 
     suspend fun transformQueue(
         transformation: (SongQueue?) -> Pair<SongQueue?, Position>,
     ) {
-        sendCommand(TransformQueue(transformation))
+        commandChannel.send(PlayerCommand.TransformQueue(transformation))
     }
 
     suspend fun startSeek() {
-        sendCommand(EnterLowLatencyMode)
-        sendCommand(SeekingStart)
+        commandChannel.send(PlayerCommand.EnterLowLatencyMode)
+        commandChannel.send(PlayerCommand.SeekingStart)
     }
 
     suspend fun endSeek() {
-        sendCommand(SeekDone)
-        sendCommand(ExitLowLatencyMode)
+        commandChannel.send(PlayerCommand.SeekDone)
+        commandChannel.send(PlayerCommand.ExitLowLatencyMode)
     }
 
     suspend fun setLevel(level: Float) {
-        sendCommand(SetLevel(level))
+        commandChannel.send(PlayerCommand.SetLevel(level))
     }
 
     suspend fun enterLowLatencyMode() {
-        sendCommand(EnterLowLatencyMode)
+        commandChannel.send(PlayerCommand.EnterLowLatencyMode)
     }
 
     suspend fun exitLowLatencyMode() {
-        sendCommand(ExitLowLatencyMode)
+        commandChannel.send(PlayerCommand.ExitLowLatencyMode)
     }
 
     suspend fun warmUp(randomSong: Song) {
-        sendCommand(WarmUp(randomSong))
+        commandChannel.send(PlayerCommand.WarmUp(randomSong))
     }
 
-    private suspend fun sendCommand(command: PlayerCommand) {
-        commandChannel.send(command)
-    }
+    private fun updateMediaSession(state: State) {
+        val session = mediaSession ?: return
+        try {
+            val cp = state.currentlyPlaying
+            val posMs = state.calculateCurrentPosition(Clock.System.now()).inWholeMilliseconds
+            val pbState = PlaybackState.Builder()
+                .setActions(
+                    PlaybackState.ACTION_PLAY or
+                            PlaybackState.ACTION_PAUSE or
+                            PlaybackState.ACTION_PLAY_PAUSE or
+                            PlaybackState.ACTION_SKIP_TO_NEXT or
+                            PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+                            PlaybackState.ACTION_SEEK_TO
+                )
+                .setState(
+                    if (cp == null) PlaybackState.STATE_NONE
+                    else if (state.pause) PlaybackState.STATE_PAUSED
+                    else PlaybackState.STATE_PLAYING,
+                    posMs,
+                    if (state.pause) 0f else 1f
+                )
+                .build()
+            session.setPlaybackState(pbState)
 
-    private fun batch(commands: List<PlayerCommand?>): List<PlayerCommand> {
-        return buildList {
-            for (command in commands) {
-                if (command != null) {
-                    val last = lastOrNull()
-                    // Transform commands are folded together
-                    if (last is TransformQueue && command is TransformQueue) {
-                        logger.debug { "Transformation events have been batched!" }
-                        removeLast()
-                        add(TransformQueue { initialQueue ->
-                            val (queue, position) = last.transformation(initialQueue)
-                            val (queue2, position2) = last.transformation(queue)
-                            queue2 to when (position2) {
-                                Position.Current -> position
-                                else -> position2
-                            }
-                        })
-                    } else {
-                        add(command)
+            if (cp != null) {
+                val song = cp.queue.currentSong
+                val metaBuilder = MediaMetadata.Builder()
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, song.title)
+                    .putString(MediaMetadata.METADATA_KEY_ALBUM, song.album.title)
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, song.artist.name)
+                    .putLong(MediaMetadata.METADATA_KEY_DURATION, song.length.inWholeMilliseconds)
+                song.cover?.previewImage?.let { img ->
+                    try {
+                        metaBuilder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, img.asAndroidBitmap())
+                    } catch (_: Exception) {
                     }
                 }
-
+                session.setMetadata(metaBuilder.build())
             }
+        } catch (e: Exception) {
+            logger.debug { "MediaSession update error: ${e.message}" }
+        }
+    }
+
+    private fun createAndPrepareMediaPlayer(song: Song, level: Float, initialPosition: Duration): CurrentlyPlaying? {
+        val mp = MediaPlayer()
+        try {
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .build()
+            )
+            val pathStr = song.file.toString()
+            val ctx = AppContextHolder.appContext
+            if (pathStr.startsWith("/mediastore/") && ctx != null) {
+                val id = pathStr.removePrefix("/mediastore/").substringBefore('/').toLongOrNull() ?: return null
+                val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+                mp.setDataSource(ctx, uri)
+            } else if (song.file.exists()) {
+                FileInputStream(song.file.toFile()).use { fis ->
+                    mp.setDataSource(fis.fd)
+                }
+            } else {
+                mp.release()
+                return null
+            }
+
+            mp.prepare()
+            mp.setVolume(level, level)
+            val seekMs = initialPosition.inWholeMilliseconds.toInt().coerceAtLeast(0)
+            if (seekMs > 0) {
+                mp.seekTo(seekMs)
+            }
+            mp.setOnCompletionListener {
+                commandChannel.trySend(PlayerCommand.TrackFinished)
+            }
+
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            val decoder = SongDecoder(song)
+            decoder.start(scope)
+            return CurrentlyPlaying(
+                jobsScope = scope,
+                queue = SongQueue(
+                    originalSongs = listOf(song.uniqueKey),
+                    songs = listOf(song.uniqueKey),
+                    songsByKey = mapOf(song.uniqueKey to song),
+                    position = 0
+                ),
+                mediaPlayer = mp,
+                decodedSongData = decoder.decodedSongData
+            )
+        } catch (e: Exception) {
+            logger.error(e) { "Cannot prepare MediaPlayer for ${song.title}" }
+            try {
+                mp.release()
+            } catch (_: Exception) {
+            }
+            return null
+        }
+    }
+
+    private fun releaseCurrent(cp: CurrentlyPlaying?) {
+        cp ?: return
+        cp.jobsScope.cancel()
+        try {
+            if (cp.mediaPlayer.isPlaying) {
+                cp.mediaPlayer.stop()
+            }
+        } catch (_: Exception) {
+        }
+        try {
+            cp.mediaPlayer.release()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun applyQueueChange(
+        currentState: State,
+        newQueue: SongQueue?,
+        position: Position,
+    ): State {
+        if (newQueue == null) {
+            releaseCurrent(currentState.currentlyPlaying)
+            return currentState.copy(
+                currentlyPlaying = null,
+                position = PositionState(ZERO),
+                pause = true,
+            )
+        }
+
+        val newSong = newQueue.currentSong
+        val currentCp = currentState.currentlyPlaying
+        if (currentCp?.queue?.currentSongKey != newSong.uniqueKey) {
+            releaseCurrent(currentCp)
+            val targetPos = when (position) {
+                Position.Beginning, Position.Current -> ZERO
+                is Position.Specific -> position.time
+            }
+            val prepared = createAndPrepareMediaPlayer(newSong, currentState.level, targetPos)
+                ?: return currentState.copy(
+                    currentlyPlaying = null,
+                    position = PositionState(ZERO),
+                    pause = true,
+                )
+            val withQueue = prepared.copy(queue = newQueue)
+            if (!currentState.pause) {
+                try {
+                    withQueue.mediaPlayer.start()
+                } catch (_: Exception) {
+                }
+            }
+            return currentState.copy(
+                currentlyPlaying = withQueue,
+                position = PositionState(targetPos),
+            )
+        } else {
+            val updatedCp = currentCp.copy(queue = newQueue)
+            val newPosDuration = when (position) {
+                Position.Beginning -> {
+                    try {
+                        updatedCp.mediaPlayer.seekTo(0)
+                    } catch (_: Exception) {
+                    }
+                    ZERO
+                }
+                is Position.Specific -> {
+                    val ms = position.time.inWholeMilliseconds.toInt().coerceAtLeast(0)
+                    try {
+                        updatedCp.mediaPlayer.seekTo(ms)
+                    } catch (_: Exception) {
+                    }
+                    position.time
+                }
+                Position.Current -> currentState.calculateCurrentPosition(Clock.System.now())
+            }
+            return currentState.copy(
+                currentlyPlaying = updatedCp,
+                position = PositionState(newPosDuration),
+            )
         }
     }
 
     init {
-        coroutineScope.launch(Dispatchers.Swing) {
-            for (state in stateChannel) {
-                observableState = state
-                mprisPlayer?.setState(state)
-            }
-        }
-        thread(name = "PlayerControllerLoop", priority = Thread.MAX_PRIORITY) {
-            runBlocking {
-                launch {
-                    musicLibrary
-                        .filterNotNull()
-                        .collectLatest { library ->
-                            transformQueue { queue ->
-                                queue?.updateLibrary(library) to Position.Current
-                            }
-                        }
-                }
-                launch {
-                    var state = State.initial
-                    var desiredPause = ZERO
-                    while (true) {
-                        var initialCommand: PlayerCommand? = if (desiredPause.isPositive()) {
-                            withTimeoutOrNull(desiredPause) {
-                                commandChannel.receive()
-                            }
-                        } else {
-                            commandChannel.tryReceive().getOrNull()
-                        }
-                        val commands = batch(
-                            buildList {
-                                add(initialCommand)
-                                while (last() != null) {
-                                    add(commandChannel.tryReceive().getOrNull())
-                                }
-                            }
-                        )
-                        val newState1 = commands.fold(state) { state, command ->
-                            state.run {
-                                when (command) {
-                                    is TransformQueue -> {
-                                        val (newQueue, newPosition) = command.transformation(currentlyPlaying?.queue)
-                                        changeQueue(
-                                            newQueue,
-                                            newPosition,
-                                            keepBufferedContent = false,
-                                        )
-                                    }
-
-                                    is Pause -> {
-                                        currentlyPlaying?.player?.stop()
-                                        copy(
-                                            position = PositionState(currentlyPlaying?.player?.position ?: ZERO),
-                                            pause = true,
-                                        )
-                                    }
-
-                                    is Play -> copy(pause = false)
-                                    is SeekingStart -> copy(seeking = true)
-                                    is SeekDone -> copy(seeking = false)
-                                    is EnterLowLatencyMode -> copy(lowLatencyMode = true)
-                                    is ExitLowLatencyMode -> copy(lowLatencyMode = false)
-                                    is SetLevel -> setLevel(command.level)
-                                    is WarmUp -> {
-                                        logger.debug { "Warming up player controller using ${command.randomSong.title}" }
-                                        logger.debugElapsed("Warm-up") {
-                                            val decodingProcess = prepareSong(command.randomSong)
-                                            withTimeoutOrNull(100.milliseconds) {
-                                                decodingProcess?.decodedSongData?.last()
-                                            }
-                                            decodingProcess?.jobsScope?.cancel()
-                                            decodingProcess?.player?.stop()
-                                        }
-                                        this
-                                    }
-                                }
-                            }
-                        }
-                        if (newState1 != state) {
-                            stateChannel.send(newState1)
-                        }
-                        val (newState2, maxAllowedPause) = newState1.play()
-                        if (newState2 != newState1) {
-                            stateChannel.send(newState2)
-                        }
-                        state = newState2
-                        desiredPause = maxAllowedPause
+        coroutineScope.launch {
+            musicLibrary
+                .filterNotNull()
+                .collectLatest { library ->
+                    transformQueue { queue ->
+                        queue?.updateLibrary(library) to Position.Current
                     }
                 }
+        }
+        coroutineScope.launch(Dispatchers.Main) {
+            var state = State.initial
+            for (cmd in commandChannel) {
+                state = when (cmd) {
+                    is PlayerCommand.TransformQueue -> {
+                        val (newQueue, newPos) = cmd.transformation(state.currentlyPlaying?.queue)
+                        applyQueueChange(state, newQueue, newPos)
+                    }
+                    is PlayerCommand.Play -> {
+                        state.currentlyPlaying?.mediaPlayer?.let { mp ->
+                            try {
+                                if (!mp.isPlaying) mp.start()
+                            } catch (_: Exception) {
+                            }
+                        }
+                        val pos = state.calculateCurrentPosition(Clock.System.now())
+                        state.copy(pause = false, position = PositionState(pos))
+                    }
+                    is PlayerCommand.Pause -> {
+                        val pos = state.calculateCurrentPosition(Clock.System.now())
+                        state.currentlyPlaying?.mediaPlayer?.let { mp ->
+                            try {
+                                if (mp.isPlaying) mp.pause()
+                            } catch (_: Exception) {
+                            }
+                        }
+                        state.copy(pause = true, position = PositionState(pos))
+                    }
+                    is PlayerCommand.SeekingStart -> state.copy(seeking = true)
+                    is PlayerCommand.SeekDone -> {
+                        val pos = state.calculateCurrentPosition(Clock.System.now())
+                        state.copy(seeking = false, position = PositionState(pos))
+                    }
+                    is PlayerCommand.EnterLowLatencyMode -> state.copy(lowLatencyMode = true)
+                    is PlayerCommand.ExitLowLatencyMode -> state.copy(lowLatencyMode = false)
+                    is PlayerCommand.SetLevel -> {
+                        val lvl = cmd.level.coerceIn(0f, 1f)
+                        state.currentlyPlaying?.mediaPlayer?.let { mp ->
+                            try {
+                                mp.setVolume(lvl, lvl)
+                            } catch (_: Exception) {
+                            }
+                        }
+                        state.copy(level = lvl)
+                    }
+                    is PlayerCommand.WarmUp -> state
+                    is PlayerCommand.TrackFinished -> {
+                        val cp = state.currentlyPlaying
+                        if (cp != null && !state.seeking) {
+                            val (nextQueue, keepPlaying) = cp.queue.nextInQueue()
+                            val nextState = applyQueueChange(
+                                state.copy(pause = state.pause || !keepPlaying),
+                                nextQueue,
+                                Position.Beginning
+                            )
+                            nextState
+                        } else {
+                            state
+                        }
+                    }
+                }
+                observableState = state
+                updateMediaSession(state)
             }
         }
-        mprisPlayer?.start()
     }
-}
-
-private suspend fun prepareSong(
-    song: Song,
-    position: Position = Position.Beginning,
-    oldPlayer: Player? = null,
-    level: Float = 1f,
-    keepBufferedContent: Boolean = true,
-): SongDecodingProcess? {
-    val stream = logger.debugElapsed("Opening song ${song.title}") {
-        try {
-            song.audioStream()
-        } catch (e: IOException) {
-            logger.error(e) { "Cannot open audio stream for ${song.title}" }
-            return null
-        }
-    }
-    val scope = CoroutineScope(Dispatchers.Default)
-    val firstBufferSize = Player.optimalBufferSize(stream.format, FIRST_READ_BUFFER)
-    val bufferSize = Player.optimalBufferSize(stream.format, BUFFER)
-    val input = AsyncAudioInputStream(stream, 2, firstBufferSize, bufferSize)
-    scope.launch {
-        logger.debugElapsed("Reading ${song.title}") {
-            input.bufferAll()
-        }
-    }
-    val songDecoder = SongDecoder(input.readers[1], stream.format, song)
-    songDecoder.start(scope)
-    val decoded = songDecoder.decodedSongData.filterNotNull().first()
-
-    // It doesn't make sense to keep the position across songs
-    val actualPosition = when (position) {
-        Position.Current, Position.Beginning -> decoded.songSilenceStart()
-        is Position.Specific -> position.time
-    }
-    val player = Player.create(
-        format = stream.format,
-        input = input.readers[0],
-        older = oldPlayer,
-        bufferSize = bufferSize,
-        level = level,
-        position = actualPosition,
-        keepBufferedContent = keepBufferedContent,
-    )
-    return SongDecodingProcess(
-        jobsScope = scope,
-        player = player,
-        decodedSongData = songDecoder.decodedSongData,
-    )
 }

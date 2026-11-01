@@ -50,7 +50,7 @@ import kotlin.time.DurationUnit
 private val TOP_SPACER_HEIGHT_EXPANSION = 540.dp..700.dp
 private val BOTTOM_SPACER_HEIGHT_EXPANSION = 700.dp..960.dp
 private val ALBUM_COVER_HEIGHT_COLLAPSE = 960.dp..1920.dp
-private val ALBUM_COVER_MIN_TOTAL_HEIGHT = 540.dp
+private val ALBUM_COVER_MIN_TOTAL_HEIGHT = 420.dp
 
 @Composable
 fun PlayerUI(
@@ -178,7 +178,7 @@ fun PlayerUI(
 private fun CoverOrLyrics(modifier: Modifier, song: Song, showLyrics: Boolean) {
     val cs = rememberCoroutineScope()
     Box(
-        modifier.padding(horizontal = 64.dp),
+        modifier.padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
     ) {
         AlbumContainer(Modifier.fillMaxHeight(), MaterialTheme.shapes.large, elevation = 16.dp) {
@@ -314,44 +314,43 @@ private fun Seeker(
 ) {
     val cs = rememberCoroutineScope()
     var seeking by remember { mutableStateOf(false) }
-    val sliderState = remember(song.length, player) {
-        SliderState(
-            valueRange = 0f..song.length.toFloat(DurationUnit.MILLISECONDS),
-            onValueChangeFinished = {
-                seeking = false
-                cs.launch {
-                    player.endSeek()
-                }
-            },
-        ).apply {
-            value = player.position(Clock.System.now()).toFloat(DurationUnit.MILLISECONDS)
-        }
+    val maxMs = song.length.toFloat(DurationUnit.MILLISECONDS).coerceAtLeast(1f)
+    var currentMs by remember(song.length, player) {
+        mutableFloatStateOf(player.position(Clock.System.now()).toFloat(DurationUnit.MILLISECONDS).coerceIn(0f, maxMs))
     }
-    val wrappedSliderState by rememberUpdatedState(sliderState)
     player.ObservePosition {
-        wrappedSliderState.value = it.toFloat(DurationUnit.MILLISECONDS)
-    }
-    sliderState.onValueChange = {
-        val newPosition = it.roundToInt().milliseconds
-        val startSeek = !seeking
-        seeking = true
-        cs.launch {
-            if (startSeek) {
-                player.startSeek()
-            }
-            player.transformQueue { queue ->
-                if (queue?.currentSongKey == song.uniqueKey) {
-                    queue to Position.Specific(newPosition)
-                } else {
-                    queue to Position.Current
-                }
-            }
+        if (!seeking) {
+            currentMs = it.toFloat(DurationUnit.MILLISECONDS).coerceIn(0f, maxMs)
         }
-
     }
     Slider(
         modifier = modifier,
-        state = sliderState,
+        value = currentMs.coerceIn(0f, maxMs),
+        valueRange = 0f..maxMs,
+        onValueChange = {
+            currentMs = it
+            val newPosition = it.roundToInt().milliseconds
+            val startSeek = !seeking
+            seeking = true
+            cs.launch {
+                if (startSeek) {
+                    player.startSeek()
+                }
+                player.transformQueue { queue ->
+                    if (queue?.currentSongKey == song.uniqueKey) {
+                        queue to Position.Specific(newPosition)
+                    } else {
+                        queue to Position.Current
+                    }
+                }
+            }
+        },
+        onValueChangeFinished = {
+            seeking = false
+            cs.launch {
+                player.endSeek()
+            }
+        },
         track = { pos ->
             var mousePositionX by remember { mutableStateOf<Float?>(null) }
             WaveformUI(

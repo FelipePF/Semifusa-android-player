@@ -1,10 +1,14 @@
 package io.github.mmarco94.tambourine.data
 
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
+import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.ui.TambourineTheme
 import io.github.mmarco94.tambourine.utils.*
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -12,11 +16,9 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jaudiotagger.audio.AudioFileIO
-import org.jetbrains.skia.Image
-import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.exists
 import kotlin.io.path.readBytes
-import kotlin.io.path.writeBytes
 
 private val logger = KotlinLogging.logger {}
 
@@ -42,7 +44,6 @@ sealed interface AlbumCover {
     val previewImage: ImageBitmap
     val colorPalette: List<Color>
     val colorScheme: TambourineTheme.ColorSchemeContainer
-    fun getMprisFile(song: Song): Path?
 
     suspend fun decodeFullImage(
         song: Song,
@@ -75,11 +76,41 @@ sealed interface AlbumCover {
                 targetH = targetH,
                 currentDecodedImage = currentDecodedImage,
             ) {
-                Image.makeFromEncoded(file.readBytes())
+                decodeByteArrayToBitmap(file.readBytes())
             }
         }
+    }
 
-        override fun getMprisFile(song: Song): Path = file
+    @Stable
+    @Immutable
+    data class UriBacked(
+        override val fullWidth: Int,
+        override val fullHeight: Int,
+        val uri: Uri,
+        override val previewImage: ImageBitmap,
+    ) : AlbumCover {
+        override val colorPalette: List<Color> = previewImage.palette(4)
+        override val colorScheme: TambourineTheme.ColorSchemeContainer =
+            TambourineTheme.colorScheme(colorPalette.map { it.hsb() })
+
+        override suspend fun decodeFullImage(
+            song: Song,
+            targetW: Int,
+            targetH: Int,
+            currentDecodedImage: ImageBitmap?
+        ): ImageBitmap? {
+            return decode(
+                logTag = uri,
+                targetW = targetW,
+                targetH = targetH,
+                currentDecodedImage = currentDecodedImage,
+            ) {
+                val ctx = AppContextHolder.appContext ?: return@decode null
+                ctx.contentResolver.openInputStream(uri)?.use { stream ->
+                    decodeByteArrayToBitmap(stream.readBytes())
+                }
+            }
+        }
     }
 
     @Stable
@@ -94,8 +125,30 @@ sealed interface AlbumCover {
             TambourineTheme.colorScheme(colorPalette.map { it.hsb() })
 
         fun getRawBytes(song: Song): ByteArray? {
-            val audioFileTag = AudioFileIO.read(song.file.toFile()).tag
-            return audioFileTag.firstArtwork?.binaryData
+            try {
+                val retriever = MediaMetadataRetriever()
+                try {
+                    val ctx = AppContextHolder.appContext
+                    val uriStr = song.file.toString()
+                    if (ctx != null && uriStr.startsWith("content://")) {
+                        retriever.setDataSource(ctx, Uri.parse(uriStr))
+                    } else if (song.file.exists()) {
+                        retriever.setDataSource(song.file.toFile().absolutePath)
+                    }
+                    retriever.embeddedPicture?.let { return it }
+                } finally {
+                    retriever.release()
+                }
+            } catch (_: Exception) {
+            }
+            return try {
+                if (song.file.exists()) {
+                    val audioFileTag = AudioFileIO.read(song.file.toFile()).tag
+                    audioFileTag?.firstArtwork?.binaryData
+                } else null
+            } catch (_: Exception) {
+                null
+            }
         }
 
         override suspend fun decodeFullImage(
@@ -111,30 +164,8 @@ sealed interface AlbumCover {
                 currentDecodedImage = currentDecodedImage,
             ) {
                 getRawBytes(song)?.let {
-                    Image.makeFromEncoded(it)
+                    decodeByteArrayToBitmap(it)
                 }
-            }
-        }
-
-        private var mprisFileCache: Wrapper<Path?>? = null
-
-        override fun getMprisFile(song: Song): Path? {
-            val cache = mprisFileCache
-            if (cache != null) {
-                return cache.value
-            } else {
-                val path = try {
-                    val f = Files.createTempFile("album-cover-", ".png")
-                    getRawBytes(song)?.let {
-                        f.writeBytes(it)
-                        f
-                    }
-                } catch (e: Exception) {
-                    logger.error(e) { "Error saving image ${song.file}" }
-                    null
-                }
-                mprisFileCache = Wrapper(path)
-                return path
             }
         }
     }
@@ -145,7 +176,7 @@ private suspend fun AlbumCover.decode(
     targetW: Int,
     targetH: Int,
     currentDecodedImage: ImageBitmap?,
-    decoder: suspend () -> Image?,
+    decoder: suspend () -> Bitmap?,
 ): ImageBitmap? {
     val fallback =
         if (currentDecodedImage != null && currentDecodedImage.width > previewImage.width && currentDecodedImage.height > previewImage.height) {
@@ -154,18 +185,15 @@ private suspend fun AlbumCover.decode(
             previewImage
         }
     return if (fallback.width >= targetW && fallback.height >= targetH) {
-        // Fallback is already good enough
         fallback
     } else if (fallback.width == fullWidth && fallback.height == fullHeight) {
-        // Fallback is already as good as it gets
         fallback
     } else {
-        // Decode full image
         withContext(Dispatchers.Default) {
             try {
                 logger.debugElapsed("Decoding Full Image $logTag at $targetW:$targetH") {
                     val image = decoder()
-                    image?.toBitmap(targetW, targetH)?.asComposeImageBitmap()
+                    image?.scaleToMin(targetW, targetH)?.asImageBitmap()
                 }
             } catch (e: Exception) {
                 logger.error(e) { "Error decoding image $logTag" }
@@ -178,9 +206,9 @@ private suspend fun AlbumCover.decode(
 class CoversDecoder(
     private val coroutineScope: CoroutineScope,
 ) {
-
     private val mutex = Mutex()
     private val jobs = mutableMapOf<RawImage, Deferred<AlbumCover?>>()
+    private val uriJobs = mutableMapOf<Uri, Deferred<AlbumCover?>>()
 
     suspend fun decode(img: ByteArray): Deferred<AlbumCover?> {
         val rawImg = RawImage(img)
@@ -188,8 +216,8 @@ class CoversDecoder(
             jobs.getOrPut(rawImg) {
                 coroutineScope.async {
                     try {
-                        val image = Image.makeFromEncoded(img)
-                        val previewImage = image.toBitmap(PREVIEW_SIZE, PREVIEW_SIZE).asComposeImageBitmap()
+                        val image = decodeByteArrayToBitmap(img) ?: return@async null
+                        val previewImage = image.scaleToMin(PREVIEW_SIZE, PREVIEW_SIZE).asImageBitmap()
                         AlbumCover.SongBacked(
                             fullWidth = image.width,
                             fullHeight = image.height,
@@ -204,12 +232,35 @@ class CoversDecoder(
         }
     }
 
+    suspend fun decodeUri(uri: Uri): Deferred<AlbumCover?> {
+        return mutex.withLock {
+            uriJobs.getOrPut(uri) {
+                coroutineScope.async(Dispatchers.IO) {
+                    try {
+                        val ctx = AppContextHolder.appContext ?: return@async null
+                        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: return@async null
+                        val image = decodeByteArrayToBitmap(bytes) ?: return@async null
+                        val previewImage = image.scaleToMin(PREVIEW_SIZE, PREVIEW_SIZE).asImageBitmap()
+                        AlbumCover.UriBacked(
+                            fullWidth = image.width,
+                            fullHeight = image.height,
+                            uri = uri,
+                            previewImage = previewImage,
+                        )
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+            }
+        }
+    }
+
     fun decode(file: Path): Deferred<AlbumCover?> {
-        // Files' decoding isn't shared, since presumably I'll be called just once per file
         return coroutineScope.async {
             try {
-                val image = Image.makeFromEncoded(file.readBytes())
-                val previewImage = image.toBitmap(PREVIEW_SIZE, PREVIEW_SIZE).asComposeImageBitmap()
+                val image = decodeByteArrayToBitmap(file.readBytes()) ?: return@async null
+                val previewImage = image.scaleToMin(PREVIEW_SIZE, PREVIEW_SIZE).asImageBitmap()
                 AlbumCover.File(
                     fullWidth = image.width,
                     fullHeight = image.height,
