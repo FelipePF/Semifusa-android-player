@@ -86,7 +86,19 @@
     <string name="theme_auto">Automatic</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
-    <string name="theme_amoled">AMOLED Black</string>
+    <string name="theme_amoled">Amoled</string>
+    <string name="theme_auto_desc">Follow system theme</string>
+    <string name="theme_dark_desc">Blurred album art background</string>
+    <string name="theme_light_desc">Clean light appearance</string>
+    <string name="theme_amoled_desc">Pure black background, battery saver</string>
+
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_desc">Themes and app colors</string>
+    <string name="settings_audio">Audio</string>
+    <string name="settings_audio_desc">Audio playback and behavior</string>
+    <string name="settings_audio_specs">Audio specifications</string>
+    <string name="settings_audio_specs_desc">Show bit depth, sample rate, and format in the player</string>
+    <string name="settings_library_storage">Library &amp; Storage</string>
 
     <string name="help_play_a_song_title">Play a song</string>
     <string name="help_play_a_song_message">To begin, select a song from your library</string>

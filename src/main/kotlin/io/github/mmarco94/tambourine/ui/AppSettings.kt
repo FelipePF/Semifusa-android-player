@@ -3,19 +3,26 @@ package io.github.mmarco94.tambourine.ui
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -32,11 +39,23 @@ import java.nio.file.Path
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
+enum class SettingsSection {
+    MAIN,
+    APPEARANCE,
+    AUDIO,
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppSettingsWindow(close: () -> Unit) {
-    val fontScale by Preferences.fontScale.state
+    var currentSection by remember { mutableStateOf(SettingsSection.MAIN) }
+
     val scanDeviceMusic by Preferences.scanDeviceMusic.state
+    val libraryFolder by Preferences.libraryFolder.state
+    val fontScale by Preferences.fontScale.state
+    val theme by Preferences.theme.state
+    val showAudioSpecs by Preferences.showAudioSpecs.state
+
     val context = LocalContext.current
     val cs = rememberCoroutineScope()
 
@@ -50,7 +69,6 @@ fun AppSettingsWindow(close: () -> Unit) {
                     LibraryCache.invalidate()
                     Preferences.libraryFolder.set(resolvedPath)
                 } else {
-                    // Copy files from SAF DocumentTree into app imported music folder so standard file APIs can read them
                     val docTree = DocumentFile.fromTreeUri(context, treeUri)
                     if (docTree != null) {
                         val importDir = File(context.filesDir, "imported_music/${docTree.name ?: "folder"}")
@@ -96,16 +114,47 @@ fun AppSettingsWindow(close: () -> Unit) {
     }
 
     Dialog(
-        onDismissRequest = close,
+        onDismissRequest = {
+            if (currentSection != SettingsSection.MAIN) {
+                currentSection = SettingsSection.MAIN
+            } else {
+                close()
+            }
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        BackHandler(enabled = true) {
+            if (currentSection != SettingsSection.MAIN) {
+                currentSection = SettingsSection.MAIN
+            } else {
+                close()
+            }
+        }
+
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(Res.string.settings)) },
+                    title = {
+                        Text(
+                            when (currentSection) {
+                                SettingsSection.MAIN -> stringResource(Res.string.settings)
+                                SettingsSection.APPEARANCE -> stringResource(Res.string.settings_appearance)
+                                SettingsSection.AUDIO -> stringResource(Res.string.settings_audio)
+                            }
+                        )
+                    },
                     navigationIcon = {
-                        IconButton(onClick = close) {
-                            Icon(Icons.AutoMirrored.Default.ArrowBack, contentDescription = stringResource(Res.string.action_close))
+                        IconButton(onClick = {
+                            if (currentSection != SettingsSection.MAIN) {
+                                currentSection = SettingsSection.MAIN
+                            } else {
+                                close()
+                            }
+                        }) {
+                            Icon(
+                                Icons.AutoMirrored.Default.ArrowBack,
+                                contentDescription = stringResource(Res.string.action_close)
+                            )
                         }
                     }
                 )
@@ -115,65 +164,283 @@ fun AppSettingsWindow(close: () -> Unit) {
                 Modifier.fillMaxSize().padding(innerPadding),
                 color = MaterialTheme.colorScheme.background
             ) {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    PreferenceItem(
-                        title = stringResource(Res.string.scan_device_music),
-                        value = stringResource(if (scanDeviceMusic) Res.string.yes else Res.string.no),
-                        modifier = Modifier.clickable {
-                            Preferences.scanDeviceMusic.set(!scanDeviceMusic)
-                            Preferences.requestLibraryRescan()
-                        },
-                        leadingContent = { Icon(Icons.Default.LibraryMusic, contentDescription = null) },
-                        tailingContent = {
-                            Switch(
-                                checked = scanDeviceMusic,
-                                onCheckedChange = {
-                                    Preferences.scanDeviceMusic.set(it)
-                                    Preferences.requestLibraryRescan()
-                                }
+                AnimatedContent(
+                    targetState = currentSection,
+                    transitionSpec = {
+                        if (targetState != SettingsSection.MAIN) {
+                            (slideInHorizontally { it } + fadeIn()).togetherWith(
+                                slideOutHorizontally { -it / 3 } + fadeOut()
+                            )
+                        } else {
+                            (slideInHorizontally { -it / 3 } + fadeIn()).togetherWith(
+                                slideOutHorizontally { it } + fadeOut()
                             )
                         }
-                    )
+                    },
+                    label = "SettingsSectionTransition"
+                ) { section ->
+                    when (section) {
+                        SettingsSection.MAIN -> {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                                SectionHeader(stringResource(Res.string.settings))
 
-                    val libraryFolder by Preferences.libraryFolder.state
-                    PreferenceItem(
-                        title = stringResource(Res.string.music_library_folder),
-                        value = libraryFolder.toString(),
-                        modifier = Modifier.clickable { folderPickerLauncher.launch(null) },
-                        leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
-                    )
+                                SettingsCategoryItem(
+                                    title = stringResource(Res.string.settings_appearance),
+                                    description = stringResource(Res.string.settings_appearance_desc),
+                                    icon = Icons.Default.Palette,
+                                    onClick = { currentSection = SettingsSection.APPEARANCE }
+                                )
 
-                    PreferenceItem(
-                        title = stringResource(Res.string.open_audio_files),
-                        value = stringResource(Res.string.action_choose_library),
-                        modifier = Modifier.clickable { audioFilesPickerLauncher.launch(arrayOf("audio/*")) },
-                        leadingContent = { Icon(Icons.Default.AudioFile, contentDescription = null) },
-                    )
+                                SettingsCategoryItem(
+                                    title = stringResource(Res.string.settings_audio),
+                                    description = stringResource(Res.string.settings_audio_desc),
+                                    icon = Icons.Default.GraphicEq,
+                                    onClick = { currentSection = SettingsSection.AUDIO }
+                                )
 
-                    ThemeSetting()
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-                    PreferenceItem(
-                        title = stringResource(Res.string.font_size),
-                        value = NumberFormat.getPercentInstance().format(fontScale),
-                        leadingContent = { Icon(Icons.Default.ZoomIn, contentDescription = null) },
-                    ) {
-                        Slider(
-                            fontScale,
-                            {
-                                val rounded = (it * 10).roundToInt() / 10f
-                                Preferences.fontScale.set(rounded)
-                            },
-                            steps = 14,
-                            valueRange = 0.5f..2f,
-                            colors = SliderDefaults.colors(
-                                thumbColor = LocalContentColor.current,
-                                activeTrackColor = LocalContentColor.current,
-                                inactiveTickColor = LocalContentColor.current,
-                            ),
-                        )
+                                SectionHeader(stringResource(Res.string.settings_library_storage))
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.scan_device_music),
+                                    value = stringResource(if (scanDeviceMusic) Res.string.yes else Res.string.no),
+                                    modifier = Modifier.clickable {
+                                        Preferences.scanDeviceMusic.set(!scanDeviceMusic)
+                                        Preferences.requestLibraryRescan()
+                                    },
+                                    leadingContent = { Icon(Icons.Default.LibraryMusic, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = scanDeviceMusic,
+                                            onCheckedChange = {
+                                                Preferences.scanDeviceMusic.set(it)
+                                                Preferences.requestLibraryRescan()
+                                            }
+                                        )
+                                    }
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.music_library_folder),
+                                    value = libraryFolder.toString(),
+                                    modifier = Modifier.clickable { folderPickerLauncher.launch(null) },
+                                    leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.open_audio_files),
+                                    value = stringResource(Res.string.action_choose_library),
+                                    modifier = Modifier.clickable { audioFilesPickerLauncher.launch(arrayOf("audio/*")) },
+                                    leadingContent = { Icon(Icons.Default.AudioFile, contentDescription = null) },
+                                )
+
+                                Spacer(Modifier.height(16.dp))
+                            }
+                        }
+
+                        SettingsSection.APPEARANCE -> {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                                SectionHeader(stringResource(Res.string.theme))
+
+                                val themes = listOf(
+                                    TambourineTheme.UserPreference.AUTO to (Res.string.theme_auto to Res.string.theme_auto_desc),
+                                    TambourineTheme.UserPreference.LIGHT to (Res.string.theme_light to Res.string.theme_light_desc),
+                                    TambourineTheme.UserPreference.DARK to (Res.string.theme_dark to Res.string.theme_dark_desc),
+                                    TambourineTheme.UserPreference.AMOLED to (Res.string.theme_amoled to Res.string.theme_amoled_desc),
+                                )
+
+                                for ((pref, labels) in themes) {
+                                    val (nameRes, descRes) = labels
+                                    val isSelected = theme == pref
+                                    Surface(
+                                        onClick = { Preferences.theme.set(pref) },
+                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = stringResource(nameRes),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = stringResource(descRes),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            RadioButton(
+                                                selected = isSelected,
+                                                onClick = { Preferences.theme.set(pref) }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.font_size))
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.font_size),
+                                    value = NumberFormat.getPercentInstance().format(fontScale),
+                                    leadingContent = { Icon(Icons.Default.ZoomIn, contentDescription = null) },
+                                ) {
+                                    Slider(
+                                        value = fontScale,
+                                        onValueChange = {
+                                            val rounded = (it * 10).roundToInt() / 10f
+                                            Preferences.fontScale.set(rounded)
+                                        },
+                                        steps = 14,
+                                        valueRange = 0.5f..2f,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = LocalContentColor.current,
+                                            activeTrackColor = LocalContentColor.current,
+                                            inactiveTickColor = LocalContentColor.current,
+                                        ),
+                                    )
+                                }
+
+                                Spacer(Modifier.height(16.dp))
+                            }
+                        }
+
+                        SettingsSection.AUDIO -> {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                                SectionHeader(stringResource(Res.string.settings_audio))
+
+                                Surface(
+                                    onClick = { Preferences.showAudioSpecs.set(!showAudioSpecs) },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Tune,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_audio_specs),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.settings_audio_specs_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Switch(
+                                            checked = showAudioSpecs,
+                                            onCheckedChange = { Preferences.showAudioSpecs.set(it) }
+                                        )
+                                    }
+                                }
+
+                                Spacer(Modifier.height(16.dp))
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun SettingsCategoryItem(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        color = Color.Transparent,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                        shape = CircleShape
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Default.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }
@@ -215,36 +482,6 @@ private fun copyDocumentTree(context: android.content.Context, dir: DocumentFile
             }
         }
     }
-}
-
-@Composable
-private fun ThemeSetting() {
-    val theme by Preferences.theme.state
-    var open by remember { mutableStateOf(false) }
-
-    PreferenceItem(
-        title = stringResource(Res.string.theme),
-        value = stringResource(theme.nameRes),
-        modifier = Modifier.clickable { open = true },
-        leadingContent = { Icon(Icons.Default.DarkMode, contentDescription = null) },
-        tailingContent = {
-            DropdownMenu(
-                expanded = open,
-                onDismissRequest = { open = false },
-                content = {
-                    for (t in TambourineTheme.UserPreference.entries) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(t.nameRes)) },
-                            onClick = {
-                                Preferences.theme.set(t)
-                                open = false
-                            },
-                        )
-                    }
-                }
-            )
-        }
-    )
 }
 
 @Composable

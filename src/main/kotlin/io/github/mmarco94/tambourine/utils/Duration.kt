@@ -56,6 +56,26 @@ fun formatDuration(decimals: Long): String {
     }
 }
 
+@Composable
+fun formatSeconds(seconds: Long): String {
+    if (seconds < 0) return stringResource(Res.string.duration_negative, formatSeconds(-seconds))
+    else if (seconds == Long.MAX_VALUE) return stringResource(Res.string.duration_infinite)
+
+    val min = seconds / 60
+    val sec = (seconds % 60).absoluteValue
+
+    return if (min == 0L) {
+        stringResource(Res.string.duration_seconds, sec.toString())
+    } else if (min < 60) {
+        stringResource(Res.string.duration_minutes, min) + " " +
+                stringResource(Res.string.duration_seconds, sec)
+    } else {
+        stringResource(Res.string.duration_hours, min / 60) + " " +
+                stringResource(Res.string.duration_minutes, min % 60) + " " +
+                stringResource(Res.string.duration_seconds, sec)
+    }
+}
+
 private suspend fun formatDurationSuspend(decimals: Long, env: ResourceEnvironment): String {
     if (decimals < 0) {
         val negativeFormat = formatDurationSuspend(-decimals, env)

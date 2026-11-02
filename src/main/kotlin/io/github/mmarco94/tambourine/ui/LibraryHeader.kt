@@ -190,33 +190,44 @@ fun LibraryHeader(
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FlowRow(
+                    Column(
                         Modifier.padding(2.dp).weight(1f),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        artistRenderer.Tag(tab, setTab)
-                        albumRenderer.Tag(tab, setTab)
-                        songRenderer.Tag(tab, setTab)
-                        if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null) {
-                            playlistRenderer.Tag(tab, setTab)
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            artistRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false))
+                            albumRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false))
+                            songRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false))
                         }
-                        Box(Modifier.onGloballyPositioned {
-                            searchTagPos = it.localToWindow(Offset.Zero)
-                            searchTagSize = it.size
-                        }) {
-                            queryTransition.Crossfade(contentKey = { it.isNotEmpty() }) { q ->
-                                if (q.isNotEmpty()) {
-                                    Tag(
-                                        active = tab == null || tab == SEARCH,
-                                        enabled = true,
-                                        showAsSubtitle = false,
-                                        icon = Icons.Default.Search,
-                                        description = stringResource(Res.string.action_search),
-                                        selectedLabel = q,
-                                        selectedIcon = null,
-                                        reset = { setTab(null); setOptions(options.removeSearch()) },
-                                        onClick = { setTab(SEARCH) },
-                                    )
+                        if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null || options.queryFilter.isNotEmpty()) {
+                            FlowRow(
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null) {
+                                    playlistRenderer.Tag(tab, setTab)
+                                }
+                                Box(Modifier.onGloballyPositioned {
+                                    searchTagPos = it.localToWindow(Offset.Zero)
+                                    searchTagSize = it.size
+                                }) {
+                                    queryTransition.Crossfade(contentKey = { it.isNotEmpty() }) { q ->
+                                        if (q.isNotEmpty()) {
+                                            Tag(
+                                                active = tab == null || tab == SEARCH,
+                                                enabled = true,
+                                                showAsSubtitle = false,
+                                                icon = Icons.Default.Search,
+                                                description = stringResource(Res.string.action_search),
+                                                selectedLabel = q,
+                                                selectedIcon = null,
+                                                reset = { setTab(null); setOptions(options.removeSearch()) },
+                                                onClick = { setTab(SEARCH) },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -361,7 +372,11 @@ private interface OptionsRenderer : TabRenderer {
     val setOptions: (SongListOptions) -> Unit
 
     @Composable
-    fun Tag(currentTab: LibraryHeaderTab?, setTab: (LibraryHeaderTab?) -> Unit) {
+    fun Tag(
+        currentTab: LibraryHeaderTab?,
+        setTab: (LibraryHeaderTab?) -> Unit,
+        modifier: Modifier = Modifier,
+    ) {
         Tag(
             active = currentTab == null || tab == currentTab,
             enabled = activeFilter != null,
@@ -375,6 +390,7 @@ private interface OptionsRenderer : TabRenderer {
             } else {
                 null
             },
+            modifier = modifier,
             onClick = {
                 setTab(if (tab == currentTab) null else tab)
             },

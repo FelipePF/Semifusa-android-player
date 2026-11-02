@@ -84,6 +84,13 @@ object Preferences {
         }
     )
 
+    val showAudioSpecs = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("show_audio_specs", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("show_audio_specs", value)?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()

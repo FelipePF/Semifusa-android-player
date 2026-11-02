@@ -85,6 +85,19 @@
     <string name="theme_auto">Automatique</string>
     <string name="theme_dark">Sombre</string>
     <string name="theme_light">Clair</string>
+    <string name="theme_amoled">Amoled</string>
+    <string name="theme_auto_desc">Suit le thème du système</string>
+    <string name="theme_dark_desc">Pochette d\'album floutée en arrière-plan</string>
+    <string name="theme_light_desc">Apparence claire et propre</string>
+    <string name="theme_amoled_desc">Noir pur, économise la batterie</string>
+
+    <string name="settings_appearance">Apparence</string>
+    <string name="settings_appearance_desc">Thèmes et couleurs de l\'application</string>
+    <string name="settings_audio">Audio</string>
+    <string name="settings_audio_desc">Lecture et comportement audio</string>
+    <string name="settings_audio_specs">Spécifications audio</string>
+    <string name="settings_audio_specs_desc">Afficher la profondeur de bits, le taux d\'échantillonnage et le format dans le lecteur</string>
+    <string name="settings_library_storage">Bibliothèque &amp; Stockage</string>
 
     <string name="help_play_a_song_title">Jouer un morceau</string>
     <string name="help_play_a_song_message">Pour commencer, sélectionnez un morceau de votre bibliothèque.</string>

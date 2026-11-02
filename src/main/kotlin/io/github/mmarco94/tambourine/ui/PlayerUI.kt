@@ -610,18 +610,19 @@ private fun SeekerTime(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         val songLength by rememberUpdatedState(song.length)
-        val roundedTimes by player.Position { pos ->
-            val elapsed = pos.decimalsRounded()
-            val remaining = (pos - songLength).coerceAtMost(ZERO).decimalsRounded()
-            elapsed to remaining
+        val secondTimes by player.Position { pos ->
+            val elapsedSec = pos.inWholeSeconds
+            val remainingSec = (pos - songLength).coerceAtMost(ZERO).inWholeSeconds
+            elapsedSec to remainingSec
         }
         val style = MaterialTheme.typography.labelMedium
         SingleLineText(
-            formatDuration(roundedTimes.first),
+            formatSeconds(secondTimes.first),
             style = style,
             modifier = Modifier.align(Alignment.CenterStart),
         )
-        if (audioSpecs.isNotEmpty()) {
+        val showAudioSpecs by Preferences.showAudioSpecs.state
+        if (showAudioSpecs && audioSpecs.isNotEmpty()) {
             val defaultColor = LocalContentColor.current
             val annotatedSpecs = remember(audioSpecs, defaultColor) {
                 buildAnnotatedString {
@@ -652,7 +653,7 @@ private fun SeekerTime(
             )
         }
         SingleLineText(
-            formatDuration(roundedTimes.second),
+            formatSeconds(secondTimes.second),
             style = style,
             modifier = Modifier.align(Alignment.CenterEnd),
         )

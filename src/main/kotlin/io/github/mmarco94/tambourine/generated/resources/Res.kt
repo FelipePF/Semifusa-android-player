@@ -83,6 +83,18 @@ val Res.string.theme_auto get() = R.string.theme_auto
 val Res.string.theme_dark get() = R.string.theme_dark
 val Res.string.theme_light get() = R.string.theme_light
 val Res.string.theme_amoled get() = R.string.theme_amoled
+val Res.string.theme_auto_desc get() = R.string.theme_auto_desc
+val Res.string.theme_dark_desc get() = R.string.theme_dark_desc
+val Res.string.theme_light_desc get() = R.string.theme_light_desc
+val Res.string.theme_amoled_desc get() = R.string.theme_amoled_desc
+
+val Res.string.settings_appearance get() = R.string.settings_appearance
+val Res.string.settings_appearance_desc get() = R.string.settings_appearance_desc
+val Res.string.settings_audio get() = R.string.settings_audio
+val Res.string.settings_audio_desc get() = R.string.settings_audio_desc
+val Res.string.settings_audio_specs get() = R.string.settings_audio_specs
+val Res.string.settings_audio_specs_desc get() = R.string.settings_audio_specs_desc
+val Res.string.settings_library_storage get() = R.string.settings_library_storage
 
 val Res.string.help_play_a_song_title get() = R.string.help_play_a_song_title
 val Res.string.help_play_a_song_message get() = R.string.help_play_a_song_message

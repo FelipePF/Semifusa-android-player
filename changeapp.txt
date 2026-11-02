@@ -1,0 +1,104 @@
+# CONTEXTO DO PROJETO E HISTÓRICO DE MUDANÇAS — TAMBOURINE ANDROID PORT
+
+Este documento serve como guia de contexto completo para continuar o desenvolvimento do port Android do **Tambourine Music Player** (originalmente um app Linux Desktop em Kotlin/Compose) e para manter o histórico exato quando alternar entre modelos de IA.
+
+---
+
+## 1. Ambiente de Compilação e Comandos Essenciais
+
+- **Diretório do projeto:** `/home/felipepf/Documentos/tambourine android`
+- **Repositório Git (`origin`):** `git@github.com:FelipePF/Tambourine-android-port.git` (branch `main`)
+- **APK final para o usuário:** Sempre que compilar uma mudança, copie o APK de release para a raiz do projeto com o nome **`tambourine-android.apk`**.
+- **Comando padrão para compilar e atualizar o APK:**
+  ```bash
+  export JAVA_HOME="/home/felipepf/.cache/android-toolchain/jdk"
+  export ANDROID_HOME="/home/felipepf/.cache/android-toolchain/android-sdk"
+  export PATH="$JAVA_HOME/bin:$PATH"
+  ./gradlew assembleRelease assembleDebug --no-daemon && cp build/outputs/apk/release/tambourine-release.apk tambourine-android.apk
+  ```
+- **Compatibilidade configurada (`build.gradle.kts`):**
+  - `minSdk = 26` (Android 8.0+) — Testado também em hardware antigo com Android 9 (Moto G1, API 28, 1 GB RAM) e em celulares dobráveis modernos (Foldables).
+  - `compileSdk = 35` / `targetSdk = 35` (Android 15).
+  - `isMinifyEnabled = true` e `isShrinkResources = true` no build `release` (com regras em `proguard-rules.pro`), gerando um APK otimizado de **~1,8 MB**.
+
+---
+
+## 2. Histórico Completo do que Foi Feito (Cronológico)
+
+### 2.1. Cache Persistente da Biblioteca (`LibraryCache.kt` e `LiveLibrary.kt`)
+- **Objetivo:** Evitar que o app reescaneie as músicas toda vez que é aberto, minimizado ou fechado.
+- **Implementação:**
+  - Criado cache binário local (`library_cache_v1.bin` em `LibraryCache.kt`) salvando faixas, álbuns, artistas, playlists, miniaturas de capas em WebP e paletas de cores pré-computadas.
+  - Singleton `AppState` em `Main.kt` mantém a biblioteca e o `PlayerController` vivos independentemente do ciclo de vida da `MainActivity`.
+  - O reescaneamento só ocorre na primeira instalação ou quando o usuário clica explicitamente em **"Recarregar biblioteca"** (`Preferences.requestLibraryRescan()`) ou altera as pastas nas configurações.
+
+### 2.2. Reprodução Contínua em Segundo Plano e Correção de Crash/ANR ao Minimizar
+- **Problema original:** Ao minimizar o app, a música parava, o widget de mídia sumia ou o Android acusava ANR ("O app parou de responder").
+- **Causas raízes e correções:**
+  1. **ANR na Thread Principal (`PlayerController.kt`):**
+     - Antes, `calculateCurrentPosition` fazia chamadas JNI/Binder síncronas (`MediaPlayer.currentPosition`) dezenas de vezes por segundo na UI thread, e `ObservePosition` mutava estado durante a composição num loop `withFrameNanos`.
+     - Agora, `calculateCurrentPosition` usa matemática pura de timestamps sem bloquear a UI, os comandos do `MediaPlayer` rodam num canal assíncrono em `Dispatchers.IO`, e `SongDecoder.kt` gera a forma de onda sem contenção de `MediaCodec`.
+  2. **Crash silencioso `BadParcelableException` no `onStop` (`SongListUI.kt`):**
+     - O `LazyColumn` passava `Pair<UniqueKey, Int>` (contendo `AlbumKey`, `ArtistKey`, `SongKey`) como chave (`key`). Ao minimizar (`onStop`), o `SaveableStateHolder` do Compose tentava serializar essas chaves no `Bundle` da Activity, falhando com `NotSerializableException: AlbumKey` e matando o processo.
+     - Corrigido convertendo todas as chaves de itens da lista em `SongListUI.kt` para `String` (`"$key#$count"`).
+  3. **Serviço de Mídia em Primeiro Plano (`PlaybackService.kt` e `AndroidManifest.xml`):**
+     - Criado `PlaybackService` (`foregroundServiceType="mediaPlayback"`) integrado ao `MediaSession` e `PARTIAL_WAKE_LOCK`, mantendo a reprodução ativa com tela desligada ou app minimizado.
+
+### 2.3. Quarto Tema Visual: "Preto AMOLED" (`Theme.kt`, `AlbumCover.kt`, `strings.xml`, `Res.kt`)
+- Adicionado o 4º tema `TambourineTheme.UserPreference.AMOLED` (**"Preto AMOLED"** / **"AMOLED Black"**), além de Automático, Claro e Escuro.
+- Usa `#000000` (`Color.Black`) puro para `background`, `surface` e todos os `surfaceContainer*`.
+- Em `AlbumCoverBackground` (`ui/AlbumCover.kt`), quando `AMOLED` está ativo, desativa o desfoque de fundo da capa e renderiza preto puro.
+- No tema Escuro/Claro normal, a barra de navegação inferior (`BottomBar` em `App.kt`) usa `containerColor = Color.Transparent` para que o desfoque de fundo do álbum apareça continuamente atrás dela.
+
+### 2.4. Suporte e Layout Dedicado para Celulares Dobráveis / Foldables (`App.kt`, `AndroidManifest.xml`, `LibraryHeader.kt`, `Tag.kt`)
+1. **Divisão automática 50/50 ao desdobrar (`App.kt`):**
+   - Limite de tela dividida ajustado de `960.dp` para `maxWidth >= 600.dp`.
+   - Ao abrir o celular dobrável (`large == true`), mesmo que o usuário estivesse na aba `PLAYER` com ele fechado, a tela divide automaticamente 50% para **Biblioteca** (ou **Fila**) na esquerda e 50% para o **Player** na direita.
+   - `AndroidManifest.xml` configurado com `smallestScreenSize|density` em `android:configChanges` para transição instantânea sem reiniciar a Activity.
+2. **Botões de Home e Fila lado a lado no topo do Player aberto (`RailBar` em `App.kt`):**
+   - Quando o dobrável está aberto, os botões de **Biblioteca (Home)** e **Fila** no canto superior esquerdo do painel do Player ficam em um `Row` horizontal (Fila à direita do Home), evitando que o botão da Fila fique por cima do canto superior esquerdo da capa do álbum.
+3. **Filtros de Artistas, Álbuns e Músicas sempre na mesma fileira (`LibraryHeader.kt` e `Tag.kt`):**
+   - Os 3 botões de filtro/ordenação no topo da Biblioteca (**Artistas**, **Álbuns** e **Músicas**) foram colocados em um único `Row` horizontal com `Modifier.weight(1f, fill = false)` (em vez de quebrarem para duas linhas num `FlowRow`), mantendo **Músicas** sempre ao lado direito de **Álbuns**, tanto com o celular dobrado quanto desdobrado, economizando espaço vertical.
+
+### 2.5. Capas de Álbum em Alta Nitidez e Supersampling 2× (`data/AlbumCover.kt`, `ui/AlbumCover.kt`, `utils/Image.kt`)
+1. **Extração direta da arte original (`extractHighResCoverBytes` e `AlbumCover.UriBacked.decodeFullImage`):**
+   - Em vez de usar apenas a miniatura comprimida do `MediaStore` (`content://media/external/audio/albumart/...`), o Player extrai a capa original embutida nas tags do próprio arquivo de música (`MediaMetadataRetriever.embeddedPicture` / `AudioFileIO`) ou da pasta do álbum (`cover.jpg`, `folder.png`, etc.), escolhendo sempre a imagem de maior resolução.
+   - Removido o bloqueio que impedia `UriBacked` de buscar a capa em alta resolução quando a miniatura do `MediaStore` tinha `256×256` px.
+2. **Supersampling 2× sem duplo redimensionamento (`AlbumCoverContent` em `ui/AlbumCover.kt`):**
+   - Mantendo exatamente o mesmo tamanho visual na tela, o alvo de decodificação (`targetW` / `targetH`) puxa **2× a resolução física da caixa** (mínimo `2048px`, teto `3072px`), entregando a resolução nativa diretamente para a GPU com `FilterQuality.High`.
+
+### 2.6. Indicador de Especificações da Faixa (Bits • kHz • Formato) com Cores por Qualidade (`PlayerUI.kt`)
+- Na barra `SeekerTime` (logo acima do botão de Play/Pause, entre o tempo decorrido na esquerda e o tempo restante na direita), exibe as especificações técnicas da música atual lidas assincronamente via `AudioFileIO`, `MediaMetadataRetriever` e `MediaExtractor` (com cache em memória por faixa).
+- **Posição 100% fixa no centro:** `SeekerTime` usa um `Box` com `Alignment.CenterStart` (tempo decorrido), `Alignment.Center` (especificações da faixa) e `Alignment.CenterEnd` (tempo restante), para que o texto central nunca se desloque quando a largura dos dígitos do tempo muda.
+- **Classificação de cores (`AudioQualityTier`):**
+  - **Arquivos com perdas (`MP3`, `AAC`, `M4A`, `OGG`, `OPUS`, `WMA`):** Todos os itens ficam em **Branco** (cor padrão).
+  - **Arquivos sem perdas (`FLAC`, `ALAC`, `WAV`, `AIFF`):**
+    - **Formato (`FLAC`, `ALAC`, `WAV`, `AIFF`):** **Dourado** (`#FFD54F`).
+    - **Profundidade de bits:** `16-bit` em **Azul** (`#38BDF8`) e `24-bit` / `32-bit` em **Dourado** (`#FFD54F`).
+    - **Taxa de amostragem:** `44.1 kHz` / `48 kHz` em **Azul** (`#38BDF8`) e `88.2 kHz` / `96 kHz` / `192 kHz+` em **Dourado** (`#FFD54F`).
+
+### 2.7. Otimizações de Desempenho ("Escovação de Bits") e Compatibilidade Android 9 / Moto G1
+1. **Otimizador R8 (`isMinifyEnabled = true`, `isShrinkResources = true`, `proguard-rules.pro`) + Flags Kotlin:**
+   - Reduziu o APK de **12 MB para 1,8 MB** (removendo ~2.480 ícones não usados de `material-icons-extended` e classes mortas), aplicando *inlining* e fusão de classes.
+2. **Hardware Bitmaps direto na VRAM (`ImageDecoder` + `ALLOCATOR_HARDWARE` em `Image.kt`):**
+   - No Android 9+ (API 28+), decodifica as capas de alta resolução do Player diretamente para a memória gráfica da GPU (`GraphicBuffer`), sem alocar na RAM da CPU.
+3. **Zero alocação e fim de JNI em `Color.hsb()` (`Color.kt`):**
+   - Conversão RGB → HSV/HSL feita em matemática pura `Float` nos registradores da CPU, sem alocar `FloatArray(3)` e sem chamada JNI `RGBToHSV`.
+4. **Recomposição de 1 Hz no `SeekerTime`, `graphicsLayer()` no `WaveformUI` e remoção do `paperNoise()` antes do `.blur(64.dp)`.**
+5. **Correções para Android 9 (API 28 — testado e aprovado no Moto G1):**
+   - Substituídas todas as chamadas `Path.of(...)` (que exigiam API 33/34) por `Paths.get(...)` (compatível desde a API 26).
+   - Coluna `MediaStore.Audio.Media.ALBUM_ARTIST` consultada apenas em `SDK_INT >= 30` (`Build.VERSION_CODES.R`) em `LiveLibrary.kt`.
+   - `AppState.appScope` movido para `Dispatchers.Default` e `CoversDecoder` limitado com `Semaphore(4)` para evitar pressão de memória em aparelhos antigos.
+
+---
+
+## 3. Mapa Rápido de Arquivos Relevantes
+
+- `src/main/kotlin/io/github/mmarco94/tambourine/Main.kt`: `MainActivity`, `AppState` (singleton), permissões e inicialização.
+- `src/main/kotlin/io/github/mmarco94/tambourine/ui/App.kt`: Estrutura principal, divisão 50/50 para dobráveis (`maxWidth >= 600.dp`), `RailBar` horizontal e `BottomBar` transparente.
+- `src/main/kotlin/io/github/mmarco94/tambourine/ui/PlayerUI.kt`: Tela do Player, controles, `Seeker`, `SeekerTime` (com especificações `bits • kHz • formato` coloridas e fixas no centro) e `WaveformUI`.
+- `src/main/kotlin/io/github/mmarco94/tambourine/ui/LibraryHeader.kt` e `Tag.kt`: Barra superior de filtros (`Artistas | Álbuns | Músicas` em linha única) e busca.
+- `src/main/kotlin/io/github/mmarco94/tambourine/ui/AlbumCover.kt` e `data/AlbumCover.kt`: Extração de capa original em alta resolução, supersampling 2× e desfoque de fundo (desativado no tema AMOLED).
+- `src/main/kotlin/io/github/mmarco94/tambourine/ui/Theme.kt`: Temas Claro, Escuro, Automático e Preto AMOLED.
+- `src/main/kotlin/io/github/mmarco94/tambourine/audio/PlayerController.kt` e `PlaybackService.kt`: Motor de áudio sem compressão, `MediaSession` e serviço em segundo plano.
+- `src/main/kotlin/io/github/mmarco94/tambourine/data/LibraryCache.kt` e `LiveLibrary.kt`: Escaneamento de músicas (`MediaStore` + pastas) e cache binário rápido.

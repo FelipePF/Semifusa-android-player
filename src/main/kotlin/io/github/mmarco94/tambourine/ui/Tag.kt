@@ -63,21 +63,25 @@ fun Tag(
     selectedLabel: String?,
     selectedIcon: ImageVector?,
     reset: (() -> Unit)?,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     BaseTag(
         active = active,
         enabled = enabled,
         onClick = onClick,
-        modifier = Modifier.padding(2.dp),
+        modifier = modifier.padding(1.dp),
         content = {
             Row(
-                Modifier.height(IntrinsicSize.Max).heightIn(min = 52.dp).animateContentSize(),
+                Modifier.height(IntrinsicSize.Max).heightIn(min = 48.dp).animateContentSize(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(icon, description)
-                    Spacer(Modifier.width(8.dp))
+                Row(
+                    Modifier.weight(1f, fill = false).padding(horizontal = 6.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(icon, description, Modifier.size(20.dp))
+                    Spacer(Modifier.width(4.dp))
                     if (showAsSubtitle) {
                         Column {
                             SingleLineText(description, style = MaterialTheme.typography.labelLarge)
@@ -86,10 +90,14 @@ fun Tag(
                                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                             ) {
                                 if (selectedLabel != null) {
-                                    SingleLineText(selectedLabel, style = MaterialTheme.typography.labelMedium)
+                                    SingleLineText(
+                                        selectedLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        modifier = Modifier.weight(1f, fill = false),
+                                    )
                                 }
                                 if (selectedIcon != null) {
-                                    Icon(selectedIcon, null, Modifier.size(16.dp))
+                                    Icon(selectedIcon, null, Modifier.size(14.dp))
                                 }
                             }
                         }
@@ -100,8 +108,8 @@ fun Tag(
                 if (reset != null) {
                     IconButton({
                         reset()
-                    }, Modifier.width(40.dp).fillMaxHeight()) {
-                        Icon(Icons.Filled.Close, stringResource(Res.string.action_reset), Modifier.padding(8.dp))
+                    }, Modifier.width(32.dp).fillMaxHeight()) {
+                        Icon(Icons.Filled.Close, stringResource(Res.string.action_reset), Modifier.padding(4.dp))
                     }
                 }
             }
