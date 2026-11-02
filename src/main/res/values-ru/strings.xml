@@ -102,7 +102,7 @@
     <string name="settings_audio_specs_desc">Отображать битовую глубину, частоту дискретизации и формат в плеере</string>
     <string name="settings_waveform">Волновой график</string>
     <string name="settings_real_waveform">Реальный волновой график аудио</string>
-    <string name="settings_real_waveform_desc">Декодирует реальные пики амплитуды трека вместо симулированной кривой. Сохраняется в кэше. Рекомендуется для флагманов.</string>
+    <string name="settings_real_waveform_desc">Декодирует реальные пики амплитуды в фоне и кэширует их. Первоначальная обработка может занять время и нагреть устройство. Полоса ниже показывает прогресс обработки треков. Рекомендуется для флагманов.</string>
     <string name="settings_preload_progress">Предзагрузка волновых графиков</string>
     <string name="settings_library_storage">Библиотека и память</string>
 

@@ -102,7 +102,7 @@
     <string name="settings_audio_specs_desc">Prikaži dubinu bita, brzinu uzorkovanja i format u playeru</string>
     <string name="settings_waveform">Valni oblik</string>
     <string name="settings_real_waveform">Stvarni valni oblik zvuka</string>
-    <string name="settings_real_waveform_desc">Dekodira stvarne vrhove amplitude zvuka umjesto simulirane krivulje. Spremljeno u predmemoriju. Preporučeno za vodeće uređaje.</string>
+    <string name="settings_real_waveform_desc">Dekodira stvarne vrhove amplitude u pozadini i sprema u predmemoriju. Početna obrada može potrajati i zagrijati uređaj. Traka u nastavku prikazuje napredak obrade pjesama. Preporučeno za vodeće uređaje.</string>
     <string name="settings_preload_progress">Prethodno učitavanje valnih oblika</string>
     <string name="settings_library_storage">Biblioteka i pohrana</string>
 

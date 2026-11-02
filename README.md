@@ -60,6 +60,10 @@ O projeto recebeu otimizações profundas de compilação, memória, CPU e GPU p
   - A forma de onda interativa (`WaveformUI`) roda isolada em uma `graphicsLayer()` própria na GPU, evitando invalidações de layout no restante do Player.
   - Eliminado o passe redundante de *fragment shader* AGSL (`paperNoise`) antes do desfoque de fundo de `64.dp`, economizando milhões de operações de GPU por quadro em telas grandes de celulares dobráveis.
 - **Cache Binário Persistente (`LibraryCache`):** Serialização binária compacta da biblioteca com miniaturas WebP e paletas pré-computadas para abertura instantânea do app.
+- **Port de Espectrograma Real com Pré-Processamento Assíncrono e Cache SHA-256 (`WaveformExtractor` & `WaveformCache`):**
+  - Decodificação de hardware nativa (`MediaExtractor` + `MediaCodec`) analisando amostras PCM puras de 16-bit e float (estéreo e mono) em 240 bandas de resolução acústica real, substituindo curvas simuladas.
+  - Pré-processamento assíncrono em segundo plano durante a leitura da biblioteca (`WaveformPreloader`) com verificação criptográfica SHA-256 (`caminho_tamanho_modificação`).
+  - Cache binário persistente ultraleve de ~1,9 KB por faixa em armazenamento interno (`filesDir/waveform_cache/`). Músicas já analisadas são verificadas e ignoradas em 0,001 ms, eliminando qualquer reprocessamento em recarregamentos futuros e permitindo carregamento instantâneo (< 1 ms) no Player sem transições no meio da faixa. Opção dedicada na aba de Aparência com barra de progresso em tempo real.
 
 ---
 

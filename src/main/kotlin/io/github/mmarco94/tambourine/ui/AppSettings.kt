@@ -367,7 +367,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 }
 
                                 if (realWaveform && preloadProgress.isRunning && preloadProgress.total > 0) {
-                                    Spacer(Modifier.height(8.dp))
+                                    Spacer(Modifier.height(12.dp))
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -378,18 +378,18 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         } else 0f
                                         LinearProgressIndicator(
                                             progress = { frac },
-                                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                                            modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                                         )
-                                        Spacer(Modifier.height(6.dp))
+                                        Spacer(Modifier.height(8.dp))
                                         Text(
                                             text = "${stringResource(Res.string.settings_preload_progress)}: ${preloadProgress.processed}/${preloadProgress.total}",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }
                                 }
 
-                                Spacer(Modifier.height(16.dp))
+                                Spacer(Modifier.height(80.dp))
                             }
                         }
 

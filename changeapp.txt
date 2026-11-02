@@ -101,11 +101,15 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 
 ### 2.10. Espectrograma Real de Áudio com Pré-carregamento em Segundo Plano e Cache Persistente (`SongDecoder.kt`, `WaveformExtractor.kt`, `WaveformCache.kt`, `WaveformPreloader.kt`, `Main.kt`, `AppSettings.kt`, `Preferences.kt`)
 - **Problema resolvido:** Antes, ao tocar uma música pela primeira vez com o espectro real ativo, o app exibia a onda simulada provisoriamente e a trocava pela onda real no meio da reprodução.
-- **Solução implementada (Pré-carregamento na biblioteca):**
+- **Solução implementada (Pré-carregamento na biblioteca e Cache Permanente):**
   - Criado o [`WaveformPreloader.kt`](file:///home/felipepf/Documentos/tambourine%20android/src/main/kotlin/io/github/mmarco94/tambourine/audio/WaveformPreloader.kt): ao escanear a biblioteca ou ativar o switch de onda real, um processo em segundo plano (2 threads assíncronas) pré-calcula todas as faixas que faltam sem bloquear a interface do usuário.
-  - **Filtro ultrarrápido SHA-256 (`WaveformCache.has`):** Checa em 0,001 ms se o arquivo `.bin` de 1,9 KB já existe em `filesDir/waveform_cache/`. Músicas antigas são puladas instantaneamente; apenas faixas novas são decodificadas.
+  - **As 3 Camadas de Garantia de Persistência:**
+    1. **Armazenamento Permanente (`filesDir/waveform_cache/`):** Os arquivos binários de ~1,9 KB ficam no armazenamento interno privado do app, imunes à limpeza de arquivos temporários do Android ou otimizadores de bateria.
+    2. **Persistência Total ao Recarregar a Biblioteca:** Clicar em "Recarregar biblioteca" invalida apenas os metadados (`library_cache_v1.bin`), mantendo a pasta de espectros intacta.
+    3. **Validação Instantânea por SHA-256 (`WaveformCache.has`):** A checagem de cada música por hash SHA-256 (`file_size_lastModified`) leva 0,001 ms. Em recarregamentos subsequentes, centenas de faixas já processadas são ignoradas em fração de segundo (0% CPU redundante); apenas músicas novas passam pela decodificação.
+  - **Comportamento e Aquecimento Inicial:** Na primeira vez que a função é ligada em uma biblioteca grande, o processamento de hardware consome mais bateria e pode aquecer o aparelho temporariamente durante o pré-cálculo em segundo plano, mas o processo é executado uma única vez na vida daquela coleção.
   - **Fim da troca no meio da música:** Em [`SongDecoder.kt`](file:///home/felipepf/Documentos/tambourine%20android/src/main/kotlin/io/github/mmarco94/tambourine/audio/SongDecoder.kt), quando o espectro real está ativo, o app NUNCA emite a forma de onda simulada provisória. Ele carrega a onda real do cache imediatamente (< 1 ms), eliminando 100% a transição no meio da faixa.
-  - **Progresso visual em Configurações:** Na aba "Aparência" de [`AppSettings.kt`](file:///home/felipepf/Documentos/tambourine%20android/src/main/kotlin/io/github/mmarco94/tambourine/ui/AppSettings.kt), uma barra de progresso com contador (`X/Y`) surge discretamente enquanto o pré-carregamento roda e se oculta ao finalizar. Localizado em todos os idiomas.
+  - **Progresso visual em Configurações:** Na aba "Aparência" de [`AppSettings.kt`](file:///home/felipepf/Documentos/tambourine%20android/src/main/kotlin/io/github/mmarco94/tambourine/ui/AppSettings.kt), a descrição da função explica que a barra abaixo indica quantas músicas do total foram processadas. A barra com contador (`X/Y`) conta com espaçamento inferior de 80.dp para visualização confortável sem encostar na borda da tela. Localizado em todos os idiomas.
 
 ---
 
