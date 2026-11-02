@@ -106,6 +106,12 @@
     <string name="settings_preload_progress">Préchargement des formes d\'onde</string>
     <string name="settings_library_storage">Bibliothèque &amp; Stockage</string>
 
+    <string name="album_cover_style">Style de pochette d\'album</string>
+    <string name="album_cover_standard">Standard</string>
+    <string name="album_cover_standard_desc">Format carte centré avec marges</string>
+    <string name="album_cover_full">Étendu (Plein)</string>
+    <string name="album_cover_full_desc">Occupe tout le haut et les côtés de l\'écran</string>
+
     <string name="help_play_a_song_title">Jouer un morceau</string>
     <string name="help_play_a_song_message">Pour commencer, sélectionnez un morceau de votre bibliothèque.</string>
 

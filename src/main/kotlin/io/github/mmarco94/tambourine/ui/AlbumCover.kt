@@ -30,10 +30,12 @@ fun AlbumContainer(
     modifier: Modifier,
     shape: Shape = RectangleShape,
     elevation: Dp = 0.dp,
+    aspectRatio: Float? = 1f,
     content: @Composable () -> Unit,
 ) {
+    val mod = if (aspectRatio != null) modifier.aspectRatio(aspectRatio) else modifier
     Surface(
-        modifier.aspectRatio(1f),
+        mod,
         shape = shape,
         tonalElevation = elevation,
         shadowElevation = elevation,

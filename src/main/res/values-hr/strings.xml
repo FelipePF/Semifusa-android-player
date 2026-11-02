@@ -109,6 +109,12 @@
     <string name="settings_preload_progress">Prethodno učitavanje valnih oblika</string>
     <string name="settings_library_storage">Biblioteka i pohrana</string>
 
+    <string name="album_cover_style">Stil omota albuma</string>
+    <string name="album_cover_standard">Standardno</string>
+    <string name="album_cover_standard_desc">Centrirani format kartice s marginama</string>
+    <string name="album_cover_full">Prošireno (Full)</string>
+    <string name="album_cover_full_desc">Zauzima cijeli vrh i bočne strane</string>
+
     <string name="help_play_a_song_title">Sviraj pjesmu</string>
     <string name="help_play_a_song_message">Za početak odaberi pjesmu iz svoje biblioteke</string>
 

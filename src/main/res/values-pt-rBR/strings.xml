@@ -106,6 +106,12 @@
     <string name="settings_preload_progress">Pré-carregando formas de onda</string>
     <string name="settings_library_storage">Biblioteca e Armazenamento</string>
 
+    <string name="album_cover_style">Estilo da capa do álbum</string>
+    <string name="album_cover_standard">Padrão</string>
+    <string name="album_cover_standard_desc">Capa centralizada em formato de cartão</string>
+    <string name="album_cover_full">Expandida (Full)</string>
+    <string name="album_cover_full_desc">Ocupa toda a parte de cima e laterais</string>
+
     <string name="help_play_a_song_title">Tocar uma música</string>
     <string name="help_play_a_song_message">Para começar, selecione uma música da sua biblioteca</string>
 

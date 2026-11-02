@@ -124,6 +124,23 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 - **Causa Raiz:** A injeção de contexto via `LocalContext provides localizedContext` no Compose substituía o contexto nativo da `MainActivity` por um `ContextImpl` retornado por `createConfigurationContext`. Como o `Dialog` do Jetpack Compose em `AppSettingsWindow` cria internamente uma janela (`DialogWrapper`) vinculada ao token de janela da Activity, o `ContextImpl` resultava em `BadTokenException: Unable to add window -- token null is not valid; is your activity running?`.
 - **Solução:** O `LocalContext` permanece como o contexto original da `MainActivity` (preservando o token de janela para Dialogs e Activities). A atualização dinâmica de idioma é aplicada via `resources.updateConfiguration`, `attachBaseContext` e `LocalConfiguration provides configuration`, eliminando o crash por completo e garantindo que o menu de configurações e o seletor de idiomas funcionem com total estabilidade.
 
+### 2.14. Correção do Botão de Repetir Faixa (`PlayerController.kt`)
+- **Problema:** Ao ativar a repetição de faixa (`RepeatMode.REPEAT_SONG`), a música reiniciava na interface, o espectrograma e a linha do tempo avançavam normalmente, mas nenhum som saía do aparelho (áudio mudo).
+- **Causa Raiz:** Em `PlayerController.applyQueueChange`, quando a próxima faixa da fila é a mesma que a atual (`currentSongKey == newSong.uniqueKey`), a execução entrava no bloco `else`. O código chamava `mediaPlayer.seekTo(0)`, porém omitia a chamada a `mediaPlayer.start()`. Como o `MediaPlayer` do Android atinge o estado `PlaybackCompleted` ao final da faixa, rebobinar para zero sem chamar explicitamente `start()` o deixava parado. Como o estado de pausa continuava `false`, a função matemática de cálculo de posição no Compose computava o tempo decorrido, fazendo a interface gráfica "tocar" enquanto o hardware de áudio permanecia silencioso.
+- **Solução:** Adicionada a chamada explícita `updatedCp.mediaPlayer.start()` com verificação de estado e bloco de recuperação que recria o `MediaPlayer` caso o player nativo apresente qualquer instabilidade ou erro após o término da reprodução.
+
+### 2.15. Novo Modo de Capa Expandida (Full) na Aparência (`PlayerUI.kt`, `AlbumCover.kt`, `AppSettings.kt`, `Preferences.kt`)
+- **Objetivo:** Permitir que o usuário escolha entre a capa tradicional em cartão centralizado ou um modo expandido (Full) que preenche as laterais e o topo da tela.
+- **Implementação:**
+  - Adicionado `Preferences.albumCoverStyle` com as opções `STANDARD` ("Padrão") e `FULL` ("Expandida (Full)"), configurável na aba **Aparência** das Configurações.
+  - **No modo Full:**
+    - A base da capa mantém a sua posição original exata (logo acima do título da música e dos controles), preservando a ergonomia e a disposição dos botões e do slider.
+    - O espaçador superior é removido e a largura é expandida para preencher de borda a borda (`fillMaxWidth().fillMaxSize()`) com `ContentScale.Crop`.
+    - Os cantos inferiores são estilizados com `RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)`, criando uma separação elegante entre a capa e a área de controles.
+    - Os botões de configurações (três pontos) e fechar app agora flutuam sobre a capa com fundo circular translúcido, garantindo excelente contraste e legibilidade sobre qualquer arte de álbum.
+    - O painel de letras (Lyrics) também usufrui dessa expansão fluida quando acionado no modo Full.
+  - Disponível e traduzido em todos os idiomas suportados.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

@@ -1,6 +1,8 @@
 package io.github.mmarco94.tambourine.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
@@ -35,8 +37,18 @@ fun AppToolbar(
     ) {
         AppSettingsButton(Modifier, openSettings)
         if (!useSystemDecorations) {
-            IconButton(closeApp) {
-                Icon(Icons.Default.Close, stringResource(Res.string.action_close_app))
+            IconButton(
+                onClick = closeApp,
+                modifier = Modifier.background(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                    shape = CircleShape
+                )
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    stringResource(Res.string.action_close_app),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
             }
         }
     }
@@ -49,8 +61,18 @@ fun AppSettingsButton(
 ) {
     var showMenu by remember { mutableStateOf(false) }
     Box(modifier) {
-        IconButton({ showMenu = !showMenu }) {
-            Icon(Icons.Default.MoreVert, stringResource(Res.string.action_open_menu))
+        IconButton(
+            onClick = { showMenu = !showMenu },
+            modifier = Modifier.background(
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                shape = CircleShape
+            )
+        ) {
+            Icon(
+                Icons.Default.MoreVert,
+                stringResource(Res.string.action_open_menu),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
         }
         DropdownMenu(
             showMenu,

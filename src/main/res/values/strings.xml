@@ -107,6 +107,12 @@
     <string name="settings_preload_progress">Preloading waveforms</string>
     <string name="settings_library_storage">Library &amp; Storage</string>
 
+    <string name="album_cover_style">Album cover style</string>
+    <string name="album_cover_standard">Standard</string>
+    <string name="album_cover_standard_desc">Centered card format with margins</string>
+    <string name="album_cover_full">Expanded (Full)</string>
+    <string name="album_cover_full_desc">Fills the entire top and sides of the screen</string>
+
     <string name="help_play_a_song_title">Play a song</string>
     <string name="help_play_a_song_message">To begin, select a song from your library</string>
 

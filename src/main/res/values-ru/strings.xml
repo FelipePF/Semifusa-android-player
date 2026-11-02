@@ -109,6 +109,12 @@
     <string name="settings_preload_progress">Предзагрузка волновых графиков</string>
     <string name="settings_library_storage">Библиотека и память</string>
 
+    <string name="album_cover_style">Стиль обложки альбома</string>
+    <string name="album_cover_standard">Стандартный</string>
+    <string name="album_cover_standard_desc">По центру в виде карточки</string>
+    <string name="album_cover_full">Расширенная (Full)</string>
+    <string name="album_cover_full_desc">Занимает весь верх и стороны экрана</string>
+
     <string name="help_play_a_song_title">Играть трек</string>
     <string name="help_play_a_song_message">Чтобы начать, выберите трек из вашей библиотеки</string>
 

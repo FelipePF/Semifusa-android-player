@@ -106,6 +106,12 @@
     <string name="settings_preload_progress">Wellenformen vorladen</string>
     <string name="settings_library_storage">Bibliothek &amp; Speicher</string>
 
+    <string name="album_cover_style">Album-Cover-Stil</string>
+    <string name="album_cover_standard">Standard</string>
+    <string name="album_cover_standard_desc">Zentriertes Kartenformat mit Rändern</string>
+    <string name="album_cover_full">Erweitert (Vollbild)</string>
+    <string name="album_cover_full_desc">Füllt den gesamten oberen Bereich und die Seiten</string>
+
     <string name="help_play_a_song_title">Spiel einen Song ab</string>
     <string name="help_play_a_song_message">Spiel einen Song aus deiner Bibliothek ab, um zu beginnen.</string>
 

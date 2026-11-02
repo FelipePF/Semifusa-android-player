@@ -12,6 +12,7 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
@@ -85,6 +86,8 @@ fun PlayerUI(
     val player = playerController.current
     val queue = player.queue
     val song = queue?.currentSong
+    val albumCoverStyle by Preferences.albumCoverStyle.state
+    val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
     BoxWithConstraints {
         val totalHeight = this@BoxWithConstraints.maxHeight
         if (song == null) {
@@ -100,6 +103,114 @@ fun PlayerUI(
                 )
             }
         } else {
+            Column(
+                Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                if (totalHeight > ALBUM_COVER_MIN_TOTAL_HEIGHT) {
+                    if (!isFullCover) {
+                        val topSpacerHeight = 24.dp + 40.dp * TOP_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
+                        Spacer(Modifier.height(topSpacerHeight))
+                    }
+                    Box(
+                        Modifier.weight(3f).fillMaxWidth(),
+                        contentAlignment = if (isFullCover) Alignment.BottomCenter else Alignment.Center
+                    ) {
+                        if (isFullCover) {
+                            CoverOrLyrics(
+                                modifier = Modifier.fillMaxSize(),
+                                song = song,
+                                showLyrics = showLyrics,
+                                isFull = true,
+                            )
+                        } else {
+                            val coverWeight = 1f - ALBUM_COVER_HEIGHT_COLLAPSE.percent(totalHeight) * .5f
+                            CoverOrLyrics(
+                                modifier = Modifier.padding(horizontal = 16.dp).fillMaxHeight(coverWeight),
+                                song = song,
+                                showLyrics = showLyrics,
+                                isFull = false,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(24.dp))
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(song.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
+                    SingleLineText(song.album.title, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(4.dp))
+                    SingleLineText(song.album.artist.name, style = MaterialTheme.typography.titleMedium)
+                    if (song.date != null) {
+                        Spacer(Modifier.height(4.dp))
+                        SingleLineText(song.date.toString(), style = MaterialTheme.typography.titleSmall)
+                    }
+                    Spacer(Modifier.height(24.dp))
+
+                    Column(Modifier.widthIn(max = 480.dp)) {
+                        Seeker(Modifier, player, song)
+                        SeekerTime(Modifier, player, song)
+                    }
+                    Spacer(Modifier.height(24.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (song.lyrics != null) {
+                            Spacer(Modifier.width(56.dp))
+                        }
+                        ShuffleIcon(cs, queue)
+                        Spacer(Modifier.width(16.dp))
+                        PlayerIcon(
+                            cs, Icons.Default.SkipPrevious, stringResource(Res.string.action_go_to_previous_song)
+                        ) {
+                            player.transformQueue { queue ->
+                                queue?.previous() to Position.Beginning
+                            }
+                            player.play()
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        PlayerIcon(
+                            cs,
+                            if (player.pause) Icons.Default.PlayArrow else Icons.Default.Pause,
+                            stringResource(if (player.pause) Res.string.action_play else Res.string.action_pause),
+                            iconModifier = Modifier.size(48.dp),
+                            size = 48.dp,
+                        ) {
+                            if (player.pause) {
+                                player.play()
+                            } else {
+                                player.pause()
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        PlayerIcon(
+                            cs, Icons.Default.SkipNext, stringResource(Res.string.action_go_to_next_song)
+                        ) {
+                            player.transformQueue { queue ->
+                                queue?.next() to Position.Beginning
+                            }
+                            player.play()
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        RepeatIcon(cs, queue)
+                        if (song.lyrics != null) {
+                            Spacer(Modifier.width(16.dp))
+                            LyricsIcon(cs, showLyrics) { setShowLyrics(!showLyrics) }
+                        }
+                    }
+                    Spacer(Modifier.height(24.dp))
+                    VolumeSlider(player)
+                }
+                Spacer(Modifier.height(24.dp))
+                val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
+                if (bottomSpacerWeight > 0) {
+                    Spacer(Modifier.weight(bottomSpacerWeight))
+                }
+            }
+
             if (showToolbar) {
                 AppToolbar(
                     openSettings = openSettings,
@@ -107,102 +218,35 @@ fun PlayerUI(
                     modifier = Modifier.align(Alignment.TopEnd)
                 )
             }
-            Column(
-                Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                if (totalHeight > ALBUM_COVER_MIN_TOTAL_HEIGHT) {
-                    val topSpacerHeight = 24.dp + 40.dp * TOP_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
-                    Spacer(Modifier.height(topSpacerHeight))
-                    Box(Modifier.weight(3f), contentAlignment = Alignment.Center) {
-                        val coverWeight = 1f - ALBUM_COVER_HEIGHT_COLLAPSE.percent(totalHeight) * .5f
-                        CoverOrLyrics(Modifier.fillMaxHeight(coverWeight), song, showLyrics)
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-                Text(song.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                SingleLineText(song.album.title, style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                SingleLineText(song.album.artist.name, style = MaterialTheme.typography.titleMedium)
-                if (song.date != null) {
-                    Spacer(Modifier.height(4.dp))
-                    SingleLineText(song.date.toString(), style = MaterialTheme.typography.titleSmall)
-                }
-                Spacer(Modifier.height(24.dp))
-
-                Column(Modifier.widthIn(max = 480.dp)) {
-                    Seeker(Modifier, player, song)
-                    SeekerTime(Modifier, player, song)
-                }
-                Spacer(Modifier.height(24.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (song.lyrics != null) {
-                        Spacer(Modifier.width(56.dp))
-                    }
-                    ShuffleIcon(cs, queue)
-                    Spacer(Modifier.width(16.dp))
-                    PlayerIcon(
-                        cs, Icons.Default.SkipPrevious, stringResource(Res.string.action_go_to_previous_song)
-                    ) {
-                        player.transformQueue { queue ->
-                            queue?.previous() to Position.Beginning
-                        }
-                        player.play()
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    PlayerIcon(
-                        cs,
-                        if (player.pause) Icons.Default.PlayArrow else Icons.Default.Pause,
-                        stringResource(if (player.pause) Res.string.action_play else Res.string.action_pause),
-                        iconModifier = Modifier.size(48.dp),
-                        size = 48.dp,
-                    ) {
-                        if (player.pause) {
-                            player.play()
-                        } else {
-                            player.pause()
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    PlayerIcon(
-                        cs, Icons.Default.SkipNext, stringResource(Res.string.action_go_to_next_song)
-                    ) {
-                        player.transformQueue { queue ->
-                            queue?.next() to Position.Beginning
-                        }
-                        player.play()
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    RepeatIcon(cs, queue)
-                    if (song.lyrics != null) {
-                        Spacer(Modifier.width(16.dp))
-                        LyricsIcon(cs, showLyrics) { setShowLyrics(!showLyrics) }
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-                VolumeSlider(player)
-                Spacer(Modifier.height(24.dp))
-                val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
-                if (bottomSpacerWeight > 0) {
-                    Spacer(Modifier.weight(bottomSpacerWeight))
-                }
-            }
         }
     }
 }
 
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
-private fun CoverOrLyrics(modifier: Modifier, song: Song, showLyrics: Boolean) {
+private fun CoverOrLyrics(
+    modifier: Modifier,
+    song: Song,
+    showLyrics: Boolean,
+    isFull: Boolean = false,
+) {
     val cs = rememberCoroutineScope()
     Box(
-        modifier.padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center
+        modifier = modifier,
+        contentAlignment = if (isFull) Alignment.BottomCenter else Alignment.Center
     ) {
-        AlbumContainer(Modifier.fillMaxHeight(), MaterialTheme.shapes.large, elevation = 16.dp) {
+        val containerShape = if (isFull) {
+            RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+        } else {
+            MaterialTheme.shapes.large
+        }
+        val elevation = if (isFull) 8.dp else 16.dp
+        AlbumContainer(
+            modifier = if (isFull) Modifier.fillMaxSize() else Modifier.fillMaxHeight(),
+            shape = containerShape,
+            elevation = elevation,
+            aspectRatio = if (isFull) null else 1f,
+        ) {
             FadeIn(
                 targetState = song.cover to song,
                 contentKey = { (cover, _) -> cover },
@@ -224,7 +268,7 @@ private fun CoverOrLyrics(modifier: Modifier, song: Song, showLyrics: Boolean) {
                 val contentColor by animateColorAsState(
                     bgColor.hsb().contrast().color
                 )
-                Box {
+                Box(Modifier.fillMaxSize()) {
                     AlbumCoverContent(
                         cover,
                         colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }),

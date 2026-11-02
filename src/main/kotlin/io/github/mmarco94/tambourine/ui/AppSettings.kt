@@ -32,6 +32,7 @@ import androidx.documentfile.provider.DocumentFile
 import io.github.mmarco94.tambourine.audio.WaveformPreloader
 import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.generated.resources.*
+import io.github.mmarco94.tambourine.utils.AlbumCoverStyle
 import io.github.mmarco94.tambourine.utils.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,6 +61,7 @@ fun AppSettingsWindow(close: () -> Unit) {
     val showAudioSpecs by Preferences.showAudioSpecs.state
     val realWaveform by Preferences.realWaveform.state
     val appLanguage by Preferences.appLanguage.state
+    val albumCoverStyle by Preferences.albumCoverStyle.state
     val preloadProgress by WaveformPreloader.progress.collectAsState()
 
     val context = LocalContext.current
@@ -301,6 +303,51 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             RadioButton(
                                                 selected = isSelected,
                                                 onClick = { Preferences.theme.set(pref) }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.album_cover_style))
+
+                                val coverStyles = listOf(
+                                    AlbumCoverStyle.STANDARD to (Res.string.album_cover_standard to Res.string.album_cover_standard_desc),
+                                    AlbumCoverStyle.FULL to (Res.string.album_cover_full to Res.string.album_cover_full_desc),
+                                )
+
+                                for ((style, labels) in coverStyles) {
+                                    val (nameRes, descRes) = labels
+                                    val isSelected = albumCoverStyle == style
+                                    Surface(
+                                        onClick = { Preferences.albumCoverStyle.set(style) },
+                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = stringResource(nameRes),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = stringResource(descRes),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            RadioButton(
+                                                selected = isSelected,
+                                                onClick = { Preferences.albumCoverStyle.set(style) }
                                             )
                                         }
                                     }

@@ -19,6 +19,11 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.pathString
 
+enum class AlbumCoverStyle {
+    STANDARD,
+    FULL,
+}
+
 object Preferences {
 
     private val sharedPrefs: SharedPreferences?
@@ -102,6 +107,18 @@ object Preferences {
         read = { sharedPrefs?.getString("app_language", "") ?: "" },
         write = { value ->
             sharedPrefs?.edit()?.putString("app_language", value)?.apply()
+        }
+    )
+
+    val albumCoverStyle = PreferenceContainer(
+        read = {
+            val pref = sharedPrefs?.getString("album_cover_style", "") ?: ""
+            AlbumCoverStyle.entries.singleOrNull {
+                it.name.equals(pref, ignoreCase = true)
+            } ?: AlbumCoverStyle.STANDARD
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("album_cover_style", value.name)?.apply()
         }
     )
 

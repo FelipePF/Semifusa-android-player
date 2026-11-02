@@ -435,11 +435,17 @@ class PlayerController(
             )
         } else {
             val updatedCp = currentCp.copy(queue = newQueue)
+            var recreateNeeded = false
             val newPosDuration = when (position) {
                 Position.Beginning -> {
                     try {
                         updatedCp.mediaPlayer.seekTo(0)
-                    } catch (_: Exception) {
+                        if (!currentState.pause) {
+                            updatedCp.mediaPlayer.start()
+                        }
+                    } catch (e: Exception) {
+                        logger.warn(e) { "MediaPlayer failed to seek/start at beginning, will recreate" }
+                        recreateNeeded = true
                     }
                     ZERO
                 }
@@ -447,12 +453,47 @@ class PlayerController(
                     val ms = position.time.inWholeMilliseconds.toInt().coerceAtLeast(0)
                     try {
                         updatedCp.mediaPlayer.seekTo(ms)
-                    } catch (_: Exception) {
+                        if (!currentState.pause && !updatedCp.mediaPlayer.isPlaying) {
+                            updatedCp.mediaPlayer.start()
+                        }
+                    } catch (e: Exception) {
+                        logger.warn(e) { "MediaPlayer failed to seek/start at $ms ms, will recreate" }
+                        recreateNeeded = true
                     }
                     position.time
                 }
-                Position.Current -> currentState.queryMediaPlayerPosition(Clock.System.now())
+                Position.Current -> {
+                    if (!currentState.pause) {
+                        try {
+                            if (!updatedCp.mediaPlayer.isPlaying) {
+                                updatedCp.mediaPlayer.start()
+                            }
+                        } catch (e: Exception) {
+                            logger.warn(e) { "MediaPlayer failed to resume, will recreate" }
+                            recreateNeeded = true
+                        }
+                    }
+                    currentState.queryMediaPlayerPosition(Clock.System.now())
+                }
             }
+
+            if (recreateNeeded) {
+                releaseCurrent(currentCp)
+                val prepared = createAndPrepareMediaPlayer(newSong, currentState.level, newPosDuration)
+                if (prepared != null) {
+                    if (!currentState.pause) {
+                        try {
+                            prepared.mediaPlayer.start()
+                        } catch (_: Exception) {
+                        }
+                    }
+                    return currentState.copy(
+                        currentlyPlaying = prepared.copy(queue = newQueue),
+                        position = PositionState(newPosDuration),
+                    )
+                }
+            }
+
             return currentState.copy(
                 currentlyPlaying = updatedCp,
                 position = PositionState(newPosDuration),
