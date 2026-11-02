@@ -16,19 +16,28 @@ Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/Feli
 
 Esta versão para Android foi projetada e otimizada especialmente para **celulares dobráveis (Foldables)**, além de smartphones convencionais e tablets:
 
-- **Layout Responsivo em Duas Colunas (Tela Aberta):** Quando o celular dobrável está aberto, o Tambourine aproveita toda a tela interna exibindo **dois painéis simultâneos lado a lado** — mantendo o **Player** sempre visível de um lado enquanto você navega pela **Biblioteca** ou pela **Fila de Reprodução** do outro, com barra lateral (`NavigationRail`).
-- **Modo Compacto Inteligente (Tela Externa / Fechado):** Com o aparelho fechado (ou em telas tradicionais), a interface se adapta automaticamente para o layout compacto de coluna única com **barra de navegação inferior (`BottomBar`)**.
-- **Continuidade sem Interrupções:** Ao abrir ou fechar o celular dobrável, o layout e os painéis fazem a transição em tempo real sem reiniciar a atividade e sem interromper a música em reprodução.
+- **Divisão Automática 50/50 (Tela Aberta):** Ao abrir o celular dobrável, o Tambourine divide automaticamente a tela ao meio com **dois painéis simultâneos lado a lado** — exibindo a **Biblioteca** (ou **Fila de Reprodução**) de um lado e o **Player** do outro, mesmo que você estivesse na aba do Player com o aparelho fechado.
+- **Navegação Superior Alinhada no Player:** Com o aparelho aberto, os botões de **Biblioteca (Home)** e **Fila** ficam dispostos lado a lado na horizontal no canto superior esquerdo do Player, sem cobrir ou sobrepor a capa do álbum.
+- **Modo Compacto Inteligente (Tela Externa / Fechado):** Com o aparelho fechado (ou em telas tradicionais), a interface se adapta automaticamente para coluna única com **barra de navegação inferior (`BottomBar`)** transparente, integrada ao desfoque de fundo da capa.
+- **Continuidade sem Interrupções:** Ao abrir ou fechar o celular dobrável, a transição entre os modos acontece em tempo real sem reiniciar o aplicativo e sem interromper a música em reprodução.
 
 ---
 
 ### ✨ Funcionalidades
 
-- **Escaneamento automático (`MediaStore`) + Seletor de Pastas/Arquivos:** Carrega automaticamente as músicas do aparelho ou permite escolher pastas e arquivos manualmente.
-- **Cores dinâmicas por álbum:** A paleta de cores de toda a interface se adapta suavemente à capa da música em reprodução (com suporte a tema Claro, Escuro e Automático).
-- **Forma de onda interativa:** Barra de progresso em formato de onda estéreo gerada a partir do áudio da faixa.
-- **Letras sincronizadas (`.lrc` e embutidas):** Acompanhe a letra em tempo real com rolagem automática e toque no verso para avançar/retroceder.
-- **Controles de mídia do Android (`MediaSession`):** Integração com controles na tela de bloqueio, barra de notificações e fones Bluetooth.
+- **Indicador de Qualidade de Áudio (Lossless & Hi-Res) por Cores:** Exibe de forma fixa no centro do Player (acima do botão de Play/Pause, entre os tempos da faixa) a **profundidade de bits**, **taxa de amostragem** e **formato** da música atual (ex.: `24-bit • 96 kHz • FLAC`), classificados por cor:
+  - ⚪ **Branco (Básico / Com perdas):** Faixas em formatos com perdas (`MP3`, `AAC`, `M4A`, `OGG`, `OPUS`, `WMA`).
+  - 🔵 **Azul (Lossless Padrão / Qualidade CD):** `16-bit` e taxas de `44.1 kHz` / `48 kHz` em arquivos sem perdas.
+  - 🟡 **Dourado (Hi-Res / Sem perdas):** Formatos sem perdas (`FLAC`, `ALAC`, `WAV`, `AIFF`), profundidades de `24-bit` / `32-bit` e amostragens Hi-Res (`88.2 kHz`, `96 kHz`, `176.4 kHz`, `192 kHz+`).
+- **Reprodução Nativa Sem Recompressão:** Toca diretamente o arquivo de áudio original (`FLAC`, `ALAC`, `WAV`, `AIFF`, `MP3`, `AAC`, `OGG`, `OPUS`) sem recomprimir ou alterar o sinal da faixa.
+- **Capas de Álbum em Alta Nitidez (Supersampling 2×):** Extrai a capa original diretamente das tags embutidas no arquivo de áudio ou da pasta do álbum (evitando miniaturas comprimidas do sistema) e renderiza com **supersampling 2×** (até `3072px`) em passe único pela GPU (`FilterQuality.High`).
+- **4 Temas Visuais (incluindo Preto AMOLED Puro):**
+  - **Automático**, **Claro** e **Escuro:** A paleta de cores e o plano de fundo desfocado se adaptam dinamicamente às cores da capa do álbum (incluindo a barra inferior transparente).
+  - **Preto AMOLED:** Fundo `#000000` puro sem desfoque de capa, ideal para telas AMOLED/OLED e economia de bateria.
+- **Cache Instantâneo da Biblioteca:** Sua coleção de músicas, capas e paletas de cores ficam salvas em cache binário local de alta velocidade. O app abre instantaneamente sem reescanear as músicas ao minimizar ou fechar, atualizando apenas quando você clica em **"Recarregar biblioteca"** ou altera as pastas nas configurações.
+- **Reprodução Contínua em Segundo Plano:** Serviço de mídia em primeiro plano (`Foreground Service` + `MediaSession`) que garante reprodução sem cortes com o app minimizado ou tela bloqueada, integrado à barra de notificações, tela de bloqueio e controles Bluetooth.
+- **Escaneamento automático (`MediaStore`) + Seletor de Pastas/Arquivos:** Carrega automaticamente as músicas do dispositivo ou permite escolher pastas e arquivos manualmente.
+- **Forma de onda interativa:** Barra de progresso em formato de onda estéreo para navegação rápida na faixa.
 - **Filtros e ordenação avançados:** Filtre e ordene rapidamente por artista, álbum, faixa, data, listas de reprodução (`.m3u`) ou busca textual.
 
 ### 🎯 Princípios do Projeto
@@ -44,7 +53,6 @@ Esta versão para Android foi projetada e otimizada especialmente para **celular
 ![Fila de reprodução atual](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/queue.png)
 ![Tema claro](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/7b7280ba2f4faf6f379e5c49545549a8c17f6f6b/screenshots/light_theme.png)
 ![Filtro de artistas e opções de ordenação](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/filters.png)
-![Filtro de artista com letras](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/filter_lyrics.png)
 ![Interface de busca](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/search.png)
 ![Formato compacto (tela externa / smartphone)](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/small.png)
 
