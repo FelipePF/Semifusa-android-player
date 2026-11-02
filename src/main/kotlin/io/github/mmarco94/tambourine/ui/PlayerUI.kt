@@ -605,9 +605,8 @@ private fun SeekerTime(
             }
         }
     }
-    Row(
+    Box(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
         val decimals by player.Position { it.decimalsRounded() }
         val songLength by rememberUpdatedState(song.length)
@@ -615,42 +614,46 @@ private fun SeekerTime(
             (it - songLength).coerceAtMost(ZERO).decimalsRounded()
         }
         val style = MaterialTheme.typography.labelMedium
-        SingleLineText(formatDuration(decimals), style = style)
-        Box(
-            Modifier.weight(1f).padding(horizontal = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (audioSpecs.isNotEmpty()) {
-                val defaultColor = LocalContentColor.current
-                val annotatedSpecs = remember(audioSpecs, defaultColor) {
-                    buildAnnotatedString {
-                        audioSpecs.forEachIndexed { index, segment ->
-                            if (index > 0) {
-                                withStyle(SpanStyle(color = defaultColor)) {
-                                    append(" • ")
-                                }
+        SingleLineText(
+            formatDuration(decimals),
+            style = style,
+            modifier = Modifier.align(Alignment.CenterStart),
+        )
+        if (audioSpecs.isNotEmpty()) {
+            val defaultColor = LocalContentColor.current
+            val annotatedSpecs = remember(audioSpecs, defaultColor) {
+                buildAnnotatedString {
+                    audioSpecs.forEachIndexed { index, segment ->
+                        if (index > 0) {
+                            withStyle(SpanStyle(color = defaultColor)) {
+                                append(" • ")
                             }
-                            val segmentColor = when (segment.tier) {
-                                AudioQualityTier.BASIC -> defaultColor
-                                AudioQualityTier.LOSSLESS -> LOSSLESS_BLUE_COLOR
-                                AudioQualityTier.HIRES -> HIRES_GOLD_COLOR
-                            }
-                            withStyle(SpanStyle(color = segmentColor)) {
-                                append(segment.text)
-                            }
+                        }
+                        val segmentColor = when (segment.tier) {
+                            AudioQualityTier.BASIC -> defaultColor
+                            AudioQualityTier.LOSSLESS -> LOSSLESS_BLUE_COLOR
+                            AudioQualityTier.HIRES -> HIRES_GOLD_COLOR
+                        }
+                        withStyle(SpanStyle(color = segmentColor)) {
+                            append(segment.text)
                         }
                     }
                 }
-                Text(
-                    text = annotatedSpecs,
-                    style = style,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                )
             }
+            Text(
+                text = annotatedSpecs,
+                style = style,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
+            )
         }
-        SingleLineText(formatDuration(remainingDecimals), style = style)
+        SingleLineText(
+            formatDuration(remainingDecimals),
+            style = style,
+            modifier = Modifier.align(Alignment.CenterEnd),
+        )
     }
 }
 
