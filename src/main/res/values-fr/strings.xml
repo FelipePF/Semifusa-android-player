@@ -97,6 +97,10 @@
     <string name="settings_audio_desc">Lecture et comportement audio</string>
     <string name="settings_audio_specs">Spécifications audio</string>
     <string name="settings_audio_specs_desc">Afficher la profondeur de bits, le taux d\'échantillonnage et le format dans le lecteur</string>
+    <string name="settings_waveform">Forme d\'onde</string>
+    <string name="settings_real_waveform">Forme d\'onde audio réelle</string>
+    <string name="settings_real_waveform_desc">Décode les pics réels d\'amplitude audio au lieu d\'une courbe simulée. Mis en cache. Recommandé pour appareils haut de gamme.</string>
+    <string name="settings_preload_progress">Préchargement des formes d\'onde</string>
     <string name="settings_library_storage">Bibliothèque &amp; Stockage</string>
 
     <string name="help_play_a_song_title">Jouer un morceau</string>

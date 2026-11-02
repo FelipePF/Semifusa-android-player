@@ -1,10 +1,14 @@
 package io.github.mmarco94.tambourine.audio
 
+import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.data.Song
+import io.github.mmarco94.tambourine.utils.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.sin
 import kotlin.random.Random
@@ -29,11 +33,30 @@ class SongDecoder(
 
     fun start(scope: CoroutineScope) {
         scope.launch(Dispatchers.Default) {
-            emitWaveform()
+            Preferences.realWaveform.flow.collectLatest { realEnabled ->
+                if (!realEnabled) {
+                    emitSimulatedWaveform()
+                } else {
+                    val cached = WaveformCache.get(song)
+                    if (cached != null) {
+                        decodedSongDataFlow.value = cached
+                    } else {
+                        // Not in cache yet: decode real peaks directly without showing simulated placeholder
+                        val ctx = AppContextHolder.appContext
+                        if (ctx != null) {
+                            val real = WaveformExtractor.extract(ctx, song) { !isActive }
+                            if (real != null && isActive) {
+                                WaveformCache.put(song, real)
+                                decodedSongDataFlow.value = real
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
-    private fun emitWaveform() {
+    private fun emitSimulatedWaveform() {
         val seed = (song.title.hashCode() * 31 + song.album.title.hashCode() * 17 + song.length.inWholeMilliseconds.toInt())
         val rng = Random(seed)
         val left = DoubleArray(WAVEFORM_SIZE) { i ->
@@ -48,7 +71,7 @@ class SongDecoder(
         decodedSongDataFlow.value = DecodedSongData(
             waveformsPerChannel = listOf(left, right),
             maxAmplitude = maxVal,
-            analyzedFrames = WAVEFORM_SIZE.toLong(),
+            analyzedFrames = 1L,
             done = true,
         )
     }

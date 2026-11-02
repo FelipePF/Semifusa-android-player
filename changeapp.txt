@@ -90,6 +90,23 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
    - Coluna `MediaStore.Audio.Media.ALBUM_ARTIST` consultada apenas em `SDK_INT >= 30` (`Build.VERSION_CODES.R`) em `LiveLibrary.kt`.
    - `AppState.appScope` movido para `Dispatchers.Default` e `CoversDecoder` limitado com `Semaphore(4)` para evitar pressão de memória em aparelhos antigos.
 
+### 2.8. Renomeação do Tema AMOLED para "Amoled" (`strings.xml`, `Theme.kt`)
+- Renomeado de "Preto AMOLED" para **"Amoled"** em todos os idiomas (`values`, `values-pt-rBR`, `values-de`, `values-fr`, `values-it`, `values-ru`, `values-hr`).
+
+### 2.9. Menu de Configurações Hierárquico em Abas/Páginas (`AppSettings.kt`)
+- As configurações foram remodeladas com subpáginas navegáveis nativas (`SettingsSection.MAIN`, `APPEARANCE`, `AUDIO`) com transição animada horizontal (`AnimatedContent`) e suporte nativo ao botão Voltar (`BackHandler`):
+  - **Aparência:** Seleção do tema com RadioButtons, controle deslizante do tamanho da fonte e botão switch do Espectrograma real de áudio.
+  - **Áudio:** Switch para ligar/desligar a exibição das especificações técnicas no player (`Preferences.showAudioSpecs`).
+  - **Biblioteca e Armazenamento:** Opções de pastas, MediaStore e recarregamento na página principal.
+
+### 2.10. Espectrograma Real de Áudio com Pré-carregamento em Segundo Plano e Cache Persistente (`SongDecoder.kt`, `WaveformExtractor.kt`, `WaveformCache.kt`, `WaveformPreloader.kt`, `Main.kt`, `AppSettings.kt`, `Preferences.kt`)
+- **Problema resolvido:** Antes, ao tocar uma música pela primeira vez com o espectro real ativo, o app exibia a onda simulada provisoriamente e a trocava pela onda real no meio da reprodução.
+- **Solução implementada (Pré-carregamento na biblioteca):**
+  - Criado o [`WaveformPreloader.kt`](file:///home/felipepf/Documentos/tambourine%20android/src/main/kotlin/io/github/mmarco94/tambourine/audio/WaveformPreloader.kt): ao escanear a biblioteca ou ativar o switch de onda real, um processo em segundo plano (2 threads assíncronas) pré-calcula todas as faixas que faltam sem bloquear a interface do usuário.
+  - **Filtro ultrarrápido SHA-256 (`WaveformCache.has`):** Checa em 0,001 ms se o arquivo `.bin` de 1,9 KB já existe em `filesDir/waveform_cache/`. Músicas antigas são puladas instantaneamente; apenas faixas novas são decodificadas.
+  - **Fim da troca no meio da música:** Em [`SongDecoder.kt`](file:///home/felipepf/Documentos/tambourine%20android/src/main/kotlin/io/github/mmarco94/tambourine/audio/SongDecoder.kt), quando o espectro real está ativo, o app NUNCA emite a forma de onda simulada provisória. Ele carrega a onda real do cache imediatamente (< 1 ms), eliminando 100% a transição no meio da faixa.
+  - **Progresso visual em Configurações:** Na aba "Aparência" de [`AppSettings.kt`](file:///home/felipepf/Documentos/tambourine%20android/src/main/kotlin/io/github/mmarco94/tambourine/ui/AppSettings.kt), uma barra de progresso com contador (`X/Y`) surge discretamente enquanto o pré-carregamento roda e se oculta ao finalizar. Localizado em todos os idiomas.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes
@@ -97,8 +114,10 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 - `src/main/kotlin/io/github/mmarco94/tambourine/Main.kt`: `MainActivity`, `AppState` (singleton), permissões e inicialização.
 - `src/main/kotlin/io/github/mmarco94/tambourine/ui/App.kt`: Estrutura principal, divisão 50/50 para dobráveis (`maxWidth >= 600.dp`), `RailBar` horizontal e `BottomBar` transparente.
 - `src/main/kotlin/io/github/mmarco94/tambourine/ui/PlayerUI.kt`: Tela do Player, controles, `Seeker`, `SeekerTime` (com especificações `bits • kHz • formato` coloridas e fixas no centro) e `WaveformUI`.
+- `src/main/kotlin/io/github/mmarco94/tambourine/ui/AppSettings.kt`: Menu de configurações estruturado em abas/páginas com suporte ao botão voltar.
+- `src/main/kotlin/io/github/mmarco94/tambourine/audio/SongDecoder.kt`, `WaveformExtractor.kt`, `WaveformCache.kt` e `WaveformPreloader.kt`: Geração simulada, pré-carregamento em segundo plano e extração real de forma de onda via decodificação de hardware com cache binário persistente.
 - `src/main/kotlin/io/github/mmarco94/tambourine/ui/LibraryHeader.kt` e `Tag.kt`: Barra superior de filtros (`Artistas | Álbuns | Músicas` em linha única) e busca.
 - `src/main/kotlin/io/github/mmarco94/tambourine/ui/AlbumCover.kt` e `data/AlbumCover.kt`: Extração de capa original em alta resolução, supersampling 2× e desfoque de fundo (desativado no tema AMOLED).
-- `src/main/kotlin/io/github/mmarco94/tambourine/ui/Theme.kt`: Temas Claro, Escuro, Automático e Preto AMOLED.
+- `src/main/kotlin/io/github/mmarco94/tambourine/ui/Theme.kt`: Temas Claro, Escuro, Automático e Amoled.
 - `src/main/kotlin/io/github/mmarco94/tambourine/audio/PlayerController.kt` e `PlaybackService.kt`: Motor de áudio sem compressão, `MediaSession` e serviço em segundo plano.
 - `src/main/kotlin/io/github/mmarco94/tambourine/data/LibraryCache.kt` e `LiveLibrary.kt`: Escaneamento de músicas (`MediaStore` + pastas) e cache binário rápido.

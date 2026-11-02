@@ -98,6 +98,10 @@
     <string name="settings_audio_desc">Audio playback and behavior</string>
     <string name="settings_audio_specs">Audio specifications</string>
     <string name="settings_audio_specs_desc">Show bit depth, sample rate, and format in the player</string>
+    <string name="settings_waveform">Waveform</string>
+    <string name="settings_real_waveform">Real audio waveform</string>
+    <string name="settings_real_waveform_desc">Decodes the real amplitude peaks of each track to draw the exact waveform in the player. Precomputed in the background during library scan and cached persistently. Recommended for flagship devices.</string>
+    <string name="settings_preload_progress">Preloading waveforms</string>
     <string name="settings_library_storage">Library &amp; Storage</string>
 
     <string name="help_play_a_song_title">Play a song</string>

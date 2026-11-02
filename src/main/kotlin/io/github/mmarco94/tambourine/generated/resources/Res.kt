@@ -94,6 +94,10 @@ val Res.string.settings_audio get() = R.string.settings_audio
 val Res.string.settings_audio_desc get() = R.string.settings_audio_desc
 val Res.string.settings_audio_specs get() = R.string.settings_audio_specs
 val Res.string.settings_audio_specs_desc get() = R.string.settings_audio_specs_desc
+val Res.string.settings_waveform get() = R.string.settings_waveform
+val Res.string.settings_real_waveform get() = R.string.settings_real_waveform
+val Res.string.settings_real_waveform_desc get() = R.string.settings_real_waveform_desc
+val Res.string.settings_preload_progress get() = R.string.settings_preload_progress
 val Res.string.settings_library_storage get() = R.string.settings_library_storage
 
 val Res.string.help_play_a_song_title get() = R.string.help_play_a_song_title

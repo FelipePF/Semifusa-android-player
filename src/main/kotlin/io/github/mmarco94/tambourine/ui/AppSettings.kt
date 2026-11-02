@@ -21,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.documentfile.provider.DocumentFile
+import io.github.mmarco94.tambourine.audio.WaveformPreloader
 import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.utils.Preferences
@@ -55,6 +57,8 @@ fun AppSettingsWindow(close: () -> Unit) {
     val fontScale by Preferences.fontScale.state
     val theme by Preferences.theme.state
     val showAudioSpecs by Preferences.showAudioSpecs.state
+    val realWaveform by Preferences.realWaveform.state
+    val preloadProgress by WaveformPreloader.progress.collectAsState()
 
     val context = LocalContext.current
     val cs = rememberCoroutineScope()
@@ -309,6 +313,80 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             inactiveTickColor = LocalContentColor.current,
                                         ),
                                     )
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_waveform))
+
+                                Surface(
+                                    onClick = { Preferences.realWaveform.set(!realWaveform) },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                Icons.Default.GraphicEq,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_real_waveform),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.settings_real_waveform_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Switch(
+                                            checked = realWaveform,
+                                            onCheckedChange = { Preferences.realWaveform.set(it) }
+                                        )
+                                    }
+                                }
+
+                                if (realWaveform && preloadProgress.isRunning && preloadProgress.total > 0) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp)
+                                    ) {
+                                        val frac = if (preloadProgress.total > 0) {
+                                            (preloadProgress.processed.toFloat() / preloadProgress.total.toFloat()).coerceIn(0f, 1f)
+                                        } else 0f
+                                        LinearProgressIndicator(
+                                            progress = { frac },
+                                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                                        )
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(
+                                            text = "${stringResource(Res.string.settings_preload_progress)}: ${preloadProgress.processed}/${preloadProgress.total}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
                                 }
 
                                 Spacer(Modifier.height(16.dp))

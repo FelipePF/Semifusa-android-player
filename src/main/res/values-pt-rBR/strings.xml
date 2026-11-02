@@ -97,6 +97,10 @@
     <string name="settings_audio_desc">Reprodução e comportamento de áudio</string>
     <string name="settings_audio_specs">Especificações de áudio</string>
     <string name="settings_audio_specs_desc">Exibe a profundidade de bits, taxa de amostragem e formato no player</string>
+    <string name="settings_waveform">Forma de onda</string>
+    <string name="settings_real_waveform">Espectrograma real de áudio</string>
+    <string name="settings_real_waveform_desc">Decodifica os picos reais de amplitude de cada faixa para desenhar a forma de onda exata no player. Pré-calculado em segundo plano durante a leitura da biblioteca e salvo em cache persistente. Recomendado para celulares topo de linha (flagships).</string>
+    <string name="settings_preload_progress">Pré-carregando formas de onda</string>
     <string name="settings_library_storage">Biblioteca e Armazenamento</string>
 
     <string name="help_play_a_song_title">Tocar uma música</string>

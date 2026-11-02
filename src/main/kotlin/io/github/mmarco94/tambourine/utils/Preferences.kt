@@ -91,6 +91,13 @@ object Preferences {
         }
     )
 
+    val realWaveform = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("real_waveform", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("real_waveform", value)?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()

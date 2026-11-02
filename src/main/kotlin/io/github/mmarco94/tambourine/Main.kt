@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import io.github.mmarco94.tambourine.audio.PlayerController
 import io.github.mmarco94.tambourine.audio.Position
+import io.github.mmarco94.tambourine.audio.WaveformPreloader
 import io.github.mmarco94.tambourine.data.Library
 import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.data.Song
@@ -71,6 +72,23 @@ object AppState {
             raise = {},
             musicLibrary = musicLibrary,
         )
+    }
+
+    init {
+        appScope.launch {
+            combine(
+                musicLibrary.filterNotNull(),
+                Preferences.realWaveform.flow,
+            ) { lib, realEnabled ->
+                lib to realEnabled
+            }.collectLatest { (lib, realEnabled) ->
+                if (realEnabled && lib.songs.isNotEmpty()) {
+                    WaveformPreloader.start(appScope, lib.songs)
+                } else {
+                    WaveformPreloader.cancel()
+                }
+            }
+        }
     }
 }
 
