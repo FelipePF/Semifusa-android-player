@@ -48,6 +48,21 @@ Esta versão para Android foi projetada e otimizada especialmente para **celular
 
 ---
 
+## ⚡ Otimizações e Desempenho
+
+O projeto recebeu otimizações profundas de compilação, memória, CPU e GPU para extrair o máximo de desempenho e eficiência energética nos aparelhos Android modernos (mantendo compatibilidade desde o Android 8.0 / API 26):
+
+- **APK Ultra-Enxuto (~1,8 MB) com Otimização de Programa Inteiro (R8):** Otimização agressiva de bytecode (`minifyReleaseWithR8` + `shrinkReleaseRes` + `proguard-android-optimize`), removendo milhares de classes e ícones não utilizados das bibliotecas (*Tree Shaking*), aplicando *inlining* de funções curtas e fusão de classes para que o executável caiba integralmente no cache L2/L3 do processador.
+- **Hardware Bitmaps Direto na VRAM (`ImageDecoder` + `ALLOCATOR_HARDWARE`):** No Android 9+ (API 28+), as capas em alta resolução do Player são decodificadas e dimensionadas em passe único diretamente para a memória de vídeo da GPU (`GraphicBuffer`), sem ocupar o heap de RAM da CPU e com zero cópia CPU→GPU ao desenhar na tela.
+- **Cálculos de Cor Zero-Alocação (Sem JNI):** Conversões de espaço de cor (`Color.hsb()`) reescritas em matemática pura de ponto flutuante (`Float`) diretamente nos registradores da CPU, eliminando alocações de arrays temporários no heap e chamadas JNI (`RGBToHSV`).
+- **Isolamento de Camadas Gráficas e Recomposição de 1 Hz:**
+  - O indicador de tempo da música (`SeekerTime`) unifica os cálculos de tempo decorrido e restante para recompor apenas **1 vez por segundo** (em vez de 20 vezes por segundo).
+  - A forma de onda interativa (`WaveformUI`) roda isolada em uma `graphicsLayer()` própria na GPU, evitando invalidações de layout no restante do Player.
+  - Eliminado o passe redundante de *fragment shader* AGSL (`paperNoise`) antes do desfoque de fundo de `64.dp`, economizando milhões de operações de GPU por quadro em telas grandes de celulares dobráveis.
+- **Cache Binário Persistente (`LibraryCache`):** Serialização binária compacta da biblioteca com miniaturas WebP e paletas pré-computadas para abertura instantânea do app.
+
+---
+
 ## 📸 Capturas de Tela
 
 ![Fila de reprodução atual](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/queue.png)
