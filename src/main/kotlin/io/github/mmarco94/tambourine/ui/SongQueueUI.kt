@@ -26,13 +26,14 @@ fun SongQueueUI(
     showToolbar: Boolean,
     openSettings: () -> Unit,
     closeApp: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val player = playerController.current
     val queue = player.queue
     val cs = rememberCoroutineScope()
     if (queue == null) {
         WindowDraggableArea {
-            Column {
+            Column(modifier.fillMaxSize()) {
                 if (showToolbar) {
                     AppToolbar(openSettings = openSettings, closeApp = closeApp)
                 }
@@ -46,7 +47,7 @@ fun SongQueueUI(
         }
     } else {
         val controller = SongQueueController(cs, sortedLibrary, queue.originalSongs, player)
-        Column(Modifier.fillMaxSize()) {
+        Column(modifier.fillMaxSize()) {
             WindowDraggableArea {
                 Row(
                     Modifier.heightIn(min = 64.dp).padding(vertical = 8.dp).padding(end = 8.dp),

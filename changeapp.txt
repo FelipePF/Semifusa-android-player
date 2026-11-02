@@ -135,9 +135,9 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - Adicionado `Preferences.albumCoverStyle` com as opções `STANDARD` ("Padrão") e `FULL` ("Expandida (Full)"), configurável na aba **Aparência** das Configurações.
   - **No modo Full:**
     - A base da capa mantém a sua posição original exata (logo acima do título da música e dos controles), preservando a ergonomia e a disposição dos botões e do slider.
-    - O espaçador superior é removido e a largura é expandida para preencher de borda a borda (`fillMaxWidth().fillMaxSize()`) com `ContentScale.Crop`.
-    - Os cantos inferiores são estilizados com `RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)`, criando uma separação elegante entre a capa e a área de controles.
-    - Os botões de configurações (três pontos) e fechar app agora flutuam sobre a capa com fundo circular translúcido, garantindo excelente contraste e legibilidade sobre qualquer arte de álbum.
+    - O espaçador superior e o padding de status bar da capa foram eliminados, permitindo que a arte do álbum invada e preencha 100% do topo da tela por trás da barra de status (ícones de notificação, bateria e Wi-Fi).
+    - As pontas de baixo da capa são totalmente retas (`RectangleShape`, sem curvas ou sombras adicionais), proporcionando um corte reto e limpo na parte inferior.
+    - O padding das barras de sistema foi reestruturado de forma granular: `statusBarsPadding()` para os cabeçalhos de Biblioteca, Fila e botões de ação/três pontos (que continuam perfeitamente acessíveis e visíveis com fundo translúcido), e `navigationBarsPadding()` na barra inferior, mantendo a invasão total do topo exclusiva para a capa no modo Full.
     - O painel de letras (Lyrics) também usufrui dessa expansão fluida quando acionado no modo Full.
   - Disponível e traduzido em todos os idiomas suportados.
 

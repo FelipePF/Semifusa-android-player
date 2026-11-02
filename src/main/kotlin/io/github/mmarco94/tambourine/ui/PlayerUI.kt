@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -91,7 +92,7 @@ fun PlayerUI(
     BoxWithConstraints {
         val totalHeight = this@BoxWithConstraints.maxHeight
         if (song == null) {
-            Column {
+            Column(Modifier.statusBarsPadding()) {
                 if (showToolbar) {
                     AppToolbar(openSettings = openSettings, closeApp = closeApp)
                 }
@@ -104,7 +105,7 @@ fun PlayerUI(
             }
         } else {
             Column(
-                Modifier.fillMaxSize(),
+                if (isFullCover) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -215,7 +216,7 @@ fun PlayerUI(
                 AppToolbar(
                     openSettings = openSettings,
                     closeApp = closeApp,
-                    modifier = Modifier.align(Alignment.TopEnd)
+                    modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding()
                 )
             }
         }
@@ -236,11 +237,11 @@ private fun CoverOrLyrics(
         contentAlignment = if (isFull) Alignment.BottomCenter else Alignment.Center
     ) {
         val containerShape = if (isFull) {
-            RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+            RectangleShape
         } else {
             MaterialTheme.shapes.large
         }
-        val elevation = if (isFull) 8.dp else 16.dp
+        val elevation = if (isFull) 0.dp else 16.dp
         AlbumContainer(
             modifier = if (isFull) Modifier.fillMaxSize() else Modifier.fillMaxHeight(),
             shape = containerShape,

@@ -77,7 +77,7 @@ fun App(
     ) {
         Surface(color = MaterialTheme.colorScheme.background) {
             AlbumCoverBackground(mainImage, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().systemBarsPadding()) {
+            Box(Modifier.fillMaxSize()) {
                 val libUIState by derivedStateOf {
                     if (player.queue != null) NORMAL else library.toUIState()
                 }
@@ -216,7 +216,7 @@ private fun MainContent(
                     selectLibraryTab(null)
                 }
                 LibraryHeader(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().statusBarsPadding(),
                     library = libraryExtended.library,
                     options = listOptions,
                     setOptions = setListOptions,
@@ -254,6 +254,7 @@ private fun MainContent(
                         showToolbar = showToolbar,
                         openSettings = openSettings,
                         closeApp = closeApp,
+                        modifier = Modifier.statusBarsPadding(),
                     )
                 }
 
@@ -281,7 +282,7 @@ private fun RailBar(
     selectPanel: (Panel) -> Unit,
 ) {
     Row(
-        Modifier.heightIn(min = 64.dp).padding(horizontal = 8.dp),
+        Modifier.heightIn(min = 64.dp).statusBarsPadding().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -304,6 +305,7 @@ private fun BottomBar(
 ) {
     NavigationBar(
         containerColor = Color.Transparent,
+        modifier = Modifier.navigationBarsPadding(),
     ) {
         Panel.entries.forEach { panel ->
             NavigationBarItem(
@@ -374,7 +376,7 @@ private fun LibraryContainer(
 @Composable
 private fun LoadingLibraryComposable(openSettings: () -> Unit, closeApp: () -> Unit) {
     WindowDraggableArea {
-        Column {
+        Column(Modifier.statusBarsPadding()) {
             AppToolbar(openSettings = openSettings, closeApp = closeApp)
             BigMessage(
                 Modifier.fillMaxSize(),
@@ -389,7 +391,7 @@ private fun LoadingLibraryComposable(openSettings: () -> Unit, closeApp: () -> U
 @Composable
 private fun LibraryEmptyComposable(openSettings: () -> Unit, closeApp: () -> Unit) {
     WindowDraggableArea {
-        Column {
+        Column(Modifier.statusBarsPadding()) {
             AppToolbar(openSettings = openSettings, closeApp = closeApp)
             BigMessage(
                 Modifier.fillMaxSize(),
