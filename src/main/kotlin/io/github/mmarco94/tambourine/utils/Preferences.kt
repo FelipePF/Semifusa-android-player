@@ -98,6 +98,13 @@ object Preferences {
         }
     )
 
+    val appLanguage = PreferenceContainer(
+        read = { sharedPrefs?.getString("app_language", "") ?: "" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("app_language", value)?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()

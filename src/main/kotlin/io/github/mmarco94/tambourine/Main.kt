@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +16,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import io.github.mmarco94.tambourine.audio.PlayerController
@@ -35,6 +38,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.io.File
 import java.nio.file.Path
+import java.util.Locale
 import kotlin.time.Clock
 
 val APP_EXECUTION_START = Clock.System.now()
@@ -92,7 +96,26 @@ object AppState {
     }
 }
 
+fun applyLocale(context: Context, languageTag: String): Context {
+    val locale = if (languageTag.isEmpty()) {
+        Locale.getDefault()
+    } else {
+        Locale.forLanguageTag(languageTag)
+    }
+    Locale.setDefault(locale)
+    val config = Configuration(context.resources.configuration)
+    config.setLocale(locale)
+    config.setLayoutDirection(locale)
+    return context.createConfigurationContext(config)
+}
+
 class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        val lang = Preferences.appLanguage.get()
+        val localized = if (lang.isNotEmpty()) applyLocale(newBase, lang) else newBase
+        super.attachBaseContext(localized)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AppContextHolder.appContext = applicationContext
@@ -167,7 +190,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val currentLang by Preferences.appLanguage.state
+            val context = LocalContext.current
+            val localizedContext = remember(currentLang, context) {
+                val ctx = applyLocale(context, currentLang)
+                AppContextHolder.appContext = ctx
+                ctx
+            }
+            val localizedConfiguration = remember(currentLang, localizedContext) {
+                localizedContext.resources.configuration
+            }
+
             CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedConfiguration,
                 playerController provides AppState.player,
                 LocalAppearanceSettings provides systemAppearance,
             ) {

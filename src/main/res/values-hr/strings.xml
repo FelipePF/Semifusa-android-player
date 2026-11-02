@@ -98,6 +98,9 @@
     <string name="settings_appearance_desc">Teme i boje aplikacije</string>
     <string name="settings_audio">Zvuk</string>
     <string name="settings_audio_desc">Reprodukcija i ponašanje zvuka</string>
+    <string name="settings_language">Jezik</string>
+    <string name="settings_language_desc">Jezik prikaza aplikacije</string>
+    <string name="language_system_default">Zadano za sustav</string>
     <string name="settings_audio_specs">Specifikacije zvuka</string>
     <string name="settings_audio_specs_desc">Prikaži dubinu bita, brzinu uzorkovanja i format u playeru</string>
     <string name="settings_waveform">Valni oblik</string>

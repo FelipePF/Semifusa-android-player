@@ -94,9 +94,10 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 - Renomeado de "Preto AMOLED" para **"Amoled"** em todos os idiomas (`values`, `values-pt-rBR`, `values-de`, `values-fr`, `values-it`, `values-ru`, `values-hr`).
 
 ### 2.9. Menu de Configurações Hierárquico em Abas/Páginas (`AppSettings.kt`)
-- As configurações foram remodeladas com subpáginas navegáveis nativas (`SettingsSection.MAIN`, `APPEARANCE`, `AUDIO`) com transição animada horizontal (`AnimatedContent`) e suporte nativo ao botão Voltar (`BackHandler`):
-  - **Aparência:** Seleção do tema com RadioButtons, controle deslizante do tamanho da fonte e botão switch do Espectrograma real de áudio.
-  - **Áudio:** Switch para ligar/desligar a exibição das especificações técnicas no player (`Preferences.showAudioSpecs`).
+- As configurações foram remodeladas com subpáginas navegáveis nativas (`SettingsSection.MAIN`, `APPEARANCE`, `AUDIO`, `LANGUAGE`) com transição animada horizontal (`AnimatedContent`) e suporte nativo ao botão Voltar (`BackHandler`):
+  - **Aparência:** Seleção do tema com RadioButtons e controle deslizante do tamanho da fonte.
+  - **Áudio:** Switch de especificações técnicas no player (`Preferences.showAudioSpecs`) e Espectrograma real de áudio (`Preferences.realWaveform`) com barra de progresso.
+  - **Idioma:** Troca de idioma em tempo real entre todos os idiomas suportados (Português, Inglês, Alemão, Francês, Italiano, Russo, Croata e Padrão do Sistema).
   - **Biblioteca e Armazenamento:** Opções de pastas, MediaStore e recarregamento na página principal.
 
 ### 2.10. Espectrograma Real de Áudio com Pré-carregamento em Segundo Plano e Cache Persistente (`SongDecoder.kt`, `WaveformExtractor.kt`, `WaveformCache.kt`, `WaveformPreloader.kt`, `Main.kt`, `AppSettings.kt`, `Preferences.kt`)
@@ -109,7 +110,14 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     3. **Validação Instantânea por SHA-256 (`WaveformCache.has`):** A checagem de cada música por hash SHA-256 (`file_size_lastModified`) leva 0,001 ms. Em recarregamentos subsequentes, centenas de faixas já processadas são ignoradas em fração de segundo (0% CPU redundante); apenas músicas novas passam pela decodificação.
   - **Comportamento e Aquecimento Inicial:** Na primeira vez que a função é ligada em uma biblioteca grande, o processamento de hardware consome mais bateria e pode aquecer o aparelho temporariamente durante o pré-cálculo em segundo plano, mas o processo é executado uma única vez na vida daquela coleção.
   - **Fim da troca no meio da música:** Em [`SongDecoder.kt`](file:///home/felipepf/Documentos/tambourine%20android/src/main/kotlin/io/github/mmarco94/tambourine/audio/SongDecoder.kt), quando o espectro real está ativo, o app NUNCA emite a forma de onda simulada provisória. Ele carrega a onda real do cache imediatamente (< 1 ms), eliminando 100% a transição no meio da faixa.
-  - **Progresso visual em Configurações:** Na aba "Aparência" de [`AppSettings.kt`](file:///home/felipepf/Documentos/tambourine%20android/src/main/kotlin/io/github/mmarco94/tambourine/ui/AppSettings.kt), a descrição da função explica que a barra abaixo indica quantas músicas do total foram processadas. A barra com contador (`X/Y`) conta com espaçamento inferior de 80.dp para visualização confortável sem encostar na borda da tela. Localizado em todos os idiomas.
+  - **Movido para a aba "Áudio":** A opção foi transferida para a aba "Áudio" das configurações, com barra de progresso com contador (`X/Y`) e espaçamento inferior de 80.dp. Localizado em todos os idiomas.
+
+### 2.11. Ajuste de Cor do Tema "Escuro" nas Configurações (`Theme.kt`, `AppSettings.kt`)
+- A cor de fundo e superfície do tema "Escuro" (`darkColorScheme`) foi ajustada para um **cinza bem escuro** neutro (`#141416` para background e `#1C1C1E` para surface), eliminando o tom azulado anterior e harmonizando perfeitamente com os tons escuros de sistemas modernos.
+
+### 2.12. Seletor de Idiomas no Menu de Configurações (`AppSettings.kt`, `Preferences.kt`, `Main.kt`)
+- Adicionada a aba **"Idioma"** no menu principal de configurações, permitindo selecionar entre **Padrão do sistema**, **Português (Brasil)**, **English**, **Deutsch**, **Français**, **Italiano**, **Русский** e **Hrvatski**.
+- Aplicação imediata em tempo real via recomposição reativa do Compose (`CompositionLocalProvider` com `LocalContext` e `LocalConfiguration` localizados) e persistência do contexto em `attachBaseContext`.
 
 ---
 

@@ -45,6 +45,7 @@ enum class SettingsSection {
     MAIN,
     APPEARANCE,
     AUDIO,
+    LANGUAGE,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,6 +59,7 @@ fun AppSettingsWindow(close: () -> Unit) {
     val theme by Preferences.theme.state
     val showAudioSpecs by Preferences.showAudioSpecs.state
     val realWaveform by Preferences.realWaveform.state
+    val appLanguage by Preferences.appLanguage.state
     val preloadProgress by WaveformPreloader.progress.collectAsState()
 
     val context = LocalContext.current
@@ -144,9 +146,15 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 SettingsSection.MAIN -> stringResource(Res.string.settings)
                                 SettingsSection.APPEARANCE -> stringResource(Res.string.settings_appearance)
                                 SettingsSection.AUDIO -> stringResource(Res.string.settings_audio)
+                                SettingsSection.LANGUAGE -> stringResource(Res.string.settings_language)
                             }
                         )
                     },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
                     navigationIcon = {
                         IconButton(onClick = {
                             if (currentSection != SettingsSection.MAIN) {
@@ -162,7 +170,8 @@ fun AppSettingsWindow(close: () -> Unit) {
                         }
                     }
                 )
-            }
+            },
+            containerColor = MaterialTheme.colorScheme.background,
         ) { innerPadding ->
             Surface(
                 Modifier.fillMaxSize().padding(innerPadding),
@@ -200,6 +209,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     description = stringResource(Res.string.settings_audio_desc),
                                     icon = Icons.Default.GraphicEq,
                                     onClick = { currentSection = SettingsSection.AUDIO }
+                                )
+
+                                SettingsCategoryItem(
+                                    title = stringResource(Res.string.settings_language),
+                                    description = getLanguageDisplayName(appLanguage),
+                                    icon = Icons.Default.Language,
+                                    onClick = { currentSection = SettingsSection.LANGUAGE }
                                 )
 
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -317,6 +333,64 @@ fun AppSettingsWindow(close: () -> Unit) {
 
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
+                                Spacer(Modifier.height(80.dp))
+                            }
+                        }
+
+                        SettingsSection.AUDIO -> {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                                SectionHeader(stringResource(Res.string.settings_audio))
+
+                                Surface(
+                                    onClick = { Preferences.showAudioSpecs.set(!showAudioSpecs) },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Tune,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_audio_specs),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.settings_audio_specs_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Switch(
+                                            checked = showAudioSpecs,
+                                            onCheckedChange = { Preferences.showAudioSpecs.set(it) }
+                                        )
+                                    }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
                                 SectionHeader(stringResource(Res.string.settings_waveform))
 
                                 Surface(
@@ -393,59 +467,51 @@ fun AppSettingsWindow(close: () -> Unit) {
                             }
                         }
 
-                        SettingsSection.AUDIO -> {
+                        SettingsSection.LANGUAGE -> {
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                                SectionHeader(stringResource(Res.string.settings_audio))
+                                SectionHeader(stringResource(Res.string.settings_language))
 
-                                Surface(
-                                    onClick = { Preferences.showAudioSpecs.set(!showAudioSpecs) },
-                                    color = Color.Transparent,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                val availableLanguages = listOf(
+                                    "" to Res.string.language_system_default,
+                                    "pt-BR" to null,
+                                    "en" to null,
+                                    "de" to null,
+                                    "fr" to null,
+                                    "it" to null,
+                                    "ru" to null,
+                                    "hr" to null,
+                                )
+
+                                for ((tag, res) in availableLanguages) {
+                                    val isSelected = appLanguage == tag
+                                    val displayName = if (res != null) stringResource(res) else getLanguageDisplayName(tag)
+                                    Surface(
+                                        onClick = { Preferences.appLanguage.set(tag) },
+                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent,
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Box(
+                                        Row(
                                             modifier = Modifier
-                                                .size(40.dp)
-                                                .background(
-                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                                    shape = CircleShape
-                                                ),
-                                            contentAlignment = Alignment.Center
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Tune,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
-                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = stringResource(Res.string.settings_audio_specs),
+                                                text = displayName,
                                                 style = MaterialTheme.typography.titleMedium,
-                                                color = MaterialTheme.colorScheme.onSurface
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f)
                                             )
-                                            Spacer(modifier = Modifier.height(2.dp))
-                                            Text(
-                                                text = stringResource(Res.string.settings_audio_specs_desc),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            RadioButton(
+                                                selected = isSelected,
+                                                onClick = { Preferences.appLanguage.set(tag) }
                                             )
                                         }
-                                        Switch(
-                                            checked = showAudioSpecs,
-                                            onCheckedChange = { Preferences.showAudioSpecs.set(it) }
-                                        )
                                     }
                                 }
 
-                                Spacer(Modifier.height(16.dp))
+                                Spacer(Modifier.height(80.dp))
                             }
                         }
                     }
@@ -587,5 +653,19 @@ private fun PreferenceItem(
             tailingContent()
         }
         content()
+    }
+}
+
+@Composable
+private fun getLanguageDisplayName(tag: String): String {
+    return when (tag) {
+        "pt-BR" -> "Português (Brasil)"
+        "en" -> "English"
+        "de" -> "Deutsch"
+        "fr" -> "Français"
+        "it" -> "Italiano"
+        "ru" -> "Русский"
+        "hr" -> "Hrvatski"
+        else -> stringResource(Res.string.language_system_default)
     }
 }

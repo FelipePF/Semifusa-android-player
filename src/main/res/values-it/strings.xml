@@ -95,6 +95,9 @@
     <string name="settings_appearance_desc">Temi e colori dell\'app</string>
     <string name="settings_audio">Audio</string>
     <string name="settings_audio_desc">Riproduzione e comportamento audio</string>
+    <string name="settings_language">Lingua</string>
+    <string name="settings_language_desc">Lingua di visualizzazione dell\'app</string>
+    <string name="language_system_default">Predefinito del sistema</string>
     <string name="settings_audio_specs">Specifiche audio</string>
     <string name="settings_audio_specs_desc">Mostra profondità di bit, frequenza di campionamento e formato nel player</string>
     <string name="settings_waveform">Forma d\'onda</string>

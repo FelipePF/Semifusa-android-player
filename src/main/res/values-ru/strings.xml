@@ -98,6 +98,9 @@
     <string name="settings_appearance_desc">Темы и цвета приложения</string>
     <string name="settings_audio">Аудио</string>
     <string name="settings_audio_desc">Воспроизведение и параметры звука</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_desc">Язык интерфейса приложения</string>
+    <string name="language_system_default">По умолчанию</string>
     <string name="settings_audio_specs">Аудио спецификации</string>
     <string name="settings_audio_specs_desc">Отображать битовую глубину, частоту дискретизации и формат в плеере</string>
     <string name="settings_waveform">Волновой график</string>
