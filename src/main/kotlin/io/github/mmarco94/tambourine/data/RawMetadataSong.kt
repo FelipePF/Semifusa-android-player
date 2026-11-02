@@ -14,6 +14,7 @@ import org.jaudiotagger.tag.FieldKey
 import org.jetbrains.compose.resources.ResourceEnvironment
 import java.io.File
 import java.nio.file.Path
+import java.nio.file.Paths
 import kotlin.io.path.exists
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readText
@@ -150,9 +151,9 @@ data class RawMetadataSong(
             partialDateParserCache: PartialDateParserCache,
         ): RawMetadataSong {
             val path = if (!filePath.isNullOrBlank()) {
-                Path.of(filePath)
+                Paths.get(filePath)
             } else {
-                Path.of("/mediastore/$mediaId/${title ?: mediaId}")
+                Paths.get("/mediastore/$mediaId/${title ?: mediaId}")
             }
             val disk = if (rawTrack != null && rawTrack >= 1000) rawTrack / 1000 else null
             val track = if (rawTrack != null) {
@@ -174,14 +175,11 @@ data class RawMetadataSong(
                 CompletableDeferred(null)
             }
 
-            // Try to find external .lrc file or embedded lyrics if local file exists
+            // Try to find external .lrc file if local file exists
             val lyrics: Lyrics? = try {
                 val lrcFile = File("${path.withoutExtension}.lrc")
                 if (lrcFile.exists() && lrcFile.canRead()) {
                     Lyrics.of(lrcFile.readText())
-                } else if (path.exists() && path.toFile().canRead()) {
-                    val f = AudioFileIO.read(path.toFile())
-                    Lyrics.of(f.tag?.getFirst(FieldKey.LYRICS))
                 } else null
             } catch (_: Exception) {
                 null

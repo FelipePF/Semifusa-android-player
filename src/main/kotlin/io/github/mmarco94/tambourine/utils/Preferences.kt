@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import java.nio.file.Path
+import java.nio.file.Paths
 import kotlin.io.path.pathString
 
 object Preferences {
@@ -32,7 +33,7 @@ object Preferences {
     }
 
     val libraryFolder = PreferenceContainer(
-        read = { Path.of(sharedPrefs?.getString("library_folder", null) ?: defaultMusicDir()) },
+        read = { Paths.get(sharedPrefs?.getString("library_folder", null) ?: defaultMusicDir()) },
         write = { value ->
             sharedPrefs?.edit()?.putString("library_folder", value.pathString)?.apply()
         }
@@ -48,7 +49,7 @@ object Preferences {
     val extraPaths = PreferenceContainer<Set<Path>>(
         read = {
             sharedPrefs?.getStringSet("extra_paths", emptySet())
-                ?.map { Path.of(it) }
+                ?.map { Paths.get(it) }
                 ?.toSet()
                 .orEmpty()
         },

@@ -2,6 +2,7 @@
 
 package io.github.mmarco94.tambourine.data
 
+import android.os.Build
 import android.provider.MediaStore
 import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.utils.Preferences
@@ -86,18 +87,21 @@ class LiveLibrary(
     ) {
         val ctx = AppContextHolder.appContext ?: return
         try {
-            val projection = arrayOf(
+            val baseProjection = mutableListOf(
                 MediaStore.Audio.Media._ID,
                 MediaStore.Audio.Media.DATA,
                 MediaStore.Audio.Media.TITLE,
                 MediaStore.Audio.Media.ALBUM,
                 MediaStore.Audio.Media.ARTIST,
-                MediaStore.Audio.Media.ALBUM_ARTIST,
                 MediaStore.Audio.Media.DURATION,
                 MediaStore.Audio.Media.TRACK,
                 MediaStore.Audio.Media.YEAR,
                 MediaStore.Audio.Media.ALBUM_ID,
             )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                baseProjection.add(MediaStore.Audio.Media.ALBUM_ARTIST)
+            }
+            val projection = baseProjection.toTypedArray()
             val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 OR ${MediaStore.Audio.Media.DURATION} > 1000"
             ctx.contentResolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,

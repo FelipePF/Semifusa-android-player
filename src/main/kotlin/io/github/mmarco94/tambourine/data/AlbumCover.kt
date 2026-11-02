@@ -16,7 +16,9 @@ import io.github.mmarco94.tambourine.utils.*
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import org.jaudiotagger.audio.AudioFileIO
 import java.nio.file.Files
 import java.nio.file.Path
@@ -266,6 +268,7 @@ class CoversDecoder(
     private val coroutineScope: CoroutineScope,
 ) {
     private val mutex = Mutex()
+    private val decodeSemaphore = Semaphore(4)
     private val jobs = mutableMapOf<RawImage, Deferred<AlbumCover?>>()
     private val uriJobs = mutableMapOf<Uri, Deferred<AlbumCover?>>()
 
@@ -273,23 +276,25 @@ class CoversDecoder(
         val rawImg = RawImage(img)
         return mutex.withLock {
             jobs.getOrPut(rawImg) {
-                coroutineScope.async {
-                    try {
-                        val info = decodeByteArrayWithInfo(
-                            img,
-                            targetMinWidth = PREVIEW_SIZE,
-                            targetMinHeight = PREVIEW_SIZE,
-                            preferHardware = false,
-                        ) ?: return@async null
-                        val previewImage = info.bitmap.asImageBitmap()
-                        AlbumCover.SongBacked(
-                            fullWidth = info.originalWidth,
-                            fullHeight = info.originalHeight,
-                            previewImage = previewImage,
-                        )
-                    } catch (e: Exception) {
-                        logger.error { e.message }
-                        null
+                coroutineScope.async(Dispatchers.Default) {
+                    decodeSemaphore.withPermit {
+                        try {
+                            val info = decodeByteArrayWithInfo(
+                                img,
+                                targetMinWidth = PREVIEW_SIZE,
+                                targetMinHeight = PREVIEW_SIZE,
+                                preferHardware = false,
+                            ) ?: return@withPermit null
+                            val previewImage = info.bitmap.asImageBitmap()
+                            AlbumCover.SongBacked(
+                                fullWidth = info.originalWidth,
+                                fullHeight = info.originalHeight,
+                                previewImage = previewImage,
+                            )
+                        } catch (e: Exception) {
+                            logger.error { e.message }
+                            null
+                        }
                     }
                 }
             }
@@ -300,25 +305,27 @@ class CoversDecoder(
         return mutex.withLock {
             uriJobs.getOrPut(uri) {
                 coroutineScope.async(Dispatchers.IO) {
-                    try {
-                        val ctx = AppContextHolder.appContext ?: return@async null
-                        val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                            ?: return@async null
-                        val info = decodeByteArrayWithInfo(
-                            bytes,
-                            targetMinWidth = PREVIEW_SIZE,
-                            targetMinHeight = PREVIEW_SIZE,
-                            preferHardware = false,
-                        ) ?: return@async null
-                        val previewImage = info.bitmap.asImageBitmap()
-                        AlbumCover.UriBacked(
-                            fullWidth = info.originalWidth,
-                            fullHeight = info.originalHeight,
-                            uri = uri,
-                            previewImage = previewImage,
-                        )
-                    } catch (_: Exception) {
-                        null
+                    decodeSemaphore.withPermit {
+                        try {
+                            val ctx = AppContextHolder.appContext ?: return@withPermit null
+                            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                ?: return@withPermit null
+                            val info = decodeByteArrayWithInfo(
+                                bytes,
+                                targetMinWidth = PREVIEW_SIZE,
+                                targetMinHeight = PREVIEW_SIZE,
+                                preferHardware = false,
+                            ) ?: return@withPermit null
+                            val previewImage = info.bitmap.asImageBitmap()
+                            AlbumCover.UriBacked(
+                                fullWidth = info.originalWidth,
+                                fullHeight = info.originalHeight,
+                                uri = uri,
+                                previewImage = previewImage,
+                            )
+                        } catch (_: Exception) {
+                            null
+                        }
                     }
                 }
             }
@@ -326,24 +333,26 @@ class CoversDecoder(
     }
 
     fun decode(file: Path): Deferred<AlbumCover?> {
-        return coroutineScope.async {
-            try {
-                val info = decodeByteArrayWithInfo(
-                    file.readBytes(),
-                    targetMinWidth = PREVIEW_SIZE,
-                    targetMinHeight = PREVIEW_SIZE,
-                    preferHardware = false,
-                ) ?: return@async null
-                val previewImage = info.bitmap.asImageBitmap()
-                AlbumCover.File(
-                    fullWidth = info.originalWidth,
-                    fullHeight = info.originalHeight,
-                    file = file,
-                    previewImage = previewImage,
-                )
-            } catch (e: Exception) {
-                logger.error { e.message }
-                null
+        return coroutineScope.async(Dispatchers.IO) {
+            decodeSemaphore.withPermit {
+                try {
+                    val info = decodeByteArrayWithInfo(
+                        file.readBytes(),
+                        targetMinWidth = PREVIEW_SIZE,
+                        targetMinHeight = PREVIEW_SIZE,
+                        preferHardware = false,
+                    ) ?: return@withPermit null
+                    val previewImage = info.bitmap.asImageBitmap()
+                    AlbumCover.File(
+                        fullWidth = info.originalWidth,
+                        fullHeight = info.originalHeight,
+                        file = file,
+                        previewImage = previewImage,
+                    )
+                } catch (e: Exception) {
+                    logger.error { e.message }
+                    null
+                }
             }
         }
     }

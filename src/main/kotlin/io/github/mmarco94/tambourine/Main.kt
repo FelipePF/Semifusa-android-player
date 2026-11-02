@@ -46,7 +46,7 @@ object AppContextHolder {
 }
 
 object AppState {
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val intentFiles = MutableStateFlow<List<Path>>(emptyList())
 
     @Volatile

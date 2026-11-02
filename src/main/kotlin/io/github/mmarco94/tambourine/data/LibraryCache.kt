@@ -12,6 +12,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.datetime.number
 import java.io.*
 import java.nio.file.Path
+import java.nio.file.Paths
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -159,7 +160,7 @@ object LibraryCache {
 
                 val rawSongs = ArrayList<RawCachedSong>(songsCount)
                 repeat(songsCount) {
-                    val filePath = Path.of(inp.readString())
+                    val filePath = Paths.get(inp.readString())
                     val disk = inp.readNullableInt()
                     val track = inp.readNullableInt()
                     val title = inp.readString()
@@ -191,11 +192,11 @@ object LibraryCache {
                 val playlists = ArrayList<Playlist>(playlistsCount)
                 repeat(playlistsCount) {
                     val name = inp.readString()
-                    val pFile = Path.of(inp.readString())
+                    val pFile = Paths.get(inp.readString())
                     val sCount = inp.readInt()
                     val sKeys = ArrayList<SongKey>(sCount)
                     repeat(sCount) {
-                        sKeys.add(SongKey(Path.of(inp.readString())))
+                        sKeys.add(SongKey(Paths.get(inp.readString())))
                     }
                     playlists.add(Playlist(name = name, file = pFile, songs = sKeys))
                 }
@@ -310,7 +311,7 @@ object LibraryCache {
             1 -> AlbumCover.File(
                 fullWidth = fullWidth,
                 fullHeight = fullHeight,
-                file = Path.of(pathOrUri),
+                file = Paths.get(pathOrUri),
                 previewImage = previewImage,
                 precomputedPalette = palette.ifEmpty { null },
             )
