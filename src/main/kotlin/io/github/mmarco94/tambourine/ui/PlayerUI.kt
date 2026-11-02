@@ -25,13 +25,18 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -392,7 +397,22 @@ private fun Seeker(
     )
 }
 
-private val audioSpecsCache = ConcurrentHashMap<SongKey, String>()
+private enum class AudioQualityTier {
+    BASIC,    // Branco / cor padrão (Lossy ou abaixo de CD)
+    LOSSLESS, // Azul (Qualidade CD: 16-bit, 44.1 / 48 kHz em arquivo Lossless)
+    HIRES,    // Dourado (Hi-Res: 24/32-bit, >= 88.2 kHz, ou formato sem perdas FLAC/ALAC/WAV/AIFF)
+}
+
+private data class AudioSpecSegment(
+    val text: String,
+    val tier: AudioQualityTier,
+)
+
+private val LOSSLESS_FORMATS = setOf("FLAC", "ALAC", "WAV", "AIFF")
+private val LOSSLESS_BLUE_COLOR = Color(0xFF38BDF8)
+private val HIRES_GOLD_COLOR = Color(0xFFFFD54F)
+
+private val audioSpecsCache = ConcurrentHashMap<SongKey, List<AudioSpecSegment>>()
 
 private fun mimeToFormatName(mime: String?): String? {
     val m = mime?.lowercase() ?: return null
@@ -410,7 +430,7 @@ private fun mimeToFormatName(mime: String?): String? {
     }
 }
 
-private fun resolveSongAudioSpecs(song: Song): String {
+private fun resolveSongAudioSpecs(song: Song): List<AudioSpecSegment> {
     audioSpecsCache[song.uniqueKey]?.let { return it }
 
     var bitsPerSample: Int? = null
@@ -534,19 +554,35 @@ private fun resolveSongAudioSpecs(song: Song): String {
         bitsPerSample = 16
     }
 
-    val parts = buildList {
-        bitsPerSample?.takeIf { it > 0 }?.let { add("${it}-bit") }
+    val isLossless = formatName != null && formatName in LOSSLESS_FORMATS
+
+    val result = buildList {
+        bitsPerSample?.takeIf { it > 0 }?.let { bits ->
+            val tier = when {
+                !isLossless || bits < 16 -> AudioQualityTier.BASIC
+                bits == 16 -> AudioQualityTier.LOSSLESS
+                else -> AudioQualityTier.HIRES
+            }
+            add(AudioSpecSegment("${bits}-bit", tier))
+        }
         sampleRate?.takeIf { it > 0 }?.let { sr ->
             val khz = if (sr % 1000 == 0) {
                 "${sr / 1000} kHz"
             } else {
                 "${sr / 1000}.${(sr % 1000) / 100} kHz"
             }
-            add(khz)
+            val tier = when {
+                !isLossless || sr < 44100 -> AudioQualityTier.BASIC
+                sr <= 48000 -> AudioQualityTier.LOSSLESS
+                else -> AudioQualityTier.HIRES
+            }
+            add(AudioSpecSegment(khz, tier))
         }
-        formatName?.takeIf { it.isNotEmpty() }?.let { add(it) }
+        formatName?.takeIf { it.isNotEmpty() }?.let { fmt ->
+            val tier = if (isLossless) AudioQualityTier.HIRES else AudioQualityTier.BASIC
+            add(AudioSpecSegment(fmt, tier))
+        }
     }
-    val result = parts.joinToString(" • ")
     if (result.isNotEmpty()) {
         audioSpecsCache[song.uniqueKey] = result
     }
@@ -585,9 +621,31 @@ private fun SeekerTime(
             contentAlignment = Alignment.Center,
         ) {
             if (audioSpecs.isNotEmpty()) {
-                SingleLineText(
-                    audioSpecs,
+                val defaultColor = LocalContentColor.current
+                val annotatedSpecs = remember(audioSpecs, defaultColor) {
+                    buildAnnotatedString {
+                        audioSpecs.forEachIndexed { index, segment ->
+                            if (index > 0) {
+                                withStyle(SpanStyle(color = defaultColor)) {
+                                    append(" • ")
+                                }
+                            }
+                            val segmentColor = when (segment.tier) {
+                                AudioQualityTier.BASIC -> defaultColor
+                                AudioQualityTier.LOSSLESS -> LOSSLESS_BLUE_COLOR
+                                AudioQualityTier.HIRES -> HIRES_GOLD_COLOR
+                            }
+                            withStyle(SpanStyle(color = segmentColor)) {
+                                append(segment.text)
+                            }
+                        }
+                    }
+                }
+                Text(
+                    text = annotatedSpecs,
                     style = style,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
             }
