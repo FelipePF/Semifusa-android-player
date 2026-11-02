@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -279,16 +280,17 @@ private fun RailBar(
     selectedPanel: Panel,
     selectPanel: (Panel) -> Unit,
 ) {
-    NavigationRail(
-        Modifier.padding(vertical = 8.dp),
-        containerColor = Color.Transparent,
+    Row(
+        Modifier.heightIn(min = 64.dp).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Panel.entries.forEach { panel ->
             if (panel != PLAYER) {
                 NavigationRailItem(
-                    panel == selectedPanel,
+                    selected = panel == selectedPanel,
                     onClick = { selectPanel(panel) },
-                    icon = { Icon(panel.icon, null) },
+                    icon = { Icon(panel.icon, stringResource(panel.label)) },
                 )
             }
         }
