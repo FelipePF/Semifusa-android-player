@@ -84,7 +84,7 @@ sealed interface AlbumCover {
                 targetH = targetH,
                 currentDecodedImage = currentDecodedImage,
             ) {
-                decodeByteArrayToBitmap(file.readBytes())
+                decodeByteArrayToBitmap(file.readBytes(), targetW, targetH, preferHardware = true)
             }
         }
     }
@@ -114,11 +114,13 @@ sealed interface AlbumCover {
                 targetH = targetH,
                 currentDecodedImage = currentDecodedImage,
             ) {
-                val embeddedBitmap = extractHighResCoverBytes(song)?.let { decodeByteArrayToBitmap(it) }
+                val embeddedBitmap = extractHighResCoverBytes(song)?.let {
+                    decodeByteArrayToBitmap(it, targetW, targetH, preferHardware = true)
+                }
                 val uriBitmap = AppContextHolder.appContext?.let { ctx ->
                     try {
                         ctx.contentResolver.openInputStream(uri)?.use { stream ->
-                            decodeByteArrayToBitmap(stream.readBytes())
+                            decodeByteArrayToBitmap(stream.readBytes(), targetW, targetH, preferHardware = true)
                         }
                     } catch (_: Exception) {
                         null
@@ -166,7 +168,7 @@ sealed interface AlbumCover {
                 currentDecodedImage = currentDecodedImage,
             ) {
                 getRawBytes(song)?.let {
-                    decodeByteArrayToBitmap(it)
+                    decodeByteArrayToBitmap(it, targetW, targetH, preferHardware = true)
                 }
             }
         }
@@ -273,11 +275,16 @@ class CoversDecoder(
             jobs.getOrPut(rawImg) {
                 coroutineScope.async {
                     try {
-                        val image = decodeByteArrayToBitmap(img) ?: return@async null
-                        val previewImage = image.scaleToMin(PREVIEW_SIZE, PREVIEW_SIZE).asImageBitmap()
+                        val info = decodeByteArrayWithInfo(
+                            img,
+                            targetMinWidth = PREVIEW_SIZE,
+                            targetMinHeight = PREVIEW_SIZE,
+                            preferHardware = false,
+                        ) ?: return@async null
+                        val previewImage = info.bitmap.asImageBitmap()
                         AlbumCover.SongBacked(
-                            fullWidth = image.width,
-                            fullHeight = image.height,
+                            fullWidth = info.originalWidth,
+                            fullHeight = info.originalHeight,
                             previewImage = previewImage,
                         )
                     } catch (e: Exception) {
@@ -297,11 +304,16 @@ class CoversDecoder(
                         val ctx = AppContextHolder.appContext ?: return@async null
                         val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                             ?: return@async null
-                        val image = decodeByteArrayToBitmap(bytes) ?: return@async null
-                        val previewImage = image.scaleToMin(PREVIEW_SIZE, PREVIEW_SIZE).asImageBitmap()
+                        val info = decodeByteArrayWithInfo(
+                            bytes,
+                            targetMinWidth = PREVIEW_SIZE,
+                            targetMinHeight = PREVIEW_SIZE,
+                            preferHardware = false,
+                        ) ?: return@async null
+                        val previewImage = info.bitmap.asImageBitmap()
                         AlbumCover.UriBacked(
-                            fullWidth = image.width,
-                            fullHeight = image.height,
+                            fullWidth = info.originalWidth,
+                            fullHeight = info.originalHeight,
                             uri = uri,
                             previewImage = previewImage,
                         )
@@ -316,11 +328,16 @@ class CoversDecoder(
     fun decode(file: Path): Deferred<AlbumCover?> {
         return coroutineScope.async {
             try {
-                val image = decodeByteArrayToBitmap(file.readBytes()) ?: return@async null
-                val previewImage = image.scaleToMin(PREVIEW_SIZE, PREVIEW_SIZE).asImageBitmap()
+                val info = decodeByteArrayWithInfo(
+                    file.readBytes(),
+                    targetMinWidth = PREVIEW_SIZE,
+                    targetMinHeight = PREVIEW_SIZE,
+                    preferHardware = false,
+                ) ?: return@async null
+                val previewImage = info.bitmap.asImageBitmap()
                 AlbumCover.File(
-                    fullWidth = image.width,
-                    fullHeight = image.height,
+                    fullWidth = info.originalWidth,
+                    fullHeight = info.originalHeight,
                     file = file,
                     previewImage = previewImage,
                 )

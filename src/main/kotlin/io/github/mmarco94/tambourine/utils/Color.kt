@@ -73,12 +73,24 @@ data class HSLColor(
 }
 
 fun Color.hsb(): HSLColor {
-    val r = (this.red * 255).roundToInt()
-    val g = (this.green * 255).roundToInt()
-    val b = (this.blue * 255).roundToInt()
-    val hsv = FloatArray(3)
-    android.graphics.Color.RGBToHSV(r, g, b, hsv)
-    // https://stackoverflow.com/questions/1582356/fastest-way-of-finding-the-middle-value-of-a-triple
+    val r = this.red
+    val g = this.green
+    val b = this.blue
+    val maxC = maxOf(r, g, b)
+    val minC = minOf(r, g, b)
+    val delta = maxC - minC
+    val saturation = if (maxC <= 0f) 0f else delta / maxC
+    val hue = if (delta <= 0f) {
+        0f
+    } else {
+        val h = when (maxC) {
+            r -> (g - b) / delta
+            g -> 2f + (b - r) / delta
+            else -> 4f + (r - g) / delta
+        } * 60f
+        if (h < 0f) h + 360f else h
+    }
+    // Middle component of (r, g, b)
     val lightness = max(min(r, g), min(max(r, g), b))
-    return HSLColor(hsv[0], hsv[1], lightness / 255f)
+    return HSLColor(hue, saturation, lightness)
 }

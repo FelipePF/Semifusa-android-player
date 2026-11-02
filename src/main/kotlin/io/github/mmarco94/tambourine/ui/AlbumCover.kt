@@ -116,7 +116,7 @@ fun AlbumCoverBackground(cover: AlbumCover?, modifier: Modifier) {
         duration = DEFAULT_BACKGROUND_FADE_IN_DURATION,
     ) { cover ->
         val bgColor = cover?.colorScheme?.auto()?.background ?: MaterialTheme.colorScheme.background
-        Box(modifier.background(bgColor).paperNoise().blur(64.dp)) {
+        Box(modifier.background(bgColor).blur(64.dp)) {
             if (cover != null) {
                 Image(
                     cover.previewImage,
@@ -124,7 +124,7 @@ fun AlbumCoverBackground(cover: AlbumCover?, modifier: Modifier) {
                     alpha = .3f,
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop,
-                    filterQuality = FilterQuality.High,
+                    filterQuality = FilterQuality.Low,
                 )
             }
         }

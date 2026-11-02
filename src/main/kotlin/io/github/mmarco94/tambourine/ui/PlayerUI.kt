@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -608,14 +609,15 @@ private fun SeekerTime(
     Box(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
-        val decimals by player.Position { it.decimalsRounded() }
         val songLength by rememberUpdatedState(song.length)
-        val remainingDecimals by player.Position {
-            (it - songLength).coerceAtMost(ZERO).decimalsRounded()
+        val roundedTimes by player.Position { pos ->
+            val elapsed = pos.decimalsRounded()
+            val remaining = (pos - songLength).coerceAtMost(ZERO).decimalsRounded()
+            elapsed to remaining
         }
         val style = MaterialTheme.typography.labelMedium
         SingleLineText(
-            formatDuration(decimals),
+            formatDuration(roundedTimes.first),
             style = style,
             modifier = Modifier.align(Alignment.CenterStart),
         )
@@ -650,7 +652,7 @@ private fun SeekerTime(
             )
         }
         SingleLineText(
-            formatDuration(remainingDecimals),
+            formatDuration(roundedTimes.second),
             style = style,
             modifier = Modifier.align(Alignment.CenterEnd),
         )
@@ -670,7 +672,7 @@ private fun WaveformUI(
     mousePercent: (Density.(Size) -> Float)?,
     player: PlayerController,
 ) {
-    Column(modifier) {
+    Column(modifier.graphicsLayer()) {
         SingleWaveformUI({
             val wf by player.DecodedSongData()
             Triple(
