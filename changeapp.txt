@@ -117,7 +117,12 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 
 ### 2.12. Seletor de Idiomas no Menu de Configurações (`AppSettings.kt`, `Preferences.kt`, `Main.kt`)
 - Adicionada a aba **"Idioma"** no menu principal de configurações, permitindo selecionar entre **Padrão do sistema**, **Português (Brasil)**, **English**, **Deutsch**, **Français**, **Italiano**, **Русский** e **Hrvatski**.
-- Aplicação imediata em tempo real via recomposição reativa do Compose (`CompositionLocalProvider` com `LocalContext` e `LocalConfiguration` localizados) e persistência do contexto em `attachBaseContext`.
+- Aplicação imediata em tempo real via recomposição reativa do Compose e persistência do contexto em `attachBaseContext`.
+
+### 2.13. Correção do Crash ao Abrir as Configurações (`Main.kt`)
+- **Problema:** Ao tocar no botão de engrenagem para abrir as Configurações (`AppSettingsWindow`), o aplicativo fechava imediatamente.
+- **Causa Raiz:** A injeção de contexto via `LocalContext provides localizedContext` no Compose substituía o contexto nativo da `MainActivity` por um `ContextImpl` retornado por `createConfigurationContext`. Como o `Dialog` do Jetpack Compose em `AppSettingsWindow` cria internamente uma janela (`DialogWrapper`) vinculada ao token de janela da Activity, o `ContextImpl` resultava em `BadTokenException: Unable to add window -- token null is not valid; is your activity running?`.
+- **Solução:** O `LocalContext` permanece como o contexto original da `MainActivity` (preservando o token de janela para Dialogs e Activities). A atualização dinâmica de idioma é aplicada via `resources.updateConfiguration`, `attachBaseContext` e `LocalConfiguration provides configuration`, eliminando o crash por completo e garantindo que o menu de configurações e o seletor de idiomas funcionem com total estabilidade.
 
 ---
 

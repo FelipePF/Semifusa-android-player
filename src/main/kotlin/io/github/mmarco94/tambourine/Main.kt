@@ -112,7 +112,8 @@ fun applyLocale(context: Context, languageTag: String): Context {
 class MainActivity : ComponentActivity() {
 
     override fun attachBaseContext(newBase: Context) {
-        val lang = Preferences.appLanguage.get()
+        val prefs = newBase.getSharedPreferences("tambourine_prefs", Context.MODE_PRIVATE)
+        val lang = prefs.getString("app_language", "") ?: ""
         val localized = if (lang.isNotEmpty()) applyLocale(newBase, lang) else newBase
         super.attachBaseContext(localized)
     }
@@ -191,19 +192,30 @@ class MainActivity : ComponentActivity() {
             }
 
             val currentLang by Preferences.appLanguage.state
-            val context = LocalContext.current
-            val localizedContext = remember(currentLang, context) {
-                val ctx = applyLocale(context, currentLang)
-                AppContextHolder.appContext = ctx
-                ctx
+            LaunchedEffect(currentLang) {
+                val locale = if (currentLang.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(currentLang)
+                Locale.setDefault(locale)
+                val config = Configuration(resources.configuration)
+                config.setLocale(locale)
+                config.setLayoutDirection(locale)
+                @Suppress("DEPRECATION")
+                resources.updateConfiguration(config, resources.displayMetrics)
+                AppContextHolder.appContext?.resources?.let { appRes ->
+                    @Suppress("DEPRECATION")
+                    appRes.updateConfiguration(config, appRes.displayMetrics)
+                }
             }
-            val localizedConfiguration = remember(currentLang, localizedContext) {
-                localizedContext.resources.configuration
+
+            val configuration = remember(currentLang) {
+                val locale = if (currentLang.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(currentLang)
+                Configuration(resources.configuration).apply {
+                    setLocale(locale)
+                    setLayoutDirection(locale)
+                }
             }
 
             CompositionLocalProvider(
-                LocalContext provides localizedContext,
-                LocalConfiguration provides localizedConfiguration,
+                LocalConfiguration provides configuration,
                 playerController provides AppState.player,
                 LocalAppearanceSettings provides systemAppearance,
             ) {
