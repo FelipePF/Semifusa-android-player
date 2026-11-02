@@ -1,5 +1,12 @@
 package io.github.mmarco94.tambourine.ui
 
+import android.content.ContentUris
+import android.media.AudioFormat
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.provider.MediaStore
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
@@ -28,18 +35,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.audio.PlayerController
 import io.github.mmarco94.tambourine.audio.Position
 import io.github.mmarco94.tambourine.audio.SongDecoder
 import io.github.mmarco94.tambourine.data.RepeatMode
 import io.github.mmarco94.tambourine.data.Song
+import io.github.mmarco94.tambourine.data.SongKey
 import io.github.mmarco94.tambourine.data.SongQueue
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.playerController
 import io.github.mmarco94.tambourine.utils.*
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.jaudiotagger.audio.AudioFileIO
 import org.jetbrains.compose.resources.stringResource
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.io.path.exists
+import kotlin.io.path.extension
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.time.Clock
@@ -377,13 +392,187 @@ private fun Seeker(
     )
 }
 
+private val audioSpecsCache = ConcurrentHashMap<SongKey, String>()
+
+private fun mimeToFormatName(mime: String?): String? {
+    val m = mime?.lowercase() ?: return null
+    return when {
+        "flac" in m -> "FLAC"
+        "alac" in m -> "ALAC"
+        "mpeg" in m || "mp3" in m -> "MP3"
+        "opus" in m -> "OPUS"
+        "vorbis" in m || "ogg" in m -> "OGG"
+        "wav" in m || "raw" in m -> "WAV"
+        "aiff" in m -> "AIFF"
+        "wma" in m -> "WMA"
+        "mp4" in m || "aac" in m || "m4a" in m -> "AAC"
+        else -> m.substringAfter('/').uppercase().takeIf { it.isNotEmpty() }
+    }
+}
+
+private fun resolveSongAudioSpecs(song: Song): String {
+    audioSpecsCache[song.uniqueKey]?.let { return it }
+
+    var bitsPerSample: Int? = null
+    var sampleRate: Int? = null
+    var formatName: String? = song.file.extension.trim().uppercase().takeIf { it.isNotEmpty() }
+
+    if (song.file.exists()) {
+        try {
+            val audioFile = AudioFileIO.read(song.file.toFile())
+            val header = audioFile.audioHeader
+            if (header != null) {
+                if (header.bitsPerSample > 0) {
+                    bitsPerSample = header.bitsPerSample
+                }
+                if (header.sampleRateAsNumber > 0) {
+                    sampleRate = header.sampleRateAsNumber
+                }
+                val hdrFmt = "${header.format.orEmpty()} ${header.encodingType.orEmpty()}".uppercase()
+                if ("ALAC" in hdrFmt || "APPLE LOSSLESS" in hdrFmt) {
+                    formatName = "ALAC"
+                } else if (formatName == null) {
+                    formatName = header.format?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    if (bitsPerSample == null || sampleRate == null || formatName == null) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            val ctx = AppContextHolder.appContext
+            val pathStr = song.file.toString()
+            when {
+                ctx != null && pathStr.startsWith("/mediastore/") -> {
+                    val mediaId = pathStr.removePrefix("/mediastore/").substringBefore('/').toLongOrNull()
+                    if (mediaId != null) {
+                        val mediaUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
+                        retriever.setDataSource(ctx, mediaUri)
+                    }
+                }
+                ctx != null && pathStr.startsWith("content://") -> {
+                    retriever.setDataSource(ctx, Uri.parse(pathStr))
+                }
+                song.file.exists() -> {
+                    retriever.setDataSource(song.file.toFile().absolutePath)
+                }
+            }
+            if (sampleRate == null) {
+                sampleRate = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_SAMPLERATE)
+                    ?.toIntOrNull()?.takeIf { it > 0 }
+            }
+            if (bitsPerSample == null) {
+                bitsPerSample = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITS_PER_SAMPLE)
+                    ?.toIntOrNull()?.takeIf { it > 0 }
+            }
+            if (formatName == null) {
+                formatName = mimeToFormatName(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE))
+            }
+        } catch (_: Exception) {
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    if (bitsPerSample == null || sampleRate == null || formatName == null) {
+        val extractor = MediaExtractor()
+        try {
+            val ctx = AppContextHolder.appContext
+            val pathStr = song.file.toString()
+            when {
+                ctx != null && pathStr.startsWith("/mediastore/") -> {
+                    val mediaId = pathStr.removePrefix("/mediastore/").substringBefore('/').toLongOrNull()
+                    if (mediaId != null) {
+                        val mediaUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
+                        extractor.setDataSource(ctx, mediaUri, null)
+                    }
+                }
+                ctx != null && pathStr.startsWith("content://") -> {
+                    extractor.setDataSource(ctx, Uri.parse(pathStr), null)
+                }
+                song.file.exists() -> {
+                    extractor.setDataSource(song.file.toFile().absolutePath)
+                }
+            }
+            if (extractor.trackCount > 0) {
+                val trackFormat = extractor.getTrackFormat(0)
+                if (sampleRate == null && trackFormat.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
+                    sampleRate = trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE).takeIf { it > 0 }
+                }
+                if (bitsPerSample == null) {
+                    if (trackFormat.containsKey("bits-per-sample")) {
+                        bitsPerSample = trackFormat.getInteger("bits-per-sample").takeIf { it > 0 }
+                    } else if (trackFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                        bitsPerSample = when (trackFormat.getInteger(MediaFormat.KEY_PCM_ENCODING)) {
+                            AudioFormat.ENCODING_PCM_8BIT -> 8
+                            AudioFormat.ENCODING_PCM_16BIT -> 16
+                            AudioFormat.ENCODING_PCM_24BIT_PACKED -> 24
+                            AudioFormat.ENCODING_PCM_32BIT, AudioFormat.ENCODING_PCM_FLOAT -> 32
+                            else -> null
+                        }
+                    }
+                }
+                if (formatName == null && trackFormat.containsKey(MediaFormat.KEY_MIME)) {
+                    formatName = mimeToFormatName(trackFormat.getString(MediaFormat.KEY_MIME))
+                }
+            }
+        } catch (_: Exception) {
+        } finally {
+            try {
+                extractor.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    if ((bitsPerSample == null || bitsPerSample <= 0) && sampleRate != null) {
+        bitsPerSample = 16
+    }
+
+    val parts = buildList {
+        bitsPerSample?.takeIf { it > 0 }?.let { add("${it}-bit") }
+        sampleRate?.takeIf { it > 0 }?.let { sr ->
+            val khz = if (sr % 1000 == 0) {
+                "${sr / 1000} kHz"
+            } else {
+                "${sr / 1000}.${(sr % 1000) / 100} kHz"
+            }
+            add(khz)
+        }
+        formatName?.takeIf { it.isNotEmpty() }?.let { add(it) }
+    }
+    val result = parts.joinToString(" • ")
+    if (result.isNotEmpty()) {
+        audioSpecsCache[song.uniqueKey] = result
+    }
+    return result
+}
+
 @Composable
 private fun SeekerTime(
     modifier: Modifier,
     player: PlayerController,
     song: Song,
 ) {
-    Row(modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    val audioSpecs by produceState(
+        initialValue = audioSpecsCache[song.uniqueKey].orEmpty(),
+        key1 = song.uniqueKey,
+    ) {
+        if (value.isEmpty()) {
+            value = withContext(Dispatchers.IO) {
+                resolveSongAudioSpecs(song)
+            }
+        }
+    }
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         val decimals by player.Position { it.decimalsRounded() }
         val songLength by rememberUpdatedState(song.length)
         val remainingDecimals by player.Position {
@@ -391,7 +580,18 @@ private fun SeekerTime(
         }
         val style = MaterialTheme.typography.labelMedium
         SingleLineText(formatDuration(decimals), style = style)
-        Spacer(Modifier.weight(1f))
+        Box(
+            Modifier.weight(1f).padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (audioSpecs.isNotEmpty()) {
+                SingleLineText(
+                    audioSpecs,
+                    style = style,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
         SingleLineText(formatDuration(remainingDecimals), style = style)
     }
 }

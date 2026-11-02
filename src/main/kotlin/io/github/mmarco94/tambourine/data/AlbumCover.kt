@@ -1,8 +1,10 @@
 package io.github.mmarco94.tambourine.data
 
+import android.content.ContentUris
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.MediaStore
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
@@ -16,13 +18,18 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jaudiotagger.audio.AudioFileIO
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
+import kotlin.io.path.extension
+import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.readBytes
 
 private val logger = KotlinLogging.logger {}
 
 private const val PREVIEW_SIZE = 256
+private val COVER_FILE_NAMES = listOf("cover", "folder", "album", "front")
+private val COVER_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
 
 @Stable
 @Immutable
@@ -107,9 +114,26 @@ sealed interface AlbumCover {
                 targetH = targetH,
                 currentDecodedImage = currentDecodedImage,
             ) {
-                val ctx = AppContextHolder.appContext ?: return@decode null
-                ctx.contentResolver.openInputStream(uri)?.use { stream ->
-                    decodeByteArrayToBitmap(stream.readBytes())
+                val embeddedBitmap = extractHighResCoverBytes(song)?.let { decodeByteArrayToBitmap(it) }
+                val uriBitmap = AppContextHolder.appContext?.let { ctx ->
+                    try {
+                        ctx.contentResolver.openInputStream(uri)?.use { stream ->
+                            decodeByteArrayToBitmap(stream.readBytes())
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+                when {
+                    embeddedBitmap != null && uriBitmap != null -> {
+                        if (embeddedBitmap.width.toLong() * embeddedBitmap.height >= uriBitmap.width.toLong() * uriBitmap.height) {
+                            embeddedBitmap
+                        } else {
+                            uriBitmap
+                        }
+                    }
+                    embeddedBitmap != null -> embeddedBitmap
+                    else -> uriBitmap
                 }
             }
         }
@@ -127,32 +151,7 @@ sealed interface AlbumCover {
         override val colorScheme: TambourineTheme.ColorSchemeContainer =
             TambourineTheme.colorScheme(colorPalette.map { it.hsb() })
 
-        fun getRawBytes(song: Song): ByteArray? {
-            try {
-                val retriever = MediaMetadataRetriever()
-                try {
-                    val ctx = AppContextHolder.appContext
-                    val uriStr = song.file.toString()
-                    if (ctx != null && uriStr.startsWith("content://")) {
-                        retriever.setDataSource(ctx, Uri.parse(uriStr))
-                    } else if (song.file.exists()) {
-                        retriever.setDataSource(song.file.toFile().absolutePath)
-                    }
-                    retriever.embeddedPicture?.let { return it }
-                } finally {
-                    retriever.release()
-                }
-            } catch (_: Exception) {
-            }
-            return try {
-                if (song.file.exists()) {
-                    val audioFileTag = AudioFileIO.read(song.file.toFile()).tag
-                    audioFileTag?.firstArtwork?.binaryData
-                } else null
-            } catch (_: Exception) {
-                null
-            }
-        }
+        fun getRawBytes(song: Song): ByteArray? = extractHighResCoverBytes(song)
 
         override suspend fun decodeFullImage(
             song: Song,
@@ -174,6 +173,61 @@ sealed interface AlbumCover {
     }
 }
 
+private fun extractHighResCoverBytes(song: Song): ByteArray? {
+    try {
+        val retriever = MediaMetadataRetriever()
+        try {
+            val ctx = AppContextHolder.appContext
+            val pathStr = song.file.toString()
+            when {
+                ctx != null && pathStr.startsWith("/mediastore/") -> {
+                    val mediaId = pathStr.removePrefix("/mediastore/").substringBefore('/').toLongOrNull()
+                    if (mediaId != null) {
+                        val mediaUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId)
+                        retriever.setDataSource(ctx, mediaUri)
+                    }
+                }
+                ctx != null && pathStr.startsWith("content://") -> {
+                    retriever.setDataSource(ctx, Uri.parse(pathStr))
+                }
+                song.file.exists() -> {
+                    retriever.setDataSource(song.file.toFile().absolutePath)
+                }
+            }
+            retriever.embeddedPicture?.let { return it }
+        } finally {
+            retriever.release()
+        }
+    } catch (_: Exception) {
+    }
+    try {
+        if (song.file.exists()) {
+            val audioFileTag = AudioFileIO.read(song.file.toFile()).tag
+            audioFileTag?.firstArtwork?.binaryData?.let { return it }
+        }
+    } catch (_: Exception) {
+    }
+    try {
+        val parent = song.file.parent
+        if (parent != null && parent.exists()) {
+            Files.newDirectoryStream(parent).use { stream ->
+                val candidates = stream.filter { p ->
+                    p.extension.lowercase() in COVER_EXTENSIONS
+                }
+                val best = candidates.maxByOrNull { p ->
+                    val idx = COVER_FILE_NAMES.indexOf(p.nameWithoutExtension.lowercase())
+                    if (idx >= 0) COVER_FILE_NAMES.size - idx else 0
+                }
+                if (best != null) {
+                    return best.readBytes()
+                }
+            }
+        }
+    } catch (_: Exception) {
+    }
+    return null
+}
+
 private suspend fun AlbumCover.decode(
     logTag: Any,
     targetW: Int,
@@ -189,7 +243,7 @@ private suspend fun AlbumCover.decode(
         }
     return if (fallback.width >= targetW && fallback.height >= targetH) {
         fallback
-    } else if (fallback.width == fullWidth && fallback.height == fullHeight) {
+    } else if (this !is AlbumCover.UriBacked && fallback.width == fullWidth && fallback.height == fullHeight) {
         fallback
     } else {
         withContext(Dispatchers.Default) {

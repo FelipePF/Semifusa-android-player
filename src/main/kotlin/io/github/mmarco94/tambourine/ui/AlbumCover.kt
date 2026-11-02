@@ -50,18 +50,25 @@ fun AlbumCoverContent(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        // Rounded resolution targets
-        val targetW = (constraints.maxWidth / 128f + 1).toInt() * 128
-        val targetH = (constraints.maxHeight / 128f + 1).toInt() * 128
+        // 2x supersampled resolution target (minimum 2048px, capped at 3072px) to preserve full native sharpness
+        // and avoid CPU+GPU double-resizing blur while keeping the exact same visual box size on screen
+        val targetW = (((constraints.maxWidth * 2) / 128f + 1).toInt() * 128).coerceIn(2048, 3072)
+        val targetH = (((constraints.maxHeight * 2) / 128f + 1).toInt() * 128).coerceIn(2048, 3072)
         if (cover != null) {
             key(cover) {
                 var fullRes: ImageBitmap? by remember { mutableStateOf(null) }
+                var decodedTargetW by remember { mutableIntStateOf(0) }
+                var decodedTargetH by remember { mutableIntStateOf(0) }
                 LaunchedEffect(cover, fullResolutionSource, targetW, targetH) {
                     val currentFullRes = fullRes
-                    if (fullResolutionSource != null) {
+                    if (fullResolutionSource != null &&
+                        (currentFullRes == null || targetW > decodedTargetW || targetH > decodedTargetH)
+                    ) {
                         val fullImage = cover.decodeFullImage(fullResolutionSource, targetW, targetH, currentFullRes)
                         if (fullImage != null) {
                             fullRes = fullImage
+                            decodedTargetW = targetW
+                            decodedTargetH = targetH
                         }
                     }
                 }
