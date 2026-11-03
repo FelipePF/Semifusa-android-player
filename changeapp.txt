@@ -142,6 +142,15 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     - O painel de letras (Lyrics) também usufrui dessa expansão fluida quando acionado no modo Full.
   - Disponível e traduzido em todos os idiomas suportados.
 
+### 2.16. Título da Faixa em Linha Única com Letreiro Deslizante (Marquee) (`PlayerUI.kt`)
+- **Problema:** Quando o título de uma música era muito longo, o texto quebrava em duas ou mais linhas. Isso aumentava a altura da área de controles e empurrava a capa do álbum para cima, gerando desalinhamento e corte indesejado na arte do álbum.
+- **Solução:**
+  - O título da música foi fixado estritamente em uma única linha (`maxLines = 1`).
+  - Aplicado o modificador `Modifier.basicMarquee()` do Compose com chave reativa `key(song.uniqueKey)`:
+    - Se o nome da música couber na tela, ele permanece centralizado e estático.
+    - Se o nome for maior que a largura disponível, ele rola suavemente em formato de letreiro digital (aguardando uma pausa inicial de leitura e repetindo com espaçamento proporcional).
+  - Isso estabiliza permanentemente a altura dos controles, impedindo que títulos longos empurrem a capa do álbum para cima.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes
