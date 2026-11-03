@@ -137,6 +137,7 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     - A base da capa mantém a sua posição original exata (logo acima do título da música e dos controles), preservando a ergonomia e a disposição dos botões e do slider.
     - O espaçador superior e o padding de status bar da capa foram eliminados, permitindo que a arte do álbum invada e preencha 100% do topo da tela por trás da barra de status (ícones de notificação, bateria e Wi-Fi).
     - As pontas de baixo da capa são totalmente retas (`RectangleShape`, sem curvas ou sombras adicionais), proporcionando um corte reto e limpo na parte inferior.
+    - O alinhamento interno da imagem no modo Full foi ancorado em `Alignment.BottomCenter` (`Image(..., alignment = Alignment.BottomCenter, contentScale = ContentScale.Crop)`). Isso garante que o último pixel da base da capa do álbum original fique perfeitamente visível e intacto até a linha divisória com os controles, transferindo qualquer corte de proporção vertical unicamente para o topo sob a barra de status.
     - O padding das barras de sistema foi reestruturado de forma granular: `statusBarsPadding()` para os cabeçalhos de Biblioteca, Fila e botões de ação/três pontos (que continuam perfeitamente acessíveis e visíveis com fundo translúcido), e `navigationBarsPadding()` na barra inferior, mantendo a invasão total do topo exclusiva para a capa no modo Full.
     - O painel de letras (Lyrics) também usufrui dessa expansão fluida quando acionado no modo Full.
   - Disponível e traduzido em todos os idiomas suportados.

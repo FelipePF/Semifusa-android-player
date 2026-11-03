@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.*
@@ -49,6 +50,7 @@ fun AlbumCoverContent(
     colorFilter: ColorFilter? = null,
     /** pass this if you want a full-resolution image. Null to get just the preview */
     fullResolutionSource: Song? = null,
+    alignment: Alignment = Alignment.Center,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
@@ -83,6 +85,7 @@ fun AlbumCoverContent(
                         null,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
+                        alignment = alignment,
                         filterQuality = FilterQuality.High,
                         colorFilter = colorFilter,
                     )

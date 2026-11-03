@@ -274,6 +274,7 @@ private fun CoverOrLyrics(
                         cover,
                         colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }),
                         fullResolutionSource = if (lyricToNormal < 1f) song else null,
+                        alignment = if (isFull) Alignment.BottomCenter else Alignment.Center,
                         modifier = Modifier.paperNoise(baseBgColor = bgColorAnimated, strength = paper).blur(blur)
                             .fillMaxSize(),
                     )
