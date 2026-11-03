@@ -98,6 +98,16 @@
     <string name="settings_audio_desc">Audio playback and behavior</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_desc">App display language</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_desc">App info, port and credits</string>
+    <string name="about_android_port_title">Android Port &amp; Optimization</string>
+    <string name="about_port_dev_title">Port Developer</string>
+    <string name="about_port_profile_title">Profile</string>
+    <string name="about_port_profile_desc">Linux User &amp; audiophile</string>
+    <string name="about_port_features_title">Optimizations &amp; Features</string>
+    <string name="about_port_features_desc">Ported and optimized for Android by FelipePF, Linux User and audiophile. Features hardware waveform decoding, high-resolution album art, foldables &amp; landscape support, bit-perfect playback, and multi-language support.</string>
+    <string name="about_original_creator_title">Original Creator</string>
+    <string name="about_original_creator_desc">Created the original Tambourine player for desktop</string>
     <string name="language_system_default">System default</string>
     <string name="settings_audio_specs">Audio specifications</string>
     <string name="settings_audio_specs_desc">Show bit depth, sample rate, and format in the player</string>

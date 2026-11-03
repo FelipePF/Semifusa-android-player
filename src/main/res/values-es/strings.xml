@@ -98,6 +98,16 @@
     <string name="settings_audio_desc">Reproducción y comportamiento de audio</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_desc">Idioma de visualización de la aplicación</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="settings_about_desc">Información de la app, port y créditos</string>
+    <string name="about_android_port_title">Port y Optimización para Android</string>
+    <string name="about_port_dev_title">Desarrollador del Port</string>
+    <string name="about_port_profile_title">Perfil</string>
+    <string name="about_port_profile_desc">Linux User y audiófilo</string>
+    <string name="about_port_features_title">Optimizaciones y Funciones</string>
+    <string name="about_port_features_desc">Portado y optimizado para Android por FelipePF, Linux User y audiófilo. Cuenta con decodificación de forma de onda por hardware, carátulas en alta resolución, soporte para plegables y modo horizontal, reproducción sin compresión y soporte multilingüe.</string>
+    <string name="about_original_creator_title">Creador Original</string>
+    <string name="about_original_creator_desc">Creador original del reproductor Tambourine para escritorio</string>
     <string name="language_system_default">Predeterminado del sistema</string>
     <string name="settings_audio_specs">Especificaciones de audio</string>
     <string name="settings_audio_specs_desc">Mostrar profundidad de bits, frecuencia de muestreo y formato en el reproductor</string>

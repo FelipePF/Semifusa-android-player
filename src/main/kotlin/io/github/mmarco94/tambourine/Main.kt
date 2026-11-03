@@ -14,8 +14,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
@@ -220,20 +223,22 @@ class MainActivity : ComponentActivity() {
                 LocalAppearanceSettings provides systemAppearance,
             ) {
                 MaterialTheme(TambourineTheme.getDefaultScheme()) {
-                    Scaled {
-                        LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")
-                        App(
-                            library = library,
-                            selectedPanel = selectedPanel,
-                            selectPanel = { selectedPanel = it },
-                            openSettings = { openSettings = true },
-                            closeApp = { moveTaskToBack(true) },
-                            libraryTab = libraryTab,
-                            selectLibraryTab = { libraryTab = it },
-                        )
-                    }
-                    if (openSettings) {
-                        AppSettingsWindow { openSettings = false }
+                    Box(Modifier.fillMaxSize()) {
+                        Scaled {
+                            LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")
+                            App(
+                                library = library,
+                                selectedPanel = selectedPanel,
+                                selectPanel = { selectedPanel = it },
+                                openSettings = { openSettings = true },
+                                closeApp = { moveTaskToBack(true) },
+                                libraryTab = libraryTab,
+                                selectLibraryTab = { libraryTab = it },
+                            )
+                        }
+                        if (openSettings) {
+                            AppSettingsWindow { openSettings = false }
+                        }
                     }
                 }
             }

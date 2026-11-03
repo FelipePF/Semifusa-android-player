@@ -207,6 +207,24 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - Como a caixa da capa é um quadrado perfeito e a arte original é quadrada, **100% da imagem é exibida** — zero corte no topo, zero corte na base e zero corte nas laterais.
   - A coluna de controles abaixo da capa absorve o restante do espaço com pesos equalizados, mantendo o letreiro deslizante do título, a linha de tempo/especificações e a fileira de botões perfeitamente centralizada e ergonômica.
 
+### 2.22. Rolagem Vertical em Modo Paisagem e Nova Aba "Sobre" nas Configurações (`AppSettings.kt`, `Main.kt`, strings)
+- **Correção da Rolagem em Modo Paisagem (Landscape):**
+  - **Problema:** Em telas deitadas (modo paisagem/landscape) em smartphones ou dobráveis fechados, a altura da tela é reduzida. O menu de configurações tentava exibir todo o conteúdo simultaneamente sem permitir rolagem vertical, cortando os itens inferiores da tela.
+  - **Causa Raiz:** O componente `AppSettingsWindow` estava renderizado dentro de um `Dialog(properties = DialogProperties(usePlatformDefaultWidth = false))`. No Jetpack Compose para Android, quando `usePlatformDefaultWidth = false` é utilizado em um `Dialog`, a janela interna recebe restrições de layout `WRAP_CONTENT` com altura infinita (`Constraints.Infinity`). Como o Compose entendia que a altura era infinita, o modificador `.verticalScroll(...)` nunca ativava o cálculo de scroll, enquanto a janela física do Dialog ultrapassava o limite da tela do aparelho, cortando o conteúdo inferior.
+  - **Solução:**
+    - Substituído o `Dialog` por uma camada de tela cheia diretamente no escopo da janela principal (`Box(Modifier.fillMaxSize())`), com `BackHandler(enabled = true)` para gerenciar navegação por gestos/botão físico de voltar.
+    - Como a janela agora tem restrições finitas e delimitadas pela própria tela física do dispositivo (`maxHeight`), o `Modifier.verticalScroll(rememberScrollState())` ativa perfeitamente em modo paisagem, permitindo rolagem fluida e completa de ponta a ponta.
+    - Adicionado `.padding(bottom = 32.dp).navigationBarsPadding()` a todas as seções para garantir que o último item nunca fique escondido sob barras de navegação por gestos em modo deitado.
+- **Nova Aba "Sobre" (About) nas Configurações:**
+  - Adicionada a aba **"Sobre"** no menu principal de configurações, acompanhada de ícone `Info` e descrição traduzida.
+  - **Cabeçalho com Identidade Visual:** Ícone de nota musical, nome "Tambourine" em destaque e badge "Android Edition • v1.0.0".
+  - **Port e Otimização para Android:**
+    - Destaque ao desenvolvedor do port: **FelipePF**, com badge **Linux User e audiófilo**.
+    - Descrição completa das melhorias trazidas no port: decodificação de forma de onda por hardware, capas em alta resolução, suporte a dobráveis e modo paisagem, reprodução sem compressão (bit-perfect) e suporte multilíngue.
+  - **Criador Original:**
+    - Créditos ao criador original: **mmarco94**, criador do player Tambourine desktop.
+  - Totalmente localizado em todos os 8 idiomas suportados (Português, Espanhol, Inglês, Alemão, Francês, Italiano, Russo e Croata).
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

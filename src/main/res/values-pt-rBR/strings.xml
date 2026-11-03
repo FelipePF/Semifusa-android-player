@@ -97,6 +97,16 @@
     <string name="settings_audio_desc">Reprodução e comportamento de áudio</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_desc">Idioma de exibição do aplicativo</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_about_desc">Informações do app, port e créditos</string>
+    <string name="about_android_port_title">Port e Otimização para Android</string>
+    <string name="about_port_dev_title">Desenvolvedor do Port</string>
+    <string name="about_port_profile_title">Perfil</string>
+    <string name="about_port_profile_desc">Linux User e audiófilo</string>
+    <string name="about_port_features_title">Otimizações e Recursos</string>
+    <string name="about_port_features_desc">Portado e otimizado para Android por FelipePF, Linux User e audiófilo. Inclui decodificação de forma de onda por hardware, capas em alta resolução, suporte a dobráveis e modo paisagem, reprodução sem compressão e suporte multilíngue.</string>
+    <string name="about_original_creator_title">Criador Original</string>
+    <string name="about_original_creator_desc">Criador original do player Tambourine para desktop</string>
     <string name="language_system_default">Padrão do sistema</string>
     <string name="settings_audio_specs">Especificações de áudio</string>
     <string name="settings_audio_specs_desc">Exibe a profundidade de bits, taxa de amostragem e formato no player</string>

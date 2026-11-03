@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -47,6 +49,7 @@ enum class SettingsSection {
     APPEARANCE,
     AUDIO,
     LANGUAGE,
+    ABOUT,
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -121,105 +124,110 @@ fun AppSettingsWindow(close: () -> Unit) {
         }
     }
 
-    Dialog(
-        onDismissRequest = {
-            if (currentSection != SettingsSection.MAIN) {
-                currentSection = SettingsSection.MAIN
-            } else {
-                close()
-            }
-        },
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        BackHandler(enabled = true) {
-            if (currentSection != SettingsSection.MAIN) {
-                currentSection = SettingsSection.MAIN
-            } else {
-                close()
-            }
+    BackHandler(enabled = true) {
+        if (currentSection != SettingsSection.MAIN) {
+            currentSection = SettingsSection.MAIN
+        } else {
+            close()
         }
+    }
 
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            when (currentSection) {
-                                SettingsSection.MAIN -> stringResource(Res.string.settings)
-                                SettingsSection.APPEARANCE -> stringResource(Res.string.settings_appearance)
-                                SettingsSection.AUDIO -> stringResource(Res.string.settings_audio)
-                                SettingsSection.LANGUAGE -> stringResource(Res.string.settings_language)
-                            }
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    navigationIcon = {
-                        IconButton(onClick = {
-                            if (currentSection != SettingsSection.MAIN) {
-                                currentSection = SettingsSection.MAIN
-                            } else {
-                                close()
-                            }
-                        }) {
-                            Icon(
-                                Icons.AutoMirrored.Default.ArrowBack,
-                                contentDescription = stringResource(Res.string.action_close)
-                            )
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        when (currentSection) {
+                            SettingsSection.MAIN -> stringResource(Res.string.settings)
+                            SettingsSection.APPEARANCE -> stringResource(Res.string.settings_appearance)
+                            SettingsSection.AUDIO -> stringResource(Res.string.settings_audio)
+                            SettingsSection.LANGUAGE -> stringResource(Res.string.settings_language)
+                            SettingsSection.ABOUT -> stringResource(Res.string.settings_about)
                         }
-                    }
-                )
-            },
-            containerColor = MaterialTheme.colorScheme.background,
-        ) { innerPadding ->
-            Surface(
-                Modifier.fillMaxSize().padding(innerPadding),
-                color = MaterialTheme.colorScheme.background
-            ) {
-                AnimatedContent(
-                    targetState = currentSection,
-                    modifier = Modifier.fillMaxSize(),
-                    transitionSpec = {
-                        if (targetState != SettingsSection.MAIN) {
-                            (slideInHorizontally { it } + fadeIn()).togetherWith(
-                                slideOutHorizontally { -it / 3 } + fadeOut()
-                            )
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+                navigationIcon = {
+                    IconButton(onClick = {
+                        if (currentSection != SettingsSection.MAIN) {
+                            currentSection = SettingsSection.MAIN
                         } else {
-                            (slideInHorizontally { -it / 3 } + fadeIn()).togetherWith(
-                                slideOutHorizontally { it } + fadeOut()
-                            )
+                            close()
                         }
-                    },
-                    label = "SettingsSectionTransition"
-                ) { section ->
-                    when (section) {
-                        SettingsSection.MAIN -> {
-                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                                SectionHeader(stringResource(Res.string.settings))
+                    }) {
+                        Icon(
+                            Icons.AutoMirrored.Default.ArrowBack,
+                            contentDescription = stringResource(Res.string.action_close)
+                        )
+                    }
+                }
+            )
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { innerPadding ->
+        Surface(
+            Modifier.fillMaxSize().padding(innerPadding),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            AnimatedContent(
+                targetState = currentSection,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    if (targetState != SettingsSection.MAIN) {
+                        (slideInHorizontally { it } + fadeIn()).togetherWith(
+                            slideOutHorizontally { -it / 3 } + fadeOut()
+                        )
+                    } else {
+                        (slideInHorizontally { -it / 3 } + fadeIn()).togetherWith(
+                            slideOutHorizontally { it } + fadeOut()
+                        )
+                    }
+                },
+                label = "SettingsSectionTransition"
+            ) { section ->
+                when (section) {
+                    SettingsSection.MAIN -> {
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(bottom = 32.dp)
+                                .navigationBarsPadding()
+                        ) {
+                            SectionHeader(stringResource(Res.string.settings))
 
-                                SettingsCategoryItem(
-                                    title = stringResource(Res.string.settings_appearance),
-                                    description = stringResource(Res.string.settings_appearance_desc),
-                                    icon = Icons.Default.Palette,
-                                    onClick = { currentSection = SettingsSection.APPEARANCE }
-                                )
+                            SettingsCategoryItem(
+                                title = stringResource(Res.string.settings_appearance),
+                                description = stringResource(Res.string.settings_appearance_desc),
+                                icon = Icons.Default.Palette,
+                                onClick = { currentSection = SettingsSection.APPEARANCE }
+                            )
 
-                                SettingsCategoryItem(
-                                    title = stringResource(Res.string.settings_audio),
-                                    description = stringResource(Res.string.settings_audio_desc),
-                                    icon = Icons.Default.GraphicEq,
-                                    onClick = { currentSection = SettingsSection.AUDIO }
-                                )
+                            SettingsCategoryItem(
+                                title = stringResource(Res.string.settings_audio),
+                                description = stringResource(Res.string.settings_audio_desc),
+                                icon = Icons.Default.GraphicEq,
+                                onClick = { currentSection = SettingsSection.AUDIO }
+                            )
 
-                                SettingsCategoryItem(
-                                    title = stringResource(Res.string.settings_language),
-                                    description = getLanguageDisplayName(appLanguage),
-                                    icon = Icons.Default.Language,
-                                    onClick = { currentSection = SettingsSection.LANGUAGE }
-                                )
+                            SettingsCategoryItem(
+                                title = stringResource(Res.string.settings_language),
+                                description = getLanguageDisplayName(appLanguage),
+                                icon = Icons.Default.Language,
+                                onClick = { currentSection = SettingsSection.LANGUAGE }
+                            )
+
+                            SettingsCategoryItem(
+                                title = stringResource(Res.string.settings_about),
+                                description = stringResource(Res.string.settings_about_desc),
+                                icon = Icons.Default.Info,
+                                onClick = { currentSection = SettingsSection.ABOUT }
+                            )
 
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -263,7 +271,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                         }
 
                         SettingsSection.APPEARANCE -> {
-                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(bottom = 32.dp)
+                                    .navigationBarsPadding()
+                            ) {
                                 SectionHeader(stringResource(Res.string.theme))
 
                                 val themes = listOf(
@@ -386,7 +400,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                         }
 
                         SettingsSection.AUDIO -> {
-                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(bottom = 32.dp)
+                                    .navigationBarsPadding()
+                            ) {
                                 SectionHeader(stringResource(Res.string.settings_audio))
 
                                 Surface(
@@ -516,7 +536,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                         }
 
                         SettingsSection.LANGUAGE -> {
-                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(bottom = 32.dp)
+                                    .navigationBarsPadding()
+                            ) {
                                 SectionHeader(stringResource(Res.string.settings_language))
 
                                 val availableLanguages = listOf(
@@ -563,11 +589,176 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 Spacer(Modifier.height(80.dp))
                             }
                         }
+
+                        SettingsSection.ABOUT -> {
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(bottom = 32.dp)
+                                    .navigationBarsPadding()
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 24.dp, bottom = 16.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(64.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.MusicNote,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(36.dp),
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                        Text(
+                                            text = "Tambourine",
+                                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.onBackground
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                        ) {
+                                            Text(
+                                                text = "Android Edition • v1.0.0",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.about_android_port_title))
+
+                                Surface(
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Terminal,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "FelipePF",
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.about_port_profile_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.about_port_features_desc),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(14.dp)
+                                    )
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.about_original_creator_title))
+
+                                Surface(
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Code,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.secondary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "mmarco94",
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.about_original_creator_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(80.dp))
+                            }
+                        }
                     }
                 }
             }
         }
-    }
 }
 
 @Composable

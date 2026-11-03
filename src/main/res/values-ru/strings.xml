@@ -100,6 +100,16 @@
     <string name="settings_audio_desc">Воспроизведение и параметры звука</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_desc">Язык интерфейса приложения</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_about_desc">Информация о приложении, порт и благодарности</string>
+    <string name="about_android_port_title">Портирование и оптимизация для Android</string>
+    <string name="about_port_dev_title">Разработчик порта</string>
+    <string name="about_port_profile_title">Профиль</string>
+    <string name="about_port_profile_desc">Linux User &amp; аудиофил</string>
+    <string name="about_port_features_title">Оптимизации и возможности</string>
+    <string name="about_port_features_desc">Портировано и оптимизировано для Android разработчиком FelipePF, Linux User и аудиофил.</string>
+    <string name="about_original_creator_title">Оригинальный разработчик</string>
+    <string name="about_original_creator_desc">Создатель оригинального плеера Tambourine для ПК</string>
     <string name="language_system_default">По умолчанию</string>
     <string name="settings_audio_specs">Аудио спецификации</string>
     <string name="settings_audio_specs_desc">Отображать битовую глубину, частоту дискретизации и формат в плеере</string>
