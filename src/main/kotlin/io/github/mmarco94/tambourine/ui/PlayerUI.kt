@@ -15,6 +15,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -83,6 +84,9 @@ fun PlayerUI(
     openSettings: () -> Unit,
     closeApp: () -> Unit,
     setShowLyrics: (Boolean) -> Unit,
+    large: Boolean = false,
+    selectedPanel: Panel? = null,
+    selectPanel: ((Panel) -> Unit)? = null,
 ) {
     val cs = rememberCoroutineScope()
     val player = playerController.current
@@ -90,6 +94,7 @@ fun PlayerUI(
     val song = queue?.currentSong
     val albumCoverStyle by Preferences.albumCoverStyle.state
     val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
+    val shouldMoveControlsToBottom = large && isFullCover && selectedPanel != null && selectPanel != null
     BoxWithConstraints {
         val totalHeight = this@BoxWithConstraints.maxHeight
         if (song == null) {
@@ -214,19 +219,76 @@ fun PlayerUI(
                     Spacer(Modifier.height(24.dp))
                     VolumeSlider(player)
                 }
-                Spacer(Modifier.height(24.dp))
+                if (shouldMoveControlsToBottom) {
+                    PlayerBottomBar(
+                        selectedPanel = selectedPanel!!,
+                        selectPanel = selectPanel!!,
+                        openSettings = openSettings,
+                        closeApp = closeApp,
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
                 val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
                 if (bottomSpacerWeight > 0) {
                     Spacer(Modifier.weight(bottomSpacerWeight))
                 }
             }
 
-            if (showToolbar) {
+            if (showToolbar && !shouldMoveControlsToBottom) {
                 AppToolbar(
                     openSettings = openSettings,
                     closeApp = closeApp,
                     modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding()
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerBottomBar(
+    selectedPanel: Panel,
+    selectPanel: (Panel) -> Unit,
+    openSettings: () -> Unit,
+    closeApp: () -> Unit,
+) {
+    val useSystemDecorations by Preferences.useSystemDecorations.state
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 4.dp)
+            .navigationBarsPadding(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            NavigationRailItem(
+                selected = selectedPanel == Panel.LIBRARY,
+                onClick = { selectPanel(Panel.LIBRARY) },
+                icon = { Icon(Icons.Default.Home, stringResource(Res.string.main_menu_library)) },
+            )
+            NavigationRailItem(
+                selected = selectedPanel == Panel.QUEUE,
+                onClick = { selectPanel(Panel.QUEUE) },
+                icon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, stringResource(Res.string.main_menu_queue)) },
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AppSettingsButton(Modifier, openSettings)
+            if (!useSystemDecorations) {
+                IconButton(onClick = closeApp) {
+                    Icon(
+                        Icons.Default.Close,
+                        stringResource(Res.string.action_close_app),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
         }
     }

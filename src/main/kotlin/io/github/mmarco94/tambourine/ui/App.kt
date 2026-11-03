@@ -26,6 +26,7 @@ import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.playerController
 import io.github.mmarco94.tambourine.ui.LibraryUIState.*
 import io.github.mmarco94.tambourine.ui.Panel.*
+import io.github.mmarco94.tambourine.utils.AlbumCoverStyle
 import io.github.mmarco94.tambourine.utils.HSLColor
 import io.github.mmarco94.tambourine.utils.Preferences
 import io.github.mmarco94.tambourine.utils.hsb
@@ -260,14 +261,19 @@ private fun MainContent(
 
             PLAYER -> {
                 WindowDraggableArea {
+                    val albumCoverStyle by Preferences.albumCoverStyle.state
+                    val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
                     PlayerUI(
                         showToolbar = showToolbar,
                         showLyrics = showLyrics,
                         openSettings = openSettings,
                         setShowLyrics = { showLyrics = it },
                         closeApp = closeApp,
+                        large = large,
+                        selectedPanel = selectedPanel,
+                        selectPanel = selectPanel,
                     )
-                    if (large) {
+                    if (large && !isFullCover) {
                         RailBar(selectedPanel, selectPanel)
                     }
                 }

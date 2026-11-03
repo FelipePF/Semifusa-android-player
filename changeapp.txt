@@ -151,6 +151,15 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     - Se o nome for maior que a largura disponível, ele rola suavemente em formato de letreiro digital (aguardando uma pausa inicial de leitura e repetindo com espaçamento proporcional).
   - Isso estabiliza permanentemente a altura dos controles, impedindo que títulos longos empurrem a capa do álbum para cima.
 
+### 2.17. Botões no Rodapé no Modo Desdobrado com Capa Expandida (`App.kt`, `PlayerUI.kt`)
+- **Problema:** Em celulares dobráveis abertos (tela dividida 50/50: Biblioteca na esquerda e Player na direita), ao usar o modo de capa expandida ("Full"), os botões de navegação (Home e Fila) e o botão de configurações (três pontos) ficavam flutuando no topo sobre a arte do álbum.
+- **Solução:**
+  - Quando o aparelho está desdobrado (`large == true`) e o modo expandido está ativo (`isFullCover == true`), os botões superiores são completamente ocultados do topo do Player.
+  - Foi criado o componente `PlayerBottomBar` no rodapé do Player (abaixo do controle de volume), posicionando:
+    - No lado esquerdo: os botões de **Home (Biblioteca)** e **Fila (Queue)** com seleção ativa para alternar o painel da esquerda.
+    - No lado direito: o botão de **Configurações (três pontos)** e o botão de fechar app (se decorações de sistema desativadas).
+  - O topo da capa fica 100% limpo e desobstruído de qualquer botão, proporcionando visual imersivo e alcance ergonômico aos controles pelo polegar na parte de baixo.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes
