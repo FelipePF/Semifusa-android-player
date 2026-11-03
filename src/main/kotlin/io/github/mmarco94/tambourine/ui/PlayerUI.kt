@@ -36,6 +36,8 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -96,7 +98,9 @@ fun PlayerUI(
     val song = queue?.currentSong
     val albumCoverStyle by Preferences.albumCoverStyle.state
     val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
-    val shouldMoveControlsToBottom = large && isFullCover && selectedPanel != null && selectPanel != null
+    val shouldMoveControlsToBottom = large && selectedPanel != null && selectPanel != null
+    val density = LocalDensity.current
+    var bottomBarHeight by remember { mutableStateOf(64.dp) }
     BoxWithConstraints {
         val totalHeight = this@BoxWithConstraints.maxHeight
         if (song == null) {
@@ -172,59 +176,50 @@ fun PlayerUI(
                         Seeker(Modifier, player, song)
                         SeekerTime(Modifier, player, song)
                     }
-                    Spacer(Modifier.height(24.dp))
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (song.lyrics != null) {
-                            Spacer(Modifier.width(56.dp))
-                        }
-                        ShuffleIcon(cs, queue)
-                        Spacer(Modifier.width(16.dp))
-                        PlayerIcon(
-                            cs, Icons.Default.SkipPrevious, stringResource(Res.string.action_go_to_previous_song)
-                        ) {
-                            player.transformQueue { queue ->
-                                queue?.previous() to Position.Beginning
-                            }
-                            player.play()
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        PlayerIcon(
-                            cs,
-                            if (player.pause) Icons.Default.PlayArrow else Icons.Default.Pause,
-                            stringResource(if (player.pause) Res.string.action_play else Res.string.action_pause),
-                            iconModifier = Modifier.size(48.dp),
-                            size = 48.dp,
-                        ) {
-                            if (player.pause) {
-                                player.play()
-                            } else {
-                                player.pause()
-                            }
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        PlayerIcon(
-                            cs, Icons.Default.SkipNext, stringResource(Res.string.action_go_to_next_song)
-                        ) {
-                            player.transformQueue { queue ->
-                                queue?.next() to Position.Beginning
-                            }
-                            player.play()
-                        }
-                        Spacer(Modifier.width(16.dp))
-                        RepeatIcon(cs, queue)
-                        if (song.lyrics != null) {
-                            Spacer(Modifier.width(16.dp))
-                            LyricsIcon(cs, showLyrics) { setShowLyrics(!showLyrics) }
-                        }
+                    if (!shouldMoveControlsToBottom) {
+                        Spacer(Modifier.height(24.dp))
+                        PlaybackControlsRow(
+                            cs = cs,
+                            player = player,
+                            queue = queue,
+                            song = song,
+                            showLyrics = showLyrics,
+                            setShowLyrics = setShowLyrics,
+                            largeControls = false,
+                        )
+                        Spacer(Modifier.height(24.dp))
+                        VolumeSlider(player)
                     }
-                    Spacer(Modifier.height(24.dp))
-                    VolumeSlider(player)
                 }
-                Spacer(Modifier.height(24.dp))
-                val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
-                if (bottomSpacerWeight > 0) {
-                    Spacer(Modifier.weight(bottomSpacerWeight))
+
+                if (shouldMoveControlsToBottom) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1.2f)
+                            .padding(horizontal = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Spacer(Modifier.weight(1f))
+                        PlaybackControlsRow(
+                            cs = cs,
+                            player = player,
+                            queue = queue,
+                            song = song,
+                            showLyrics = showLyrics,
+                            setShowLyrics = setShowLyrics,
+                            largeControls = true,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.height(bottomBarHeight))
+                    }
+                } else {
+                    Spacer(Modifier.height(24.dp))
+                    val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
+                    if (bottomSpacerWeight > 0) {
+                        Spacer(Modifier.weight(bottomSpacerWeight))
+                    }
                 }
             }
 
@@ -234,7 +229,12 @@ fun PlayerUI(
                     selectPanel = selectPanel!!,
                     openSettings = openSettings,
                     closeApp = closeApp,
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    player = player,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .onGloballyPositioned { coordinates ->
+                            bottomBarHeight = with(density) { coordinates.size.height.toDp() }
+                        }
                 )
             }
 
@@ -250,14 +250,112 @@ fun PlayerUI(
 }
 
 @Composable
+private fun PlaybackControlsRow(
+    cs: CoroutineScope,
+    player: PlayerController,
+    queue: SongQueue,
+    song: Song,
+    showLyrics: Boolean,
+    setShowLyrics: (Boolean) -> Unit,
+    largeControls: Boolean = false,
+) {
+    val playPauseSize = if (largeControls) 60.dp else 48.dp
+    val playPauseIconSize = if (largeControls) 54.dp else 48.dp
+    val skipSize = if (largeControls) 48.dp else 40.dp
+    val skipIconSize = if (largeControls) 38.dp else 24.dp
+    val modeSize = if (largeControls) 44.dp else 40.dp
+    val modeIconSize = if (largeControls) 32.dp else 24.dp
+    val outerSpacing = if (largeControls) 20.dp else 16.dp
+    val innerSpacing = if (largeControls) 12.dp else 8.dp
+    val lyricsOffset = if (largeControls) 64.dp else 56.dp
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (song.lyrics != null) {
+            Spacer(Modifier.width(lyricsOffset))
+        }
+        ShuffleIcon(
+            cs = cs,
+            queue = queue,
+            size = modeSize,
+            iconModifier = Modifier.size(modeIconSize),
+        )
+        Spacer(Modifier.width(outerSpacing))
+        PlayerIcon(
+            cs = cs,
+            icon = Icons.Default.SkipPrevious,
+            label = stringResource(Res.string.action_go_to_previous_song),
+            size = skipSize,
+            iconModifier = Modifier.size(skipIconSize),
+        ) {
+            player.transformQueue { queue ->
+                queue?.previous() to Position.Beginning
+            }
+            player.play()
+        }
+        Spacer(Modifier.width(innerSpacing))
+        PlayerIcon(
+            cs = cs,
+            icon = if (player.pause) Icons.Default.PlayArrow else Icons.Default.Pause,
+            label = stringResource(if (player.pause) Res.string.action_play else Res.string.action_pause),
+            iconModifier = Modifier.size(playPauseIconSize),
+            size = playPauseSize,
+        ) {
+            if (player.pause) {
+                player.play()
+            } else {
+                player.pause()
+            }
+        }
+        Spacer(Modifier.width(innerSpacing))
+        PlayerIcon(
+            cs = cs,
+            icon = Icons.Default.SkipNext,
+            label = stringResource(Res.string.action_go_to_next_song),
+            size = skipSize,
+            iconModifier = Modifier.size(skipIconSize),
+        ) {
+            player.transformQueue { queue ->
+                queue?.next() to Position.Beginning
+            }
+            player.play()
+        }
+        Spacer(Modifier.width(outerSpacing))
+        RepeatIcon(
+            cs = cs,
+            queue = queue,
+            size = modeSize,
+            iconModifier = Modifier.size(modeIconSize),
+        )
+        if (song.lyrics != null) {
+            Spacer(Modifier.width(outerSpacing))
+            LyricsIcon(
+                cs = cs,
+                showLyrics = showLyrics,
+                size = modeSize,
+                iconModifier = Modifier.size(modeIconSize),
+            ) { setShowLyrics(!showLyrics) }
+        }
+    }
+}
+
+@Composable
 private fun PlayerBottomBar(
     selectedPanel: Panel,
     selectPanel: (Panel) -> Unit,
     openSettings: () -> Unit,
     closeApp: () -> Unit,
+    player: PlayerController,
     modifier: Modifier = Modifier,
 ) {
     val useSystemDecorations by Preferences.useSystemDecorations.state
+    var showVolumePopup by remember { mutableStateOf(false) }
+    val level = player.level
+    val volumeIcon = when {
+        level == 0f -> Icons.AutoMirrored.Filled.VolumeOff
+        level < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown
+        else -> Icons.AutoMirrored.Filled.VolumeUp
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -295,6 +393,37 @@ private fun PlayerBottomBar(
                     stringResource(Res.string.main_menu_queue),
                     tint = if (selectedPanel == Panel.QUEUE) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                 )
+            }
+            Box {
+                IconButton(
+                    onClick = { showVolumePopup = !showVolumePopup },
+                    modifier = Modifier.background(
+                        color = if (showVolumePopup) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                        shape = CircleShape
+                    )
+                ) {
+                    Icon(
+                        volumeIcon,
+                        stringResource(Res.string.settings_audio),
+                        tint = if (showVolumePopup) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                DropdownMenu(
+                    expanded = showVolumePopup,
+                    onDismissRequest = { showVolumePopup = false },
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = "${(level * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        VolumeSlider(player)
+                    }
+                }
             }
         }
         Row(
@@ -415,12 +544,16 @@ private fun CoverOrLyrics(
 fun LyricsIcon(
     cs: CoroutineScope,
     showLyrics: Boolean,
+    size: Dp = 40.dp,
+    iconModifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     PlayerIcon(
         cs,
         Icons.Default.Lyrics,
         label = stringResource(if (showLyrics) Res.string.action_hide_lyrics else Res.string.action_show_lyrics),
+        iconModifier = iconModifier,
+        size = size,
         active = showLyrics,
     ) {
         onClick()
@@ -430,13 +563,17 @@ fun LyricsIcon(
 @Composable
 fun ShuffleIcon(
     cs: CoroutineScope,
-    queue: SongQueue
+    queue: SongQueue,
+    size: Dp = 40.dp,
+    iconModifier: Modifier = Modifier,
 ) {
     val player = playerController.current
     PlayerIcon(
         cs,
         Icons.Default.Shuffle,
         label = stringResource(if (queue.isShuffled) Res.string.action_disable_shuffle else Res.string.action_enable_shuffle),
+        iconModifier = iconModifier,
+        size = size,
         active = queue.isShuffled
     ) {
         player.transformQueue { queue ->
@@ -448,7 +585,9 @@ fun ShuffleIcon(
 @Composable
 fun RepeatIcon(
     cs: CoroutineScope,
-    queue: SongQueue
+    queue: SongQueue,
+    size: Dp = 40.dp,
+    iconModifier: Modifier = Modifier,
 ) {
     val player = playerController.current
     val next = queue.repeatMode.next
@@ -462,6 +601,8 @@ fun RepeatIcon(
                 RepeatMode.REPEAT_SONG -> Res.string.action_repeat_song
             }
         ),
+        iconModifier = iconModifier,
+        size = size,
         active = queue.repeatMode != RepeatMode.DO_NOT_REPEAT
     ) {
         player.transformQueue { queue ->

@@ -159,6 +159,24 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - Dessa forma, o cálculo de altura e peso da capa (`Modifier.weight(3f)`) e os espaçadores originais permanecem 100% inalterados, preservando a capa exatamente com o mesmo tamanho e posicionamento de antes, sem nenhum corte indesejado no topo.
   - Os botões de **Home**, **Fila** e **Configurações (três pontos)** ficam posicionados bem próximos à parte inferior do dispositivo, com formato circular translúcido (`CircleShape` com fundo sutil) para máxima ergonomia e integração visual.
 
+### 2.18. Player Desdobrado: Botão de Volume no Rodapé e Fileira de Controles Centralizada e Ampliada (`PlayerUI.kt`, `App.kt`)
+- **Objetivo:** No modo desdobrado (aparelho aberto com tela dividida: biblioteca na esquerda e player na direita), otimizar o espaço do player removendo a barra fixa de volume, adicionando o controle de volume em formato de botão circular ao lado de Home e Fila no rodapé, e centralizando a fileira de reprodução no espaço livre entre a linha de tempo e os botões inferiores, com botões ligeiramente maiores.
+- **Implementação:**
+  - **Botão de Volume Integrado no Rodapé:**
+    - Removida a barra horizontal de volume da coluna principal do player quando em modo desdobrado.
+    - Criado um botão de volume em `PlayerBottomBar` ao lado dos botões de **Home** e **Fila**, compartilhando o mesmo estilo circular translúcido (`CircleShape`).
+    - O ícone do botão reflete dinamicamente o status atual (`VolumeOff`, `VolumeDown` ou `VolumeUp`).
+    - Ao tocar no botão, abre-se um menu popover flutuante (`DropdownMenu`) posicionado acima dele contendo a porcentagem do volume e o controle deslizante com botões de mudo e máximo.
+  - **Centralização Geométrica da Fileira de Reprodução:**
+    - Com a liberação do espaço do controle de volume, a fileira de reprodução (aleatório, retroceder, pausar/play, avançar, repetir e letras) foi colocada em um container proporcional (`weight(1.2f)`) com espaçadores equalizados (`Spacer(Modifier.weight(1f))`) acima e abaixo.
+    - O espaçador inferior desconta com precisão a altura da barra do rodapé (`bottomBarHeight`, medida via `onGloballyPositioned`), garantindo que a distância entre o Seeker/especificações e os botões de reprodução seja **rigorosamente idêntica** à distância entre os botões de reprodução e a barra inferior.
+  - **Tamanho dos Botões Ampliado:**
+    - O botão central de Play/Pause foi ampliado de 48dp para 60dp (com ícone de 54dp).
+    - Os botões de avançar e retroceder foram ampliados de 40dp para 48dp (com ícone de 38dp).
+    - Os botões de modo (aleatório, repetir e letras) foram ampliados de 40dp para 44dp (com ícone de 32dp).
+    - O espaçamento entre os botões foi ampliado proporcionalmente, melhorando o toque e o equilíbrio estético da tela aberta.
+  - A capa do álbum permanece 100% preservada e intacta sem qualquer deslocamento ou corte no topo.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

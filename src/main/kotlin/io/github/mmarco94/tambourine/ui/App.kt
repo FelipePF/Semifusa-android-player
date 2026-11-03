@@ -261,8 +261,6 @@ private fun MainContent(
 
             PLAYER -> {
                 WindowDraggableArea {
-                    val albumCoverStyle by Preferences.albumCoverStyle.state
-                    val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
                     PlayerUI(
                         showToolbar = showToolbar,
                         showLyrics = showLyrics,
@@ -273,32 +271,7 @@ private fun MainContent(
                         selectedPanel = selectedPanel,
                         selectPanel = selectPanel,
                     )
-                    if (large && !isFullCover) {
-                        RailBar(selectedPanel, selectPanel)
-                    }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RailBar(
-    selectedPanel: Panel,
-    selectPanel: (Panel) -> Unit,
-) {
-    Row(
-        Modifier.heightIn(min = 64.dp).statusBarsPadding().padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Panel.entries.forEach { panel ->
-            if (panel != PLAYER) {
-                NavigationRailItem(
-                    selected = panel == selectedPanel,
-                    onClick = { selectPanel(panel) },
-                    icon = { Icon(panel.icon, stringResource(panel.label)) },
-                )
             }
         }
     }
