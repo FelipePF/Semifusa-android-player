@@ -101,6 +101,7 @@ fun PlayerUI(
     val shouldMoveControlsToBottom = large && selectedPanel != null && selectPanel != null
     BoxWithConstraints {
         val totalHeight = this@BoxWithConstraints.maxHeight
+        val totalWidth = this@BoxWithConstraints.maxWidth
         if (song == null) {
             Column(Modifier.statusBarsPadding()) {
                 if (showToolbar) {
@@ -117,38 +118,65 @@ fun PlayerUI(
             Column(
                 if (isFullCover) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = if (large) Arrangement.Top else Arrangement.Center,
             ) {
                 if (totalHeight > ALBUM_COVER_MIN_TOTAL_HEIGHT) {
-                    if (!isFullCover) {
-                        val topSpacerHeight = 24.dp + 40.dp * TOP_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
-                        Spacer(Modifier.height(topSpacerHeight))
-                    }
-                    Box(
-                        Modifier.weight(3f).fillMaxWidth(),
-                        contentAlignment = if (isFullCover) Alignment.BottomCenter else Alignment.Center
-                    ) {
-                        if (isFullCover) {
-                            CoverOrLyrics(
-                                modifier = Modifier.fillMaxSize(),
-                                song = song,
-                                showLyrics = showLyrics,
-                                isFull = true,
-                            )
-                        } else {
-                            val coverWeight = 1f - ALBUM_COVER_HEIGHT_COLLAPSE.percent(totalHeight) * .5f
-                            CoverOrLyrics(
-                                modifier = Modifier.padding(horizontal = 16.dp).fillMaxHeight(coverWeight),
-                                song = song,
-                                showLyrics = showLyrics,
-                                isFull = false,
-                            )
+                    if (large) {
+                        // In unfolded mode, the cover height matches totalWidth (1:1 square)
+                        // bounded by remaining space so it never clips or overlaps controls
+                        val maxCoverHeight = (totalHeight - 290.dp).coerceAtLeast(200.dp)
+                        val unfoldedCoverHeight = totalWidth.coerceAtMost(maxCoverHeight)
+                        Box(
+                            Modifier.fillMaxWidth().height(unfoldedCoverHeight),
+                            contentAlignment = if (isFullCover) Alignment.BottomCenter else Alignment.Center
+                        ) {
+                            if (isFullCover) {
+                                CoverOrLyrics(
+                                    modifier = Modifier.fillMaxSize(),
+                                    song = song,
+                                    showLyrics = showLyrics,
+                                    isFull = true,
+                                )
+                            } else {
+                                CoverOrLyrics(
+                                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxHeight(),
+                                    song = song,
+                                    showLyrics = showLyrics,
+                                    isFull = false,
+                                )
+                            }
+                        }
+                    } else {
+                        if (!isFullCover) {
+                            val topSpacerHeight = 24.dp + 40.dp * TOP_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
+                            Spacer(Modifier.height(topSpacerHeight))
+                        }
+                        Box(
+                            Modifier.weight(3f).fillMaxWidth(),
+                            contentAlignment = if (isFullCover) Alignment.BottomCenter else Alignment.Center
+                        ) {
+                            if (isFullCover) {
+                                CoverOrLyrics(
+                                    modifier = Modifier.fillMaxSize(),
+                                    song = song,
+                                    showLyrics = showLyrics,
+                                    isFull = true,
+                                )
+                            } else {
+                                val coverWeight = 1f - ALBUM_COVER_HEIGHT_COLLAPSE.percent(totalHeight) * .5f
+                                CoverOrLyrics(
+                                    modifier = Modifier.padding(horizontal = 16.dp).fillMaxHeight(coverWeight),
+                                    song = song,
+                                    showLyrics = showLyrics,
+                                    isFull = false,
+                                )
+                            }
                         }
                     }
                 }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(if (large) 16.dp else 24.dp))
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).then(if (large) Modifier.weight(1f) else Modifier),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     key(song.uniqueKey) {
@@ -160,15 +188,15 @@ fun PlayerUI(
                             modifier = Modifier.basicMarquee()
                         )
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(if (large) 4.dp else 8.dp))
                     SingleLineText(song.album.title, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(if (large) 2.dp else 4.dp))
                     SingleLineText(song.album.artist.name, style = MaterialTheme.typography.titleMedium)
                     if (song.date != null) {
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(if (large) 2.dp else 4.dp))
                         SingleLineText(song.date.toString(), style = MaterialTheme.typography.titleSmall)
                     }
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(if (large) 16.dp else 24.dp))
 
                     Column(Modifier.widthIn(max = 480.dp)) {
                         Seeker(Modifier, player, song)
@@ -189,7 +217,7 @@ fun PlayerUI(
                         Spacer(Modifier.height(24.dp))
                         VolumeSlider(player)
                     } else {
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.weight(1f))
                         PlaybackControlsRow(
                             cs = cs,
                             player = player,
@@ -199,14 +227,17 @@ fun PlayerUI(
                             setShowLyrics = setShowLyrics,
                             largeControls = true,
                         )
-                        Spacer(Modifier.height(24.dp))
+                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.height(60.dp))
                     }
                 }
 
-                Spacer(Modifier.height(24.dp))
-                val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
-                if (bottomSpacerWeight > 0) {
-                    Spacer(Modifier.weight(bottomSpacerWeight))
+                if (!large) {
+                    Spacer(Modifier.height(24.dp))
+                    val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
+                    if (bottomSpacerWeight > 0) {
+                        Spacer(Modifier.weight(bottomSpacerWeight))
+                    }
                 }
             }
 

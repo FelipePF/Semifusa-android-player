@@ -198,6 +198,15 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     - `AnimatedContent` dos ajustes fixado com `Modifier.fillMaxSize()`.
     - Agora qualquer texto longo respeita rigidamente a largura disponível da tela e quebra suavemente para as linhas seguintes com continuidade perfeita.
 
+### 2.21. Cálculo Universal da Capa Baseado na Largura no Modo Desdobrado (`PlayerUI.kt`)
+- **Conceito:** A arte de capa padrão de um álbum de música é estritamente quadrada (proporção 1:1, mesma largura e altura).
+- **Implementação:**
+  - No modo desdobrado (`large == true`), a largura total do player (`totalWidth`) é medida diretamente do canto esquerdo ao direito via `BoxWithConstraints`.
+  - A altura da capa passa a ser definida diretamente com base nessa largura (`unfoldedCoverHeight = totalWidth.coerceAtMost(maxCoverHeight)`), garantindo que ela forme um **quadrado 1:1 perfeito** (`largura == altura`).
+  - Um limite protetor (`maxCoverHeight = totalHeight - 290.dp`) assegura que a capa nunca avance sobre o título da faixa, o seeker ou os controles em qualquer dispositivo.
+  - Como a caixa da capa é um quadrado perfeito e a arte original é quadrada, **100% da imagem é exibida** — zero corte no topo, zero corte na base e zero corte nas laterais.
+  - A coluna de controles abaixo da capa absorve o restante do espaço com pesos equalizados, mantendo o letreiro deslizante do título, a linha de tempo/especificações e a fileira de botões perfeitamente centralizada e ergonômica.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes
