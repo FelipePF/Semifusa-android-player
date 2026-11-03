@@ -1,0 +1,129 @@
+<resources>
+    <string name="app_name" translatable="false">Tambourine</string>
+    <string name="main_menu_library">Biblioteca</string>
+    <string name="main_menu_queue">Cola</string>
+    <string name="main_menu_player">Reproductor</string>
+
+    <string name="action_play">Reproducir</string>
+    <string name="action_pause">Pausar</string>
+    <string name="action_shuffle_from_here">Aleatorio desde aquí</string>
+    <string name="action_enable_shuffle">Activar aleatorio</string>
+    <string name="action_disable_shuffle">Desactivar aleatorio</string>
+    <string name="action_repeat_song">Repetir canción</string>
+    <string name="action_repeat_queue">Repetir cola</string>
+    <string name="action_repeat_none">No repetir</string>
+    <string name="action_mute_volume">Silenciar</string>
+    <string name="action_max_volume">Volumen máximo</string>
+    <string name="action_play_next">Reproducir siguiente</string>
+    <string name="action_add_to_queue">Añadir a la cola</string>
+    <string name="action_play_album">Reproducir álbum</string>
+    <string name="action_play_artist">Reproducir artista</string>
+    <string name="action_go_to_previous_song">Canción anterior</string>
+    <string name="action_go_to_next_song">Siguiente canción</string>
+    <string name="action_show_lyrics">Mostrar letras</string>
+    <string name="action_hide_lyrics">Ocultar letras</string>
+    <string name="action_search">Buscar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_reset">Restablecer</string>
+    <string name="action_close_app">Cerrar aplicación</string>
+    <string name="action_open_menu">Abrir menú</string>
+    <string name="action_choose_library">Elegir biblioteca de música</string>
+    <string name="action_open_settings">Abrir ajustes</string>
+    <string name="action_remove_filter">Eliminar filtro</string>
+
+    <string name="sort">Ordenar</string>
+    <string name="do_not_sort">Sin ordenar</string>
+    <string name="choose">Elegir</string>
+    <string name="artists">Artistas</string>
+    <string name="albums">Álbumes</string>
+    <string name="songs">Canciones</string>
+    <plurals name="n_songs">
+        <item quantity="one">%1$d canción</item>
+        <item quantity="other">%1$d canciones</item>
+    </plurals>
+    <plurals name="n_songs_in_queue">
+        <item quantity="one">%1$d canción en la cola</item>
+        <item quantity="other">%1$d canciones en la cola</item>
+    </plurals>
+    <plurals name="n_songs_remaining">
+        <item quantity="one">%1$d canción restante</item>
+        <item quantity="other">%1$d canciones restantes</item>
+    </plurals>
+    <string name="playlists">Listas de reproducción</string>
+
+    <string name="artist_sorter_name">Nombre</string>
+    <string name="artist_sorter_name_description">Por nombre</string>
+    <string name="artist_sorter_name_inverse_description">Por nombre (inverso)</string>
+    <string name="album_sorter_title">Título</string>
+    <string name="album_sorter_title_description">Por título</string>
+    <string name="album_sorter_title_inverse_description">Por título (inverso)</string>
+    <string name="album_sorter_date">Fecha</string>
+    <string name="album_sorter_date_description">Por fecha (más recientes primero)</string>
+    <string name="album_sorter_date_inverse_description">Por fecha (más antiguos primero)</string>
+    <string name="song_sorter_track">Pista</string>
+    <string name="song_sorter_track_description">Por posición en el álbum</string>
+    <string name="song_sorter_track_inverse_description">Por posición en el álbum (inverso)</string>
+    <string name="song_sorter_title">Título</string>
+    <string name="song_sorter_title_description">Por título</string>
+    <string name="song_sorter_title_inverse_description">Por título (inverso)</string>
+    <string name="song_sorter_date">Fecha</string>
+    <string name="song_sorter_date_description">Por fecha (más recientes primero)</string>
+    <string name="song_sorter_date_inverse_description">Por fecha (más antiguos primero)</string>
+
+    <string name="loading___">Cargando…</string>
+    <string name="yes">Sí</string>
+    <string name="no">No</string>
+    <string name="settings">Ajustes</string>
+    <string name="reload_library">Recargar biblioteca</string>
+    <string name="use_system_decorations">Usar decoraciones del sistema</string>
+    <string name="music_library_folder">Carpeta de la biblioteca de música</string>
+    <string name="font_size">Tamaño de fuente</string>
+    <string name="empty_queue">Cola vacía</string>
+    <string name="empty_library">Biblioteca vacía</string>
+    <string name="no_search_results">Sin resultados de búsqueda</string>
+
+    <string name="theme">Tema</string>
+    <string name="theme_auto">Automático</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_amoled">Amoled</string>
+    <string name="theme_auto_desc">Seguir tema del sistema</string>
+    <string name="theme_dark_desc">Fondo con portada del álbum desenfocada</string>
+    <string name="theme_light_desc">Apariencia clara y limpia</string>
+    <string name="theme_amoled_desc">Fondo negro puro, ahorro de batería</string>
+
+    <string name="settings_appearance">Apariencia</string>
+    <string name="settings_appearance_desc">Temas y colores de la aplicación</string>
+    <string name="settings_audio">Audio</string>
+    <string name="settings_audio_desc">Reproducción y comportamiento de audio</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_desc">Idioma de visualización de la aplicación</string>
+    <string name="language_system_default">Predeterminado del sistema</string>
+    <string name="settings_audio_specs">Especificaciones de audio</string>
+    <string name="settings_audio_specs_desc">Mostrar profundidad de bits, frecuencia de muestreo y formato en el reproductor</string>
+    <string name="settings_waveform">Forma de onda</string>
+    <string name="settings_real_waveform">Forma de onda real de audio</string>
+    <string name="settings_real_waveform_desc">Decodifica los picos reales de amplitud de cada pista para dibujar la forma de onda exacta en el reproductor. Precálculo en segundo plano durante el escaneo de la biblioteca y guardado en caché permanente. El procesamiento inicial puede tardar un tiempo y calentar el dispositivo según el modelo, pero nunca volverá a ejecutarse. La barra inferior muestra cuántas pistas del total ya tienen su espectro procesado. Recomendado para dispositivos de gama alta (flagships).</string>
+    <string name="settings_preload_progress">Precargando formas de onda</string>
+    <string name="settings_library_storage">Biblioteca y Almacenamiento</string>
+
+    <string name="album_cover_style">Estilo de portada del álbum</string>
+    <string name="album_cover_standard">Estándar</string>
+    <string name="album_cover_standard_desc">Formato de tarjeta centrada con márgenes</string>
+    <string name="album_cover_full">Expandida (Full)</string>
+    <string name="album_cover_full_desc">Ocupa toda la parte superior y los laterales</string>
+
+    <string name="help_play_a_song_title">Reproducir una canción</string>
+    <string name="help_play_a_song_message">Para comenzar, selecciona una canción de tu biblioteca</string>
+
+    <string name="duration_negative">-%1$s</string>
+    <string name="duration_infinite">Inf</string>
+    <string name="duration_hours">%1$dh</string>
+    <string name="duration_minutes">%1$dm</string>
+    <string name="duration_seconds">%1$ss</string>
+
+    <string name="scan_device_music">Escanear música del dispositivo (MediaStore)</string>
+    <string name="open_audio_files">Abrir archivos de música</string>
+    <string name="grant_permission">Permitir acceso a la música</string>
+    <string name="permission_required_message">Permite el acceso a los archivos de audio para cargar tu biblioteca</string>
+</resources>

@@ -181,6 +181,7 @@ fun AppSettingsWindow(close: () -> Unit) {
             ) {
                 AnimatedContent(
                     targetState = currentSection,
+                    modifier = Modifier.fillMaxSize(),
                     transitionSpec = {
                         if (targetState != SettingsSection.MAIN) {
                             (slideInHorizontally { it } + fadeIn()).togetherWith(
@@ -521,6 +522,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 val availableLanguages = listOf(
                                     "" to Res.string.language_system_default,
                                     "pt-BR" to null,
+                                    "es" to null,
                                     "en" to null,
                                     "de" to null,
                                     "fr" to null,
@@ -686,15 +688,32 @@ private fun PreferenceItem(
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(
-            modifier = Modifier.heightIn(min = 56.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             leadingContent()
-            Column(Modifier.weight(1f)) {
-                Scaled {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(value, style = MaterialTheme.typography.bodyMedium)
+            Column(
+                modifier = Modifier.weight(1f, fill = true),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                    softWrap = true,
+                )
+                if (value.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        softWrap = true,
+                    )
                 }
             }
             tailingContent()
@@ -707,6 +726,7 @@ private fun PreferenceItem(
 private fun getLanguageDisplayName(tag: String): String {
     return when (tag) {
         "pt-BR" -> "Português (Brasil)"
+        "es" -> "Español"
         "en" -> "English"
         "de" -> "Deutsch"
         "fr" -> "Français"

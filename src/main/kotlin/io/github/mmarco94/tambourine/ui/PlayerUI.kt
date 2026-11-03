@@ -99,8 +99,6 @@ fun PlayerUI(
     val albumCoverStyle by Preferences.albumCoverStyle.state
     val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
     val shouldMoveControlsToBottom = large && selectedPanel != null && selectPanel != null
-    val density = LocalDensity.current
-    var bottomBarHeight by remember { mutableStateOf(64.dp) }
     BoxWithConstraints {
         val totalHeight = this@BoxWithConstraints.maxHeight
         if (song == null) {
@@ -190,18 +188,8 @@ fun PlayerUI(
                         )
                         Spacer(Modifier.height(24.dp))
                         VolumeSlider(player)
-                    }
-                }
-
-                if (shouldMoveControlsToBottom) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1.2f)
-                            .padding(horizontal = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Spacer(Modifier.weight(1f))
+                    } else {
+                        Spacer(Modifier.height(24.dp))
                         PlaybackControlsRow(
                             cs = cs,
                             player = player,
@@ -211,15 +199,14 @@ fun PlayerUI(
                             setShowLyrics = setShowLyrics,
                             largeControls = true,
                         )
-                        Spacer(Modifier.weight(1f))
-                        Spacer(Modifier.height(bottomBarHeight))
+                        Spacer(Modifier.height(24.dp))
                     }
-                } else {
-                    Spacer(Modifier.height(24.dp))
-                    val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
-                    if (bottomSpacerWeight > 0) {
-                        Spacer(Modifier.weight(bottomSpacerWeight))
-                    }
+                }
+
+                Spacer(Modifier.height(24.dp))
+                val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
+                if (bottomSpacerWeight > 0) {
+                    Spacer(Modifier.weight(bottomSpacerWeight))
                 }
             }
 
@@ -230,11 +217,7 @@ fun PlayerUI(
                     openSettings = openSettings,
                     closeApp = closeApp,
                     player = player,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .onGloballyPositioned { coordinates ->
-                            bottomBarHeight = with(density) { coordinates.size.height.toDp() }
-                        }
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
 

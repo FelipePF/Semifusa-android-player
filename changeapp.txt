@@ -177,6 +177,27 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     - O espaçamento entre os botões foi ampliado proporcionalmente, melhorando o toque e o equilíbrio estético da tela aberta.
   - A capa do álbum permanece 100% preservada e intacta sem qualquer deslocamento ou corte no topo.
 
+### 2.19. Paridade Completa da Capa entre Modo Dobrado e Desdobrado (`PlayerUI.kt`)
+- **Problema:** No modo dobrado, a capa do álbum exibia sua proporção normal sem corte algum, mas no modo desdobrado ela ficava cortada no topo. Isso ocorria porque a coluna de controles havia recebido um peso de layout (`weight(1.2f)`), o que subtraía altura vertical da capa (`weight(3f)`).
+- **Solução:**
+  - Restaurada a paridade estrutural exata com o modo dobrado: a coluna de controles do player voltou a ter altura adaptativa de conteúdo (wrap-content), sem pesos que disputem espaço com a capa.
+  - A capa mantém 100% da sua prioridade de layout (`weight(3f)`), garantindo que ela tenha a mesma proporção e altura generosa do modo dobrado, eliminando completamente qualquer corte no topo.
+  - A fileira de botões de reprodução ampliada permanece equilibrada entre a linha do tempo e a barra inferior, e a barra com Home, Fila, Volume e Configurações permanece na base.
+
+### 2.20. Adição do Idioma Espanhol e Correção de Quebra de Linha nos Ajustes (`AppSettings.kt`, `values-es/strings.xml`)
+- **Implementação do Espanhol:**
+  - Criado o arquivo `src/main/res/values-es/strings.xml` com tradução completa e nativa para o Espanhol de todas as strings do aplicativo.
+  - Adicionada a opção "Español" (`"es"`) à lista de idiomas em `AppSettings.kt`.
+- **Correção de Quebra de Linha e Espaçamento ao Trocar de Idioma:**
+  - **Problema:** Ao trocar entre idiomas (ex.: ir para outro idioma e voltar para o português), textos longos como `"Escanear músicas do aparelho (MediaStore)"` ultrapassavam a borda da tela sem quebrar para a linha seguinte.
+  - **Causa:** O item de preferência (`PreferenceItem`) não definia `fillMaxWidth()` na `Row` e no `Text`, e continha um wrapper `Scaled` redundante aninhado que multiplicava a escala de fonte e descalibrava a medição durante transições do `AnimatedContent`.
+  - **Solução:**
+    - `Row` ajustada para `Modifier.fillMaxWidth().heightIn(min = 56.dp)`.
+    - Coluna de texto configurada com `Modifier.weight(1f, fill = true)`.
+    - Textos de título e subtítulo explicitamente definidos com `modifier = Modifier.fillMaxWidth()` e `softWrap = true`.
+    - `AnimatedContent` dos ajustes fixado com `Modifier.fillMaxSize()`.
+    - Agora qualquer texto longo respeita rigidamente a largura disponível da tela e quebra suavemente para as linhas seguintes com continuidade perfeita.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes
