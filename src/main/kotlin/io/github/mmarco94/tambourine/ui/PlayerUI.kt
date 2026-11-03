@@ -11,8 +11,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -219,19 +221,21 @@ fun PlayerUI(
                     Spacer(Modifier.height(24.dp))
                     VolumeSlider(player)
                 }
-                if (shouldMoveControlsToBottom) {
-                    PlayerBottomBar(
-                        selectedPanel = selectedPanel!!,
-                        selectPanel = selectPanel!!,
-                        openSettings = openSettings,
-                        closeApp = closeApp,
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(24.dp))
                 val bottomSpacerWeight = BOTTOM_SPACER_HEIGHT_EXPANSION.percent(totalHeight)
                 if (bottomSpacerWeight > 0) {
                     Spacer(Modifier.weight(bottomSpacerWeight))
                 }
+            }
+
+            if (shouldMoveControlsToBottom) {
+                PlayerBottomBar(
+                    selectedPanel = selectedPanel!!,
+                    selectPanel = selectPanel!!,
+                    openSettings = openSettings,
+                    closeApp = closeApp,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                )
             }
 
             if (showToolbar && !shouldMoveControlsToBottom) {
@@ -251,12 +255,13 @@ private fun PlayerBottomBar(
     selectPanel: (Panel) -> Unit,
     openSettings: () -> Unit,
     closeApp: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val useSystemDecorations by Preferences.useSystemDecorations.state
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 4.dp)
+            .padding(horizontal = 20.dp, vertical = 6.dp)
             .navigationBarsPadding(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -265,24 +270,46 @@ private fun PlayerBottomBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            NavigationRailItem(
-                selected = selectedPanel == Panel.LIBRARY,
+            IconButton(
                 onClick = { selectPanel(Panel.LIBRARY) },
-                icon = { Icon(Icons.Default.Home, stringResource(Res.string.main_menu_library)) },
-            )
-            NavigationRailItem(
-                selected = selectedPanel == Panel.QUEUE,
+                modifier = Modifier.background(
+                    color = if (selectedPanel == Panel.LIBRARY) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                    shape = CircleShape
+                )
+            ) {
+                Icon(
+                    Icons.Default.Home,
+                    stringResource(Res.string.main_menu_library),
+                    tint = if (selectedPanel == Panel.LIBRARY) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                )
+            }
+            IconButton(
                 onClick = { selectPanel(Panel.QUEUE) },
-                icon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, stringResource(Res.string.main_menu_queue)) },
-            )
+                modifier = Modifier.background(
+                    color = if (selectedPanel == Panel.QUEUE) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                    shape = CircleShape
+                )
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.QueueMusic,
+                    stringResource(Res.string.main_menu_queue),
+                    tint = if (selectedPanel == Panel.QUEUE) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             AppSettingsButton(Modifier, openSettings)
             if (!useSystemDecorations) {
-                IconButton(onClick = closeApp) {
+                IconButton(
+                    onClick = closeApp,
+                    modifier = Modifier.background(
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                        shape = CircleShape
+                    )
+                ) {
                     Icon(
                         Icons.Default.Close,
                         stringResource(Res.string.action_close_app),
