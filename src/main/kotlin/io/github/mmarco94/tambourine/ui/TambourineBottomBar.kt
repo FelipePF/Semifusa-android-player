@@ -42,16 +42,16 @@ fun TambourineBottomBar(
         else -> Icons.AutoMirrored.Filled.VolumeUp
     }
 
-    val buttonSize = 48.dp
-    val iconSize = 24.dp
-    val indicatorWidthTarget = 18.dp
-    val indicatorHeight = 3.5.dp
+    val buttonSize = 54.dp
+    val iconSize = 28.dp
+    val indicatorWidthTarget = 22.dp
+    val indicatorHeight = 4.dp
     val indicatorSpacing = 4.dp
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
             .navigationBarsPadding(),
     ) {
         // 1. Left side: Volume Button with popup
@@ -108,7 +108,7 @@ fun TambourineBottomBar(
         Row(
             modifier = Modifier.align(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             val orderedPanels = if (panels.contains(Panel.PLAYER)) {
                 listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE).filter { panels.contains(it) }

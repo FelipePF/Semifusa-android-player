@@ -282,9 +282,9 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     - Espaçamento confortável de `12.dp` entre os botões centrais, eliminando a proximidade excessiva anterior.
   - **Configurações na Ponta Direita:** O botão de configurações permaneceu fixado na extremidade direita (`Alignment.CenterEnd`), acompanhado do botão de fechar app quando sem decorações do sistema.
 - **Ampliação dos Botões da Barra Inferior:**
-  - Tamanho dos botões circulares aumentado de `40.dp` para `48.dp` (tamanho padrão ideal de toque ergonômico no Android).
-  - Tamanho dos ícones aumentado de `22.dp` para `24.dp`.
-  - Pílula do indicador ativo ampliada para `18.dp x 3.5.dp`.
+  - Tamanho dos botões circulares aumentado para **`54.dp`** com acabamento circular amplo.
+  - Tamanho dos ícones aumentado para **`28.dp`**.
+  - Pílula do indicador ativo ampliada para **`22.dp x 4.dp`** com espaçamento proporcional entre os botões (`10.dp`).
 - **Ampliação da Fileira de Controles de Reprodução (`PlaybackControlsRow`):**
   - **Play / Pause:** Aumentado para até `68.dp` (ícone `58.dp`) em telas normais e `62.dp` (ícone `52.dp`) em telas compactas dobradas (<380dp).
   - **Avançar / Retroceder:** Aumentado para `52.dp` (ícone `42.dp`) em telas normais e `48.dp` (ícone `38.dp`) em compactas.

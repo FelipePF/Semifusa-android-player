@@ -58,8 +58,8 @@ fun AppToolbar(
 fun AppSettingsButton(
     modifier: Modifier = Modifier,
     openSettings: () -> Unit,
-    size: androidx.compose.ui.unit.Dp = 48.dp,
-    iconSize: androidx.compose.ui.unit.Dp = 24.dp,
+    size: androidx.compose.ui.unit.Dp = 54.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 28.dp,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     Box(modifier) {
