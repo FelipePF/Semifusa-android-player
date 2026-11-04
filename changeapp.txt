@@ -291,6 +291,16 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - **Aleatório, Repetir e Letras:** Aumentado para `46.dp` (ícone `32.dp`) em telas normais e `42.dp` (ícone `28.dp`) em compactas.
   - Espaçamentos internos e externos proporcionalmente ajustados para toque confortável sem transbordamento em telas estreitas.
 
+### 2.28. Transição por Gestos de Arrasto Lateral (Swipe Horizontal Pager) (`App.kt`)
+- **Navegação Suave por Gesto nos Modos Normal e Dobrado (`!large`):**
+  - Implementado `HorizontalPager` do Jetpack Compose interligando **[Biblioteca (Página 0) ⇄ Player (Página 1) ⇄ Fila (Página 2)]**.
+  - O usuário agora pode arrastar horizontalmente o dedo para os lados a partir de qualquer ponto da tela para transitar suavemente entre a Biblioteca, a tela de reprodução (Player) e a Fila de músicas, sem precisar tocar nos botões inferiores.
+- **Sincronização Bidirecional e Pré-carregamento:**
+  - **Pré-composição Adjacente (`beyondViewportPageCount = 1`):** As páginas vizinhas ficam instantaneamente prontas na memória, garantindo arrasto a 60/120 FPS sem nenhum engasgo ou atraso.
+  - **Sincronia com a Barra Inferior:** Conforme o usuário arrasta o dedo e ultrapassa metade da tela, o indicador ativo na barra inferior (`TambourineBottomBar`) acompanha a troca em tempo real.
+  - **Compatibilidade com Toques e Botão Voltar:** Ao tocar em qualquer botão da barra inferior ou ao acionar o botão Voltar do sistema, o pager executa uma animação de rolagem suave (`animateScrollToPage`) até a tela correspondente.
+  - **Preservação de Gestos Internos:** A rolagem vertical das listas (`SongListUI` e `SongQueueUI`) e o controle deslizante de progresso (`Seeker Slider`) mantêm sua prioridade de toque sem conflitos com o arrasto lateral.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

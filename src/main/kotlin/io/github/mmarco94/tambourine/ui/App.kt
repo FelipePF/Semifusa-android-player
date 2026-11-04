@@ -5,6 +5,9 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Home
@@ -21,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.mmarco94.tambourine.LocalAppearanceSettings
+import io.github.mmarco94.tambourine.audio.PlayerController
 import io.github.mmarco94.tambourine.data.*
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.playerController
@@ -31,6 +35,7 @@ import io.github.mmarco94.tambourine.utils.HSLColor
 import io.github.mmarco94.tambourine.utils.Preferences
 import io.github.mmarco94.tambourine.utils.hsb
 import io.github.mmarco94.tambourine.utils.throttle
+import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
@@ -101,6 +106,29 @@ fun App(
                         } else {
                             listOf(selectedPanel)
                         }
+                        val pagerPanels = remember { listOf(LIBRARY, PLAYER, QUEUE) }
+                        val pagerState = rememberPagerState(
+                            initialPage = pagerPanels.indexOf(selectedPanel).coerceAtLeast(0)
+                        ) { pagerPanels.size }
+
+                        LaunchedEffect(selectedPanel) {
+                            if (!large) {
+                                val targetPage = pagerPanels.indexOf(selectedPanel)
+                                if (targetPage >= 0 && targetPage != pagerState.currentPage) {
+                                    pagerState.animateScrollToPage(targetPage)
+                                }
+                            }
+                        }
+
+                        LaunchedEffect(pagerState.settledPage) {
+                            if (!large) {
+                                val newPanel = pagerPanels[pagerState.settledPage]
+                                if (newPanel != selectedPanel) {
+                                    selectPanel(newPanel)
+                                }
+                            }
+                        }
+
                         Column(Modifier.fillMaxSize()) {
                             BoxWithConstraints(
                                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -119,11 +147,14 @@ fun App(
                                     closeApp = closeApp,
                                     libraryTab = libraryTab,
                                     selectLibraryTab = selectLibraryTab,
+                                    pagerState = pagerState,
+                                    pagerPanels = pagerPanels,
                                 )
                             }
                             if (!large) {
+                                val activeBottomBarPanel = pagerPanels[pagerState.currentPage]
                                 TambourineBottomBar(
-                                    selectedPanel = selectedPanel,
+                                    selectedPanel = activeBottomBarPanel,
                                     selectPanel = selectPanel,
                                     openSettings = openSettings,
                                     closeApp = closeApp,
@@ -177,6 +208,8 @@ private fun MainContent(
     closeApp: () -> Unit,
     libraryTab: LibraryHeaderTab?,
     selectLibraryTab: (LibraryHeaderTab?) -> Unit,
+    pagerState: PagerState,
+    pagerPanels: List<Panel>,
 ) {
     val cs = rememberCoroutineScope()
     val player = playerController.current
@@ -205,78 +238,146 @@ private fun MainContent(
     )
 
     var showLyrics by remember { mutableStateOf(true) }
-    PanelContainer(modifier, Panel.entriesSet, visiblePanels) { panel ->
-        val showToolbar = false
-        when (panel) {
-            LIBRARY -> LibraryContainer(
+
+    if (large) {
+        PanelContainer(modifier, Panel.entriesSet, visiblePanels) { panel ->
+            PanelContent(
+                panel = panel,
+                libraryExtended = libraryExtended,
+                listOptions = listOptions,
+                setListOptions = setListOptions,
+                openSettings = openSettings,
+                closeApp = closeApp,
+                libraryTab = libraryTab,
+                selectLibraryTab = selectLibraryTab,
+                libraryScrollState = libraryScrollState,
+                cs = cs,
+                player = player,
+                large = true,
+                showLyrics = showLyrics,
+                setShowLyrics = { showLyrics = it },
+                selectedPanel = selectedPanel,
+                selectPanel = selectPanel,
+            )
+        }
+    } else {
+        HorizontalPager(
+            state = pagerState,
+            modifier = modifier,
+            beyondViewportPageCount = 1,
+            key = { page -> pagerPanels[page] },
+        ) { page ->
+            PanelContent(
+                panel = pagerPanels[page],
+                libraryExtended = libraryExtended,
+                listOptions = listOptions,
+                setListOptions = setListOptions,
+                openSettings = openSettings,
+                closeApp = closeApp,
+                libraryTab = libraryTab,
+                selectLibraryTab = selectLibraryTab,
+                libraryScrollState = libraryScrollState,
+                cs = cs,
+                player = player,
+                large = false,
+                showLyrics = showLyrics,
+                setShowLyrics = { showLyrics = it },
+                selectedPanel = selectedPanel,
+                selectPanel = selectPanel,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PanelContent(
+    panel: Panel,
+    libraryExtended: LibraryExtended?,
+    listOptions: SongListOptions,
+    setListOptions: (SongListOptions) -> Unit,
+    openSettings: () -> Unit,
+    closeApp: () -> Unit,
+    libraryTab: LibraryHeaderTab?,
+    selectLibraryTab: (LibraryHeaderTab?) -> Unit,
+    libraryScrollState: State<LazyListState?>,
+    cs: CoroutineScope,
+    player: PlayerController,
+    large: Boolean,
+    showLyrics: Boolean,
+    setShowLyrics: (Boolean) -> Unit,
+    selectedPanel: Panel,
+    selectPanel: (Panel) -> Unit,
+) {
+    val showToolbar = false
+    when (panel) {
+        LIBRARY -> LibraryContainer(
+            library = libraryExtended,
+            openSettings = openSettings,
+            closeApp = closeApp,
+        ) { libraryExtended ->
+            val controller = SongQueueController(
+                cs,
+                libraryExtended.sortedLib,
+                libraryExtended.filteredLib.songs.map { it.uniqueKey },
+                player
+            ) {
+                selectLibraryTab(null)
+            }
+            LibraryHeader(
+                modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                library = libraryExtended.library,
+                options = listOptions,
+                setOptions = setListOptions,
+                tab = libraryTab,
+                setTab = selectLibraryTab,
+                showToolbar = showToolbar,
+                openSettings = openSettings,
+                closeApp = closeApp,
+            ) {
+                Crossfade(listOptions.queryFilter.isNotEmpty() && libraryExtended.filteredLib.songs.isEmpty()) {
+                    if (it) {
+                        LibraryNoSearchResultsComposable { setListOptions(listOptions.removeSearch()) }
+                    } else {
+                        SongListUI(
+                            libraryExtended.filteredLib.stats.maxTrackNumber,
+                            libraryExtended.listItems,
+                            { checkNotNull(libraryScrollState.value) },
+                            controller
+                        )
+                    }
+                }
+            }
+        }
+
+        QUEUE ->
+            LibraryContainer(
+                state = libraryExtended?.library.toUIState(false),
                 library = libraryExtended,
                 openSettings = openSettings,
                 closeApp = closeApp,
             ) { libraryExtended ->
-                val controller = SongQueueController(
-                    cs,
-                    libraryExtended.sortedLib,
-                    libraryExtended.filteredLib.songs.map { it.uniqueKey },
-                    player
-                ) {
-                    selectLibraryTab(null)
-                }
-                LibraryHeader(
-                    modifier = Modifier.fillMaxSize().statusBarsPadding(),
-                    library = libraryExtended.library,
-                    options = listOptions,
-                    setOptions = setListOptions,
-                    tab = libraryTab,
-                    setTab = selectLibraryTab,
+                libraryExtended as LibraryExtended
+                SongQueueUI(
+                    sortedLibrary = libraryExtended.sortedLib,
                     showToolbar = showToolbar,
                     openSettings = openSettings,
                     closeApp = closeApp,
-                ) {
-                    Crossfade(listOptions.queryFilter.isNotEmpty() && libraryExtended.filteredLib.songs.isEmpty()) {
-                        if (it) {
-                            LibraryNoSearchResultsComposable { setListOptions(listOptions.removeSearch()) }
-                        } else {
-                            SongListUI(
-                                libraryExtended.filteredLib.stats.maxTrackNumber,
-                                libraryExtended.listItems,
-                                { checkNotNull(libraryScrollState.value) },
-                                controller
-                            )
-                        }
-                    }
-                }
+                    modifier = Modifier.statusBarsPadding(),
+                )
             }
 
-            QUEUE ->
-                LibraryContainer(
-                    state = libraryExtended?.library.toUIState(false),
-                    library = libraryExtended,
+        PLAYER -> {
+            WindowDraggableArea {
+                PlayerUI(
+                    showToolbar = showToolbar,
+                    showLyrics = showLyrics,
                     openSettings = openSettings,
+                    setShowLyrics = setShowLyrics,
                     closeApp = closeApp,
-                ) { libraryExtended ->
-                    libraryExtended as LibraryExtended
-                    SongQueueUI(
-                        sortedLibrary = libraryExtended.sortedLib,
-                        showToolbar = showToolbar,
-                        openSettings = openSettings,
-                        closeApp = closeApp,
-                        modifier = Modifier.statusBarsPadding(),
-                    )
-                }
-
-            PLAYER -> {
-                WindowDraggableArea {
-                    PlayerUI(
-                        showToolbar = showToolbar,
-                        showLyrics = showLyrics,
-                        openSettings = openSettings,
-                        setShowLyrics = { showLyrics = it },
-                        closeApp = closeApp,
-                        large = large,
-                        selectedPanel = selectedPanel,
-                        selectPanel = selectPanel,
-                    )
-                }
+                    large = large,
+                    selectedPanel = selectedPanel,
+                    selectPanel = selectPanel,
+                )
             }
         }
     }
