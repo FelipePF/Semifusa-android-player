@@ -255,13 +255,13 @@ private fun PlaybackControlsRow(
     totalWidth: Dp = 400.dp,
 ) {
     val isCompact = totalWidth < 380.dp
-    val playPauseSize = if (largeControls) (if (isCompact) 56.dp else 60.dp) else 48.dp
-    val playPauseIconSize = if (largeControls) (if (isCompact) 48.dp else 54.dp) else 48.dp
-    val skipSize = if (largeControls) (if (isCompact) 44.dp else 48.dp) else 40.dp
-    val skipIconSize = if (largeControls) (if (isCompact) 34.dp else 38.dp) else 24.dp
-    val modeSize = if (largeControls) (if (isCompact) 40.dp else 44.dp) else 40.dp
-    val modeIconSize = if (largeControls) (if (isCompact) 28.dp else 32.dp) else 24.dp
-    val outerSpacing = if (largeControls) (if (isCompact) 12.dp else 18.dp) else 16.dp
+    val playPauseSize = if (largeControls) (if (isCompact) 62.dp else 68.dp) else 54.dp
+    val playPauseIconSize = if (largeControls) (if (isCompact) 52.dp else 58.dp) else 50.dp
+    val skipSize = if (largeControls) (if (isCompact) 48.dp else 52.dp) else 44.dp
+    val skipIconSize = if (largeControls) (if (isCompact) 38.dp else 42.dp) else 28.dp
+    val modeSize = if (largeControls) (if (isCompact) 42.dp else 46.dp) else 42.dp
+    val modeIconSize = if (largeControls) (if (isCompact) 28.dp else 32.dp) else 26.dp
+    val outerSpacing = if (largeControls) (if (isCompact) 10.dp else 16.dp) else 16.dp
     val innerSpacing = if (largeControls) (if (isCompact) 8.dp else 12.dp) else 8.dp
     val lyricsOffset = if (song.lyrics != null) modeSize + outerSpacing else 0.dp
 

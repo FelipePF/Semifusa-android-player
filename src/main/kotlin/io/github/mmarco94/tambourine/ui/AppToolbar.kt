@@ -58,13 +58,15 @@ fun AppToolbar(
 fun AppSettingsButton(
     modifier: Modifier = Modifier,
     openSettings: () -> Unit,
+    size: androidx.compose.ui.unit.Dp = 48.dp,
+    iconSize: androidx.compose.ui.unit.Dp = 24.dp,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     Box(modifier) {
         IconButton(
             onClick = { showMenu = !showMenu },
             modifier = Modifier
-                .size(40.dp)
+                .size(size)
                 .background(
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
                     shape = CircleShape
@@ -74,7 +76,7 @@ fun AppSettingsButton(
                 Icons.Default.MoreVert,
                 stringResource(Res.string.action_open_menu),
                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
         DropdownMenu(

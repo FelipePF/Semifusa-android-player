@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -32,7 +31,7 @@ fun TambourineBottomBar(
     closeApp: () -> Unit,
     player: PlayerController,
     modifier: Modifier = Modifier,
-    panels: List<Panel> = Panel.entries,
+    panels: List<Panel> = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE),
 ) {
     val useSystemDecorations by Preferences.useSystemDecorations.state
     var showVolumePopup by remember { mutableStateOf(false) }
@@ -43,23 +42,84 @@ fun TambourineBottomBar(
         else -> Icons.AutoMirrored.Filled.VolumeUp
     }
 
-    Row(
+    val buttonSize = 48.dp
+    val iconSize = 24.dp
+    val indicatorWidthTarget = 18.dp
+    val indicatorHeight = 3.5.dp
+    val indicatorSpacing = 4.dp
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .navigationBarsPadding(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Navigation panels + Volume button
+        // 1. Left side: Volume Button with popup
+        Box(modifier = Modifier.align(Alignment.CenterStart)) {
+            val volumeBgColor by animateColorAsState(
+                targetValue = if (showVolumePopup) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                label = "volumeBgColor"
+            )
+            val volumeIconTint by animateColorAsState(
+                targetValue = if (showVolumePopup) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                label = "volumeIconTint"
+            )
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                IconButton(
+                    onClick = { showVolumePopup = !showVolumePopup },
+                    modifier = Modifier
+                        .size(buttonSize)
+                        .background(color = volumeBgColor, shape = CircleShape)
+                ) {
+                    Icon(
+                        imageVector = volumeIcon,
+                        contentDescription = stringResource(Res.string.settings_audio),
+                        modifier = Modifier.size(iconSize),
+                        tint = volumeIconTint
+                    )
+                }
+                Spacer(Modifier.height(indicatorSpacing))
+                Spacer(Modifier.height(indicatorHeight))
+            }
+
+            DropdownMenu(
+                expanded = showVolumePopup,
+                onDismissRequest = { showVolumePopup = false },
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "${(level * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    VolumeSlider(player)
+                }
+            }
+        }
+
+        // 2. Center: Library, Player, Queue (with Player dead-center)
         Row(
+            modifier = Modifier.align(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            panels.forEach { panel ->
+            val orderedPanels = if (panels.contains(Panel.PLAYER)) {
+                listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE).filter { panels.contains(it) }
+            } else {
+                panels
+            }
+
+            orderedPanels.forEach { panel ->
                 val isSelected = panel == selectedPanel
                 val indicatorWidth by animateDpAsState(
-                    targetValue = if (isSelected) 14.dp else 0.dp,
+                    targetValue = if (isSelected) indicatorWidthTarget else 0.dp,
                     label = "indicatorWidth"
                 )
                 val indicatorColor by animateColorAsState(
@@ -82,87 +142,38 @@ fun TambourineBottomBar(
                     IconButton(
                         onClick = { selectPanel(panel) },
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(buttonSize)
                             .background(color = buttonBgColor, shape = CircleShape)
                     ) {
                         Icon(
                             imageVector = panel.icon,
                             contentDescription = stringResource(panel.label),
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(iconSize),
                             tint = iconTint
                         )
                     }
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(indicatorSpacing))
                     Box(
                         modifier = Modifier
-                            .width(14.dp)
-                            .height(3.dp),
+                            .width(indicatorWidthTarget)
+                            .height(indicatorHeight),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
                             modifier = Modifier
                                 .width(indicatorWidth)
-                                .height(3.dp)
+                                .height(indicatorHeight)
                                 .clip(CircleShape)
                                 .background(indicatorColor)
                         )
                     }
                 }
             }
-
-            // Volume Button with popup
-            Box {
-                val volumeBgColor by animateColorAsState(
-                    targetValue = if (showVolumePopup) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                    label = "volumeBgColor"
-                )
-                val volumeIconTint by animateColorAsState(
-                    targetValue = if (showVolumePopup) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                    label = "volumeIconTint"
-                )
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    IconButton(
-                        onClick = { showVolumePopup = !showVolumePopup },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .background(color = volumeBgColor, shape = CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = volumeIcon,
-                            contentDescription = stringResource(Res.string.settings_audio),
-                            modifier = Modifier.size(22.dp),
-                            tint = volumeIconTint
-                        )
-                    }
-                    Spacer(Modifier.height(3.dp))
-                    Spacer(Modifier.height(3.dp))
-                }
-
-                DropdownMenu(
-                    expanded = showVolumePopup,
-                    onDismissRequest = { showVolumePopup = false },
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = "${(level * 100).roundToInt()}%",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        VolumeSlider(player)
-                    }
-                }
-            }
         }
 
-        // Settings + Close app
+        // 3. Right side: Settings (+ Close app if !useSystemDecorations)
         Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -172,10 +183,12 @@ fun TambourineBottomBar(
             ) {
                 AppSettingsButton(
                     modifier = Modifier,
+                    size = buttonSize,
+                    iconSize = iconSize,
                     openSettings = openSettings,
                 )
-                Spacer(Modifier.height(3.dp))
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(indicatorSpacing))
+                Spacer(Modifier.height(indicatorHeight))
             }
 
             if (!useSystemDecorations) {
@@ -186,7 +199,7 @@ fun TambourineBottomBar(
                     IconButton(
                         onClick = closeApp,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(buttonSize)
                             .background(
                                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
                                 shape = CircleShape
@@ -195,12 +208,12 @@ fun TambourineBottomBar(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(Res.string.action_close_app),
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier.size(iconSize),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
                         )
                     }
-                    Spacer(Modifier.height(3.dp))
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(indicatorSpacing))
+                    Spacer(Modifier.height(indicatorHeight))
                 }
             }
         }

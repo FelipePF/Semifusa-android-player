@@ -274,6 +274,23 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 - **Acesso Integrado a Volume e Configurações em Todas as Telas:**
   - O botão de Volume com popup flutuante e o botão de Configurações (`AppSettingsButton` circular de 40dp) agora ficam permanentemente acessíveis na barra inferior tanto na Biblioteca quanto na Fila e no Player, eliminando botões redundantes no topo da tela.
 
+### 2.27. Reorganização e Ampliação dos Botões Inferiores e Controles do Player (`TambourineBottomBar.kt`, `PlayerUI.kt`, `AppToolbar.kt`)
+- **Nova Disposição e Centralização da Barra Inferior:**
+  - **Volume na Ponta Esquerda:** O botão de volume com popup foi reposicionado na extremidade esquerda da barra (`Alignment.CenterStart`), com espaçamento adequado das bordas da tela.
+  - **Biblioteca, Player e Fila Centralizados no Meio:**
+    - O trio de navegação principal [Biblioteca • Player • Fila] agora fica agrupado e perfeitamente centralizado na tela (`Alignment.Center`), com o botão do **Player rigorosamente no meio exato da tela**.
+    - Espaçamento confortável de `12.dp` entre os botões centrais, eliminando a proximidade excessiva anterior.
+  - **Configurações na Ponta Direita:** O botão de configurações permaneceu fixado na extremidade direita (`Alignment.CenterEnd`), acompanhado do botão de fechar app quando sem decorações do sistema.
+- **Ampliação dos Botões da Barra Inferior:**
+  - Tamanho dos botões circulares aumentado de `40.dp` para `48.dp` (tamanho padrão ideal de toque ergonômico no Android).
+  - Tamanho dos ícones aumentado de `22.dp` para `24.dp`.
+  - Pílula do indicador ativo ampliada para `18.dp x 3.5.dp`.
+- **Ampliação da Fileira de Controles de Reprodução (`PlaybackControlsRow`):**
+  - **Play / Pause:** Aumentado para até `68.dp` (ícone `58.dp`) em telas normais e `62.dp` (ícone `52.dp`) em telas compactas dobradas (<380dp).
+  - **Avançar / Retroceder:** Aumentado para `52.dp` (ícone `42.dp`) em telas normais e `48.dp` (ícone `38.dp`) em compactas.
+  - **Aleatório, Repetir e Letras:** Aumentado para `46.dp` (ícone `32.dp`) em telas normais e `42.dp` (ícone `28.dp`) em compactas.
+  - Espaçamentos internos e externos proporcionalmente ajustados para toque confortável sem transbordamento em telas estreitas.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes
