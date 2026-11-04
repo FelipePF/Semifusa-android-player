@@ -121,6 +121,12 @@
     <string name="settings_real_waveform_desc">Decodifica los picos reales de amplitud de cada pista para dibujar la forma de onda exacta en el reproductor. Precálculo en segundo plano durante el escaneo de la biblioteca y guardado en caché permanente. El procesamiento inicial puede tardar un tiempo y calentar el dispositivo según el modelo, pero nunca volverá a ejecutarse. La barra inferior muestra cuántas pistas del total ya tienen su espectro procesado. Recomendado para dispositivos de gama alta (flagships).</string>
     <string name="settings_preload_progress">Precargando formas de onda</string>
     <string name="settings_library_storage">Biblioteca y Almacenamiento</string>
+    <string name="settings_library_desc">Visualización de pistas y opciones de almacenamiento</string>
+    <string name="settings_track_display">Visualización de Pistas</string>
+    <string name="settings_show_track_number">Mostrar número de pista</string>
+    <string name="settings_show_track_number_desc">Ocultar para dar más espacio y mostrar títulos de canciones más largos</string>
+    <string name="settings_show_track_duration">Mostrar tiempo de pista</string>
+    <string name="settings_show_track_duration_desc">Ocultar para liberar espacio horizontal para el nombre de la canción</string>
 
     <string name="album_cover_style">Estilo de portada del álbum</string>
     <string name="album_cover_standard">Estándar</string>

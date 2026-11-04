@@ -48,6 +48,7 @@ enum class SettingsSection {
     MAIN,
     APPEARANCE,
     AUDIO,
+    LIBRARY,
     LANGUAGE,
     ABOUT,
 }
@@ -66,6 +67,8 @@ fun AppSettingsWindow(close: () -> Unit) {
     val appLanguage by Preferences.appLanguage.state
     val albumCoverStyle by Preferences.albumCoverStyle.state
     val monoAudio by Preferences.monoAudio.state
+    val showTrackNumber by Preferences.showTrackNumber.state
+    val showTrackDuration by Preferences.showTrackDuration.state
     val preloadProgress by WaveformPreloader.progress.collectAsState()
 
     val context = LocalContext.current
@@ -143,6 +146,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsSection.MAIN -> stringResource(Res.string.settings)
                             SettingsSection.APPEARANCE -> stringResource(Res.string.settings_appearance)
                             SettingsSection.AUDIO -> stringResource(Res.string.settings_audio)
+                            SettingsSection.LIBRARY -> stringResource(Res.string.main_menu_library)
                             SettingsSection.LANGUAGE -> stringResource(Res.string.settings_language)
                             SettingsSection.ABOUT -> stringResource(Res.string.settings_about)
                         }
@@ -217,6 +221,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                             )
 
                             SettingsCategoryItem(
+                                title = stringResource(Res.string.main_menu_library),
+                                description = stringResource(Res.string.settings_library_desc),
+                                icon = Icons.Default.LibraryMusic,
+                                onClick = { currentSection = SettingsSection.LIBRARY }
+                            )
+
+                            SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_language),
                                 description = getLanguageDisplayName(appLanguage),
                                 icon = Icons.Default.Language,
@@ -230,45 +241,8 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 onClick = { currentSection = SettingsSection.ABOUT }
                             )
 
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                                SectionHeader(stringResource(Res.string.settings_library_storage))
-
-                                PreferenceItem(
-                                    title = stringResource(Res.string.scan_device_music),
-                                    value = stringResource(if (scanDeviceMusic) Res.string.yes else Res.string.no),
-                                    modifier = Modifier.clickable {
-                                        Preferences.scanDeviceMusic.set(!scanDeviceMusic)
-                                        Preferences.requestLibraryRescan()
-                                    },
-                                    leadingContent = { Icon(Icons.Default.LibraryMusic, contentDescription = null) },
-                                    tailingContent = {
-                                        Switch(
-                                            checked = scanDeviceMusic,
-                                            onCheckedChange = {
-                                                Preferences.scanDeviceMusic.set(it)
-                                                Preferences.requestLibraryRescan()
-                                            }
-                                        )
-                                    }
-                                )
-
-                                PreferenceItem(
-                                    title = stringResource(Res.string.music_library_folder),
-                                    value = libraryFolder.toString(),
-                                    modifier = Modifier.clickable { folderPickerLauncher.launch(null) },
-                                    leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
-                                )
-
-                                PreferenceItem(
-                                    title = stringResource(Res.string.open_audio_files),
-                                    value = stringResource(Res.string.action_choose_library),
-                                    modifier = Modifier.clickable { audioFilesPickerLauncher.launch(arrayOf("audio/*")) },
-                                    leadingContent = { Icon(Icons.Default.AudioFile, contentDescription = null) },
-                                )
-
-                                Spacer(Modifier.height(16.dp))
-                            }
+                            Spacer(Modifier.height(16.dp))
+                        }
                         }
 
                         SettingsSection.APPEARANCE -> {
@@ -586,6 +560,85 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 }
 
                                 Spacer(Modifier.height(80.dp))
+                            }
+                        }
+
+                        SettingsSection.LIBRARY -> {
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(bottom = 32.dp)
+                                    .navigationBarsPadding()
+                            ) {
+                                SectionHeader(stringResource(Res.string.settings_track_display))
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_show_track_number),
+                                    value = stringResource(if (showTrackNumber) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_show_track_number_desc),
+                                    modifier = Modifier.clickable { Preferences.showTrackNumber.set(!showTrackNumber) },
+                                    leadingContent = { Icon(Icons.Default.FormatListNumbered, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = showTrackNumber,
+                                            onCheckedChange = { Preferences.showTrackNumber.set(it) }
+                                        )
+                                    }
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_show_track_duration),
+                                    value = stringResource(if (showTrackDuration) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_show_track_duration_desc),
+                                    modifier = Modifier.clickable { Preferences.showTrackDuration.set(!showTrackDuration) },
+                                    leadingContent = { Icon(Icons.Default.Timer, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = showTrackDuration,
+                                            onCheckedChange = { Preferences.showTrackDuration.set(it) }
+                                        )
+                                    }
+                                )
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_library_storage))
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.scan_device_music),
+                                    value = stringResource(if (scanDeviceMusic) Res.string.yes else Res.string.no),
+                                    modifier = Modifier.clickable {
+                                        Preferences.scanDeviceMusic.set(!scanDeviceMusic)
+                                        Preferences.requestLibraryRescan()
+                                    },
+                                    leadingContent = { Icon(Icons.Default.LibraryMusic, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = scanDeviceMusic,
+                                            onCheckedChange = {
+                                                Preferences.scanDeviceMusic.set(it)
+                                                Preferences.requestLibraryRescan()
+                                            }
+                                        )
+                                    }
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.music_library_folder),
+                                    value = libraryFolder.toString(),
+                                    modifier = Modifier.clickable { folderPickerLauncher.launch(null) },
+                                    leadingContent = { Icon(Icons.Default.FolderOpen, contentDescription = null) },
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.open_audio_files),
+                                    value = stringResource(Res.string.action_choose_library),
+                                    modifier = Modifier.clickable { audioFilesPickerLauncher.launch(arrayOf("audio/*")) },
+                                    leadingContent = { Icon(Icons.Default.AudioFile, contentDescription = null) },
+                                )
+
+                                Spacer(Modifier.height(16.dp))
                             }
                         }
 
@@ -925,7 +978,8 @@ private fun copyDocumentTree(context: android.content.Context, dir: DocumentFile
 @Composable
 private fun PreferenceItem(
     title: String,
-    value: String,
+    value: String = "",
+    description: String? = null,
     modifier: Modifier = Modifier,
     leadingContent: @Composable () -> Unit = {},
     tailingContent: @Composable () -> Unit = {},
@@ -950,7 +1004,16 @@ private fun PreferenceItem(
                     modifier = Modifier.fillMaxWidth(),
                     softWrap = true,
                 )
-                if (value.isNotEmpty()) {
+                if (description != null && description.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        softWrap = true,
+                    )
+                } else if (value.isNotEmpty()) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = value,

@@ -123,6 +123,12 @@
     <string name="settings_real_waveform_desc">Dekodira stvarne vrhove amplitude u pozadini i sprema u predmemoriju. Početna obrada može potrajati i zagrijati uređaj. Traka u nastavku prikazuje napredak obrade pjesama. Preporučeno za vodeće uređaje.</string>
     <string name="settings_preload_progress">Prethodno učitavanje valnih oblika</string>
     <string name="settings_library_storage">Biblioteka i pohrana</string>
+    <string name="settings_library_desc">Prikaz pjesama i opcije pohrane</string>
+    <string name="settings_track_display">Prikaz Pjesama</string>
+    <string name="settings_show_track_number">Prikaži broj pjesme</string>
+    <string name="settings_show_track_number_desc">Sakrijte kako biste oslobodili prostor za duže nazive pjesama</string>
+    <string name="settings_show_track_duration">Prikaži trajanje pjesme</string>
+    <string name="settings_show_track_duration_desc">Sakrijte kako biste oslobodili vodoravni prostor za naziv pjesme</string>
 
     <string name="album_cover_style">Stil omota albuma</string>
     <string name="album_cover_standard">Standardno</string>

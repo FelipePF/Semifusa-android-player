@@ -123,6 +123,12 @@
     <string name="settings_real_waveform_desc">Декодирует реальные пики амплитуды в фоне и кэширует их. Первоначальная обработка может занять время и нагреть устройство. Полоса ниже показывает прогресс обработки треков. Рекомендуется для флагманов.</string>
     <string name="settings_preload_progress">Предзагрузка волновых графиков</string>
     <string name="settings_library_storage">Библиотека и память</string>
+    <string name="settings_library_desc">Отображение треков и параметры хранения</string>
+    <string name="settings_track_display">Отображение Треков</string>
+    <string name="settings_show_track_number">Показывать номер трека</string>
+    <string name="settings_show_track_number_desc">Скройте, чтобы освободить место для длинных названий песен</string>
+    <string name="settings_show_track_duration">Показывать длительность трека</string>
+    <string name="settings_show_track_duration_desc">Скройте, чтобы освободить горизонтальное место для названия песни</string>
 
     <string name="album_cover_style">Стиль обложки альбома</string>
     <string name="album_cover_standard">Стандартный</string>

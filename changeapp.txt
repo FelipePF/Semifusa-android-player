@@ -301,6 +301,21 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - **Compatibilidade com Toques e Botão Voltar:** Ao tocar em qualquer botão da barra inferior ou ao acionar o botão Voltar do sistema, o pager executa uma animação de rolagem suave (`animateScrollToPage`) até a tela correspondente.
   - **Preservação de Gestos Internos:** A rolagem vertical das listas (`SongListUI` e `SongQueueUI`) e o controle deslizante de progresso (`Seeker Slider`) mantêm sua prioridade de toque sem conflitos com o arrasto lateral.
 
+### 2.29. Nova Aba "Biblioteca" nas Configurações e Switches de Ocultação de Número e Tempo da Faixa (`AppSettings.kt`, `SongRow.kt`, `Preferences.kt`, `Res.kt`, strings)
+- **Nova Seção "Biblioteca" nas Configurações:**
+  - Posicionada estrategicamente no menu principal entre **Áudio** e **Idioma** (`SettingsSection.LIBRARY`).
+  - Organiza as preferências em duas seções bem definidas:
+    1. **Exibição de Faixas (`settings_track_display`):** Controles visuais para itens da lista de músicas.
+    2. **Biblioteca e Armazenamento (`settings_library_storage`):** Escaneamento do aparelho (`MediaStore`), seleção de pasta personalizada e abertura de arquivos avulsos (anteriormente dispostos na tela principal de configurações).
+- **Opção de Ocultar o Número da Faixa:**
+  - Switch adicionado para ativar/desativar a exibição do número da faixa na lista da biblioteca (`Preferences.showTrackNumber`).
+  - Ao ocultar, todo o espaço lateral anteriormente ocupado pelos dígitos numéricos e seus espaçamentos é imediatamente redirecionado para o título da música (`Column(Modifier.weight(1f))`), permitindo que títulos longos caibam inteiros ou exibam muito mais caracteres na primeira linha.
+- **Opção de Ocultar a Duração (Tempo) da Faixa:**
+  - Switch adicionado para ativar/desativar a exibição da duração da música (`Preferences.showTrackDuration`).
+  - Ao ocultar, a coluna da direita é removida e a largura do título é expandida até a extremidade direita da tela, maximizando o aproveitamento do display em celulares normais e dobrados.
+- **Suporte Multilíngue Completo:**
+  - Todas as novas opções, títulos e descrições explicativas foram traduzidos e registrados em todos os 8 idiomas suportados (Português do Brasil, Espanhol, Inglês, Alemão, Francês, Italiano, Croata e Russo).
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

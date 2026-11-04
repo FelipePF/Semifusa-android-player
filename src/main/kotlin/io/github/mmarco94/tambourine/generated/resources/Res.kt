@@ -117,6 +117,12 @@ val Res.string.settings_real_waveform get() = R.string.settings_real_waveform
 val Res.string.settings_real_waveform_desc get() = R.string.settings_real_waveform_desc
 val Res.string.settings_preload_progress get() = R.string.settings_preload_progress
 val Res.string.settings_library_storage get() = R.string.settings_library_storage
+val Res.string.settings_library_desc get() = R.string.settings_library_desc
+val Res.string.settings_track_display get() = R.string.settings_track_display
+val Res.string.settings_show_track_number get() = R.string.settings_show_track_number
+val Res.string.settings_show_track_number_desc get() = R.string.settings_show_track_number_desc
+val Res.string.settings_show_track_duration get() = R.string.settings_show_track_duration
+val Res.string.settings_show_track_duration_desc get() = R.string.settings_show_track_duration_desc
 
 val Res.string.album_cover_style get() = R.string.album_cover_style
 val Res.string.album_cover_standard get() = R.string.album_cover_standard

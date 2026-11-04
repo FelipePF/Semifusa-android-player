@@ -121,6 +121,12 @@
     <string name="settings_real_waveform_desc">Decodes the real amplitude peaks of each track to draw the exact waveform in the player. Precomputed in the background during library scan and cached permanently. Initial processing may take some time and warm up the device depending on hardware, but it will never need to run again. The bar below shows how many tracks out of the total have had their spectrum processed. Recommended for flagship devices.</string>
     <string name="settings_preload_progress">Preloading waveforms</string>
     <string name="settings_library_storage">Library &amp; Storage</string>
+    <string name="settings_library_desc">Track display and storage options</string>
+    <string name="settings_track_display">Track Display</string>
+    <string name="settings_show_track_number">Show track number</string>
+    <string name="settings_show_track_number_desc">Hide to give more space and display longer song titles</string>
+    <string name="settings_show_track_duration">Show track duration</string>
+    <string name="settings_show_track_duration_desc">Hide to free up horizontal space for the song title</string>
 
     <string name="album_cover_style">Album cover style</string>
     <string name="album_cover_standard">Standard</string>

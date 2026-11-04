@@ -120,6 +120,12 @@
     <string name="settings_real_waveform_desc">Decodifica os picos reais de amplitude de cada faixa para desenhar a forma de onda exata no player. Pré-calculado em segundo plano durante a leitura da biblioteca e salvo em cache permanente. O processamento inicial pode demorar um pouco e aquecer o dispositivo dependendo do modelo, mas nunca mais precisará ser refeito. A barra abaixo indica quantas músicas do total já tiveram o espectro processado. Recomendado para celulares topo de linha (flagships).</string>
     <string name="settings_preload_progress">Pré-carregando formas de onda</string>
     <string name="settings_library_storage">Biblioteca e Armazenamento</string>
+    <string name="settings_library_desc">Exibição de faixas e opções de armazenamento</string>
+    <string name="settings_track_display">Exibição de Faixas</string>
+    <string name="settings_show_track_number">Exibir número da faixa</string>
+    <string name="settings_show_track_number_desc">Oculte para dar mais espaço e exibir títulos de músicas mais longos</string>
+    <string name="settings_show_track_duration">Exibir tempo da faixa</string>
+    <string name="settings_show_track_duration_desc">Oculte para liberar espaço horizontal para o nome da música</string>
 
     <string name="album_cover_style">Estilo da capa do álbum</string>
     <string name="album_cover_standard">Padrão</string>

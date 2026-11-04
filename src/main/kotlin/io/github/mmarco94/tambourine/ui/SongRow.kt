@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ import io.github.mmarco94.tambourine.data.SongListItem
 import io.github.mmarco94.tambourine.data.SongQueueController
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.playerController
+import io.github.mmarco94.tambourine.utils.Preferences
 import io.github.mmarco94.tambourine.utils.digits
 
 @Composable
@@ -116,6 +118,8 @@ private fun BaseSongRow(
     play: (shuffle: Boolean?) -> Unit,
 ) {
     val player = playerController.current
+    val showTrackNumberPref by Preferences.showTrackNumber.state
+    val showTrackDurationPref by Preferences.showTrackDuration.state
     ContextMenuArea(items = {
         listOf(
             ContextMenuItemWithIcon(Icons.Default.PlayCircle, Res.string.action_play) {
@@ -152,7 +156,7 @@ private fun BaseSongRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (showTrackNumber) {
+                if (showTrackNumber && showTrackNumberPref) {
                     val maxDigits = maxTrackNumber?.digits() ?: 0
                     SingleLineText(
                         song.track?.toString().orEmpty().padStart(maxDigits, ' '),
@@ -209,11 +213,13 @@ private fun BaseSongRow(
                 } else {
                     Text(song.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 }
-                SingleLineText(
-                    song.formattedLength,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                if (showTrackDurationPref) {
+                    SingleLineText(
+                        song.formattedLength,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
             }
         }
     }

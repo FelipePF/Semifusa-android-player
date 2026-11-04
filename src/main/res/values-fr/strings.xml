@@ -120,6 +120,12 @@
     <string name="settings_real_waveform_desc">Décode les pics réels d\'amplitude audio en arrière-plan et les met en cache. Le traitement initial peut prendre du temps et chauffer l\'appareil. La barre ci-dessous indique la progression des morceaux traités. Recommandé pour appareils haut de gamme.</string>
     <string name="settings_preload_progress">Préchargement des formes d\'onde</string>
     <string name="settings_library_storage">Bibliothèque &amp; Stockage</string>
+    <string name="settings_library_desc">Affichage des pistes et options de stockage</string>
+    <string name="settings_track_display">Affichage des Pistes</string>
+    <string name="settings_show_track_number">Afficher le numéro de piste</string>
+    <string name="settings_show_track_number_desc">Masquer pour donner plus d\'espace et afficher des titres plus longs</string>
+    <string name="settings_show_track_duration">Afficher la durée de la piste</string>
+    <string name="settings_show_track_duration_desc">Masquer pour libérer de l\'espace horizontal pour le titre</string>
 
     <string name="album_cover_style">Style de pochette d\'album</string>
     <string name="album_cover_standard">Standard</string>

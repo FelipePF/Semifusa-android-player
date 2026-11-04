@@ -120,6 +120,12 @@
     <string name="settings_real_waveform_desc">Dekodiert echte Audio-Amplitudenspitzen im Hintergrund. Im Cache gespeichert. Die Erstberechnung kann dauern und das Gerät erwärmen. Der Balken unten zeigt den Verarbeitungsfortschritt. Empfohlen für Flaggschiff-Geräte.</string>
     <string name="settings_preload_progress">Wellenformen vorladen</string>
     <string name="settings_library_storage">Bibliothek &amp; Speicher</string>
+    <string name="settings_library_desc">Titelanzeige und Speicheroptionen</string>
+    <string name="settings_track_display">Titelanzeige</string>
+    <string name="settings_show_track_number">Titelnummer anzeigen</string>
+    <string name="settings_show_track_number_desc">Ausblenden, um mehr Platz für längere Songtitel zu schaffen</string>
+    <string name="settings_show_track_duration">Titeldauer anzeigen</string>
+    <string name="settings_show_track_duration_desc">Ausblenden, um horizontalen Platz für den Songtitel freizugeben</string>
 
     <string name="album_cover_style">Album-Cover-Stil</string>
     <string name="album_cover_standard">Standard</string>

@@ -129,6 +129,20 @@ object Preferences {
         }
     )
 
+    val showTrackNumber = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("show_track_number", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("show_track_number", value)?.apply()
+        }
+    )
+
+    val showTrackDuration = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("show_track_duration", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("show_track_duration", value)?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()
