@@ -87,10 +87,12 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="theme_amoled">Amoled</string>
+    <string name="theme_wine">Wine</string>
     <string name="theme_auto_desc">Follow system theme</string>
     <string name="theme_dark_desc">Blurred album art background</string>
     <string name="theme_light_desc">Clean light appearance</string>
     <string name="theme_amoled_desc">Pure black background, battery saver</string>
+    <string name="theme_wine_desc">Deep dark burgundy red</string>
 
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_desc">Themes and app colors</string>

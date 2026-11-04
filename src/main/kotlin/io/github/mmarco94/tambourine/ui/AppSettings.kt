@@ -286,6 +286,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     TambourineTheme.UserPreference.LIGHT to (Res.string.theme_light to Res.string.theme_light_desc),
                                     TambourineTheme.UserPreference.DARK to (Res.string.theme_dark to Res.string.theme_dark_desc),
                                     TambourineTheme.UserPreference.AMOLED to (Res.string.theme_amoled to Res.string.theme_amoled_desc),
+                                    TambourineTheme.UserPreference.WINE to (Res.string.theme_wine to Res.string.theme_wine_desc),
                                 )
 
                                 for ((pref, labels) in themes) {

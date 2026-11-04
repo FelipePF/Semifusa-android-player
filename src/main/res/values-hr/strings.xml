@@ -89,10 +89,12 @@
     <string name="theme_dark">Tamna</string>
     <string name="theme_light">Svijetla</string>
     <string name="theme_amoled">Amoled</string>
+    <string name="theme_wine">Vino</string>
     <string name="theme_auto_desc">Prati temu sustava</string>
     <string name="theme_dark_desc">Zamućena naslovnica albuma u pozadini</string>
     <string name="theme_light_desc">Čist i svijetao izgled</string>
     <string name="theme_amoled_desc">Čista crna pozadina, štedi bateriju</string>
+    <string name="theme_wine_desc">Vrlo tamnocrvena boja vina</string>
 
     <string name="settings_appearance">Izgled</string>
     <string name="settings_appearance_desc">Teme i boje aplikacije</string>

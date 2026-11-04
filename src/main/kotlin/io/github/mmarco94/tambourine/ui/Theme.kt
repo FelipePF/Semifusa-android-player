@@ -12,6 +12,7 @@ import io.github.mmarco94.tambourine.generated.resources.theme_amoled
 import io.github.mmarco94.tambourine.generated.resources.theme_auto
 import io.github.mmarco94.tambourine.generated.resources.theme_dark
 import io.github.mmarco94.tambourine.generated.resources.theme_light
+import io.github.mmarco94.tambourine.generated.resources.theme_wine
 import io.github.mmarco94.tambourine.utils.HSLColor
 import io.github.mmarco94.tambourine.utils.Preferences
 import io.github.mmarco94.tambourine.utils.hsb
@@ -30,6 +31,7 @@ object TambourineTheme {
         LIGHT(Res.string.theme_light),
         DARK(Res.string.theme_dark),
         AMOLED(Res.string.theme_amoled),
+        WINE(Res.string.theme_wine),
     }
 
     val shapes: Shapes = Shapes(
@@ -50,6 +52,7 @@ object TambourineTheme {
         val light: ColorScheme,
         val dark: ColorScheme,
         val amoled: ColorScheme,
+        val wine: ColorScheme,
     ) {
         @Composable
         fun auto(): ColorScheme {
@@ -58,6 +61,7 @@ object TambourineTheme {
                 UserPreference.LIGHT -> light
                 UserPreference.DARK -> dark
                 UserPreference.AMOLED -> amoled
+                UserPreference.WINE -> wine
                 UserPreference.AUTO -> when (LocalAppearanceSettings.current.colorScheme) {
                     AppearanceSettings.ColorSchemePreference.LIGHT -> light
                     AppearanceSettings.ColorSchemePreference.NO_PREFERENCE -> light
@@ -155,6 +159,30 @@ object TambourineTheme {
                 tertiaryContainer = tertiary.lighter().color,
                 onTertiaryContainer = tertiary.lighter().contrast().color,
                 outlineVariant = Color.Black.copy(alpha = 0.1f),
+            ),
+            wine = darkColorScheme(
+                primary = Color(0xFFE27D8C),
+                onPrimary = Color(0xFF4D0014),
+                primaryContainer = Color(0xFF800020), // Burgundy clássico (#800020)
+                onPrimaryContainer = Color(0xFFFFD9DF),
+                surface = Color(0xFF200910), // Vermelho vinho muito escuro
+                onSurface = Color(0xFFF7E4E7),
+                background = Color(0xFF17050A), // Fundo vinho profundo
+                onBackground = Color(0xFFF7E4E7),
+                surfaceContainer = Color(0xFF220A11),
+                surfaceContainerLow = Color(0xFF1B070D),
+                surfaceContainerLowest = Color(0xFF130408),
+                surfaceContainerHigh = Color(0xFF2B0E17),
+                surfaceContainerHighest = Color(0xFF35121D),
+                secondary = Color(0xFFDCA1AB),
+                onSecondary = Color(0xFF44121C),
+                secondaryContainer = Color(0xFF5D1020), // Deep Merlot (#5D1020)
+                onSecondaryContainer = Color(0xFFFFD9DF),
+                tertiary = Color(0xFFE5A48F),
+                onTertiary = Color(0xFF4B1809),
+                tertiaryContainer = Color(0xFF672A19),
+                onTertiaryContainer = Color(0xFFFFDBCF),
+                outlineVariant = Color(0xFFE27D8C).copy(alpha = 0.2f),
             )
         )
     }

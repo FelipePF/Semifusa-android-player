@@ -87,10 +87,12 @@
     <string name="theme_dark">Oscuro</string>
     <string name="theme_light">Claro</string>
     <string name="theme_amoled">Amoled</string>
+    <string name="theme_wine">Vino</string>
     <string name="theme_auto_desc">Seguir tema del sistema</string>
     <string name="theme_dark_desc">Fondo con portada del álbum desenfocada</string>
     <string name="theme_light_desc">Apariencia clara y limpia</string>
     <string name="theme_amoled_desc">Fondo negro puro, ahorro de batería</string>
+    <string name="theme_wine_desc">Rojo vino muy oscuro</string>
 
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_appearance_desc">Temas y colores de la aplicación</string>

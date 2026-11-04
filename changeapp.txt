@@ -241,6 +241,27 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 - **Configuração na Interface:**
   - Adicionado switch na aba **Áudio** das Configurações (`AppSettings.kt`) para ativar/desativar "Áudio mono", com textos e descrições localizados em todos os 8 idiomas suportados.
 
+### 2.24. Novo Tema Visual: "Vinho" (Wine / Deep Burgundy) (`Theme.kt`, `AppSettings.kt`, `Res.kt`, strings)
+- **Cores Precisas Selecionadas:**
+  - `primary = Color(0xFFE27D8C)` (Rose wine elegante de alto contraste)
+  - `primaryContainer = Color(0xFF800020)` (Burgundy clássico / Vinho `#800020`)
+  - `background = Color(0xFF17050A)` (Vermelho vinho muito escuro e profundo, sem reflexos agressivos)
+  - `surface = Color(0xFF200910)` (Superfície vinho escuro refinada)
+  - `secondaryContainer = Color(0xFF5D1020)` (Merlot escuro `#5D1020`)
+- Integrado ao `TambourineTheme.UserPreference.WINE`, exibido na aba **Aparência** das Configurações com descrição traduzida nos 8 idiomas do app.
+- No `AlbumCoverBackground`, renderiza um tom de vinho aveludado e profundo com sobreposição da arte do álbum.
+
+### 2.25. Reestruturação do Player no Modo Dobrado / Celular Normal (`PlayerUI.kt`, `App.kt`)
+- **Paridade com o Modo Desdobrado (Layout Moderno e Ergonômico):**
+  - **Botões na Base da Tela:** Os botões de configurações e fechar app foram movidos do topo para a barra inferior (`PlayerBottomBar`), eliminando qualquer obstrução visual sobre a capa do álbum ou título.
+  - **Barra de Volume Substituída por Botão com Popup:** O controle de volume deslizante horizontal foi substituído pelo botão de volume na barra inferior (ao lado de Biblioteca/Home e Fila), abrindo um popup flutuante elegante com a porcentagem e o slider de volume quando tocado.
+  - **Centralização Geométrica dos Controles de Reprodução:**
+    - Com o espaço vertical liberado pela remoção do volume deslizante, a fileira de reprodução (aleatório, retroceder, play/pause, avançar, repetir e letras) agora utiliza pesos equalizados (`weight(1f)`) acima e abaixo, descontando com precisão os 60dp da barra inferior.
+    - A distância da linha do tempo/especificações até os botões de reprodução é **rigorosamente idêntica** à distância dos botões de reprodução até a barra inferior.
+  - **Botões de Reprodução Maiores e Responsivos:** Botões ampliados (Play/Pause de até 60dp, avançar/retroceder de 48dp, modos de 44dp) com ajuste dinâmico para telas estreitas (<380dp), garantindo toque fácil e centralização absoluta sem quebras horizontais.
+  - **Capa do Álbum Perfeita 1:1:** Altura da capa universalmente calculada a partir da largura da tela (`totalWidth`), limitada protetivamente para nunca invadir os controles e sem nenhum corte de imagem.
+  - **Transição de Barra Limpa em `App.kt`:** Quando o usuário está na tela do Player (`selectedPanel == PLAYER`), a `BottomBar` geral da biblioteca é ocultada e substituída pela barra do Player (`PlayerBottomBar`). Ao tocar em Biblioteca ou Fila, a navegação retorna suavemente às abas principais.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

@@ -83,10 +83,12 @@ val Res.string.theme_auto get() = R.string.theme_auto
 val Res.string.theme_dark get() = R.string.theme_dark
 val Res.string.theme_light get() = R.string.theme_light
 val Res.string.theme_amoled get() = R.string.theme_amoled
+val Res.string.theme_wine get() = R.string.theme_wine
 val Res.string.theme_auto_desc get() = R.string.theme_auto_desc
 val Res.string.theme_dark_desc get() = R.string.theme_dark_desc
 val Res.string.theme_light_desc get() = R.string.theme_light_desc
 val Res.string.theme_amoled_desc get() = R.string.theme_amoled_desc
+val Res.string.theme_wine_desc get() = R.string.theme_wine_desc
 
 val Res.string.settings_appearance get() = R.string.settings_appearance
 val Res.string.settings_appearance_desc get() = R.string.settings_appearance_desc

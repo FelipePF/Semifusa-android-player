@@ -121,7 +121,7 @@ fun App(
                                     selectLibraryTab = selectLibraryTab,
                                 )
                             }
-                            if (!large) {
+                            if (!large && selectedPanel != PLAYER) {
                                 HorizontalDivider()
                                 BottomBar(selectedPanel, selectPanel)
                             }

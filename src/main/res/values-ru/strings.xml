@@ -89,10 +89,12 @@
     <string name="theme_dark">Тёмная</string>
     <string name="theme_light">Светлая</string>
     <string name="theme_amoled">Amoled</string>
+    <string name="theme_wine">Винный</string>
     <string name="theme_auto_desc">Как в системе</string>
     <string name="theme_dark_desc">Размытая обложка альбома на фоне</string>
     <string name="theme_light_desc">Чистое светлое оформление</string>
     <string name="theme_amoled_desc">Чистый черный цвет, экономия батареи</string>
+    <string name="theme_wine_desc">Очень темно-красный винный</string>
 
     <string name="settings_appearance">Внешний вид</string>
     <string name="settings_appearance_desc">Темы и цвета приложения</string>
