@@ -205,7 +205,9 @@ fun PlayerUI(
                             totalWidth = totalWidth,
                         )
                         Spacer(Modifier.weight(1f))
-                        Spacer(Modifier.height(60.dp))
+                        if (large) {
+                            Spacer(Modifier.height(60.dp))
+                        }
                     }
                 }
 
@@ -218,14 +220,15 @@ fun PlayerUI(
                 }
             }
 
-            if (shouldMoveControlsToBottom) {
-                PlayerBottomBar(
+            if (shouldMoveControlsToBottom && large) {
+                TambourineBottomBar(
                     selectedPanel = selectedPanel!!,
                     selectPanel = selectPanel!!,
                     openSettings = openSettings,
                     closeApp = closeApp,
                     player = player,
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    panels = listOf(Panel.LIBRARY, Panel.QUEUE),
                 )
             }
 
@@ -327,118 +330,6 @@ private fun PlaybackControlsRow(
                 size = modeSize,
                 iconModifier = Modifier.size(modeIconSize),
             ) { setShowLyrics(!showLyrics) }
-        }
-    }
-}
-
-@Composable
-private fun PlayerBottomBar(
-    selectedPanel: Panel,
-    selectPanel: (Panel) -> Unit,
-    openSettings: () -> Unit,
-    closeApp: () -> Unit,
-    player: PlayerController,
-    modifier: Modifier = Modifier,
-) {
-    val useSystemDecorations by Preferences.useSystemDecorations.state
-    var showVolumePopup by remember { mutableStateOf(false) }
-    val level = player.level
-    val volumeIcon = when {
-        level == 0f -> Icons.AutoMirrored.Filled.VolumeOff
-        level < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown
-        else -> Icons.AutoMirrored.Filled.VolumeUp
-    }
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp)
-            .navigationBarsPadding(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            IconButton(
-                onClick = { selectPanel(Panel.LIBRARY) },
-                modifier = Modifier.background(
-                    color = if (selectedPanel == Panel.LIBRARY) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                    shape = CircleShape
-                )
-            ) {
-                Icon(
-                    Icons.Default.Home,
-                    stringResource(Res.string.main_menu_library),
-                    tint = if (selectedPanel == Panel.LIBRARY) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                )
-            }
-            IconButton(
-                onClick = { selectPanel(Panel.QUEUE) },
-                modifier = Modifier.background(
-                    color = if (selectedPanel == Panel.QUEUE) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                    shape = CircleShape
-                )
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.QueueMusic,
-                    stringResource(Res.string.main_menu_queue),
-                    tint = if (selectedPanel == Panel.QUEUE) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                )
-            }
-            Box {
-                IconButton(
-                    onClick = { showVolumePopup = !showVolumePopup },
-                    modifier = Modifier.background(
-                        color = if (showVolumePopup) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                        shape = CircleShape
-                    )
-                ) {
-                    Icon(
-                        volumeIcon,
-                        stringResource(Res.string.settings_audio),
-                        tint = if (showVolumePopup) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                DropdownMenu(
-                    expanded = showVolumePopup,
-                    onDismissRequest = { showVolumePopup = false },
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = "${(level * 100).roundToInt()}%",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        VolumeSlider(player)
-                    }
-                }
-            }
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            AppSettingsButton(Modifier, openSettings)
-            if (!useSystemDecorations) {
-                IconButton(
-                    onClick = closeApp,
-                    modifier = Modifier.background(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                        shape = CircleShape
-                    )
-                ) {
-                    Icon(
-                        Icons.Default.Close,
-                        stringResource(Res.string.action_close_app),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
         }
     }
 }

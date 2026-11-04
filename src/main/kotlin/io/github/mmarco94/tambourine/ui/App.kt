@@ -121,9 +121,14 @@ fun App(
                                     selectLibraryTab = selectLibraryTab,
                                 )
                             }
-                            if (!large && selectedPanel != PLAYER) {
-                                HorizontalDivider()
-                                BottomBar(selectedPanel, selectPanel)
+                            if (!large) {
+                                TambourineBottomBar(
+                                    selectedPanel = selectedPanel,
+                                    selectPanel = selectPanel,
+                                    openSettings = openSettings,
+                                    closeApp = closeApp,
+                                    player = player,
+                                )
                             }
                         }
                     }
@@ -201,7 +206,7 @@ private fun MainContent(
 
     var showLyrics by remember { mutableStateOf(true) }
     PanelContainer(modifier, Panel.entriesSet, visiblePanels) { panel ->
-        val showToolbar = !large || panel == PLAYER
+        val showToolbar = false
         when (panel) {
             LIBRARY -> LibraryContainer(
                 library = libraryExtended,
@@ -273,33 +278,6 @@ private fun MainContent(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun BottomBar(
-    selectedPanel: Panel,
-    selectPanel: (Panel) -> Unit,
-) {
-    NavigationBar(
-        containerColor = Color.Transparent,
-        modifier = Modifier.navigationBarsPadding(),
-    ) {
-        Panel.entries.forEach { panel ->
-            NavigationBarItem(
-                panel == selectedPanel,
-                onClick = { selectPanel(panel) },
-                icon = { Icon(panel.icon, null) },
-                alwaysShowLabel = false,
-                label = {
-                    SingleLineText(
-                        stringResource(panel.label),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            )
         }
     }
 }

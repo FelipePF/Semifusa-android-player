@@ -262,6 +262,18 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - **Capa do Álbum Perfeita 1:1:** Altura da capa universalmente calculada a partir da largura da tela (`totalWidth`), limitada protetivamente para nunca invadir os controles e sem nenhum corte de imagem.
   - **Transição de Barra Limpa em `App.kt`:** Quando o usuário está na tela do Player (`selectedPanel == PLAYER`), a `BottomBar` geral da biblioteca é ocultada e substituída pela barra do Player (`PlayerBottomBar`). Ao tocar em Biblioteca ou Fila, a navegação retorna suavemente às abas principais.
 
+### 2.26. Unificação da Barra Inferior com Botões Circulares e Indicador Ativo (`TambourineBottomBar.kt`, `App.kt`, `PlayerUI.kt`, `AppToolbar.kt`)
+- **Estilo de Botões Circulares Unificado para Fila e Biblioteca (Modo Normal e Dobrado):**
+  - Toda a navegação inferior foi padronizada com o mesmo estilo moderno e circular do player (`IconButton` circular de 40dp com fundo translúcido `surface.copy(alpha = 0.5f)` e raio arredondado perfeito).
+  - Remoção completa do antigo `NavigationBar` padrão do Material 3 e seu divisor horizontal que destoava do restante do design.
+- **Indicador Visual de Painel Selecionado (Indicador Ativo):**
+  - **Duplo Indicativo de Seleção:**
+    1. **Contêiner Ativo:** O botão da aba atualmente selecionada (Biblioteca, Fila ou Player) recebe destaque com `MaterialTheme.colorScheme.primaryContainer` e ícone com `onPrimaryContainer`.
+    2. **Cápsula Indicadora Inferior:** Logo abaixo de cada botão de navegação, há uma pílula indicadora arredondada (`14.dp x 3.dp`) preenchida com a cor primária de destaque (`primary`, ex: Vinho, Azul, etc.).
+  - **Animação Fluida:** Transições animadas suaves (`animateDpAsState` e `animateColorAsState`) para largura, cor e tintagem ao trocar entre Biblioteca, Fila e Tocando Agora, com altura e espaçamento geométrico fixos (zero pulo de tela).
+- **Acesso Integrado a Volume e Configurações em Todas as Telas:**
+  - O botão de Volume com popup flutuante e o botão de Configurações (`AppSettingsButton` circular de 40dp) agora ficam permanentemente acessíveis na barra inferior tanto na Biblioteca quanto na Fila e no Player, eliminando botões redundantes no topo da tela.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

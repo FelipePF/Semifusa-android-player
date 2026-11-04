@@ -56,22 +56,25 @@ fun AppToolbar(
 
 @Composable
 fun AppSettingsButton(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     openSettings: () -> Unit,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     Box(modifier) {
         IconButton(
             onClick = { showMenu = !showMenu },
-            modifier = Modifier.background(
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                shape = CircleShape
-            )
+            modifier = Modifier
+                .size(40.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                    shape = CircleShape
+                )
         ) {
             Icon(
                 Icons.Default.MoreVert,
                 stringResource(Res.string.action_open_menu),
-                tint = MaterialTheme.colorScheme.onSurface
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                modifier = Modifier.size(22.dp)
             )
         }
         DropdownMenu(
