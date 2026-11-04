@@ -110,6 +110,9 @@
     <string name="language_system_default">Predefinito del sistema</string>
     <string name="settings_audio_specs">Specifiche audio</string>
     <string name="settings_audio_specs_desc">Mostra profondità di bit, frequenza di campionamento e formato nel player</string>
+    <string name="settings_audio_channels">Canali audio</string>
+    <string name="settings_mono_audio">Audio mono</string>
+    <string name="settings_mono_audio_desc">Combina i canali audio sinistro e destro in entrambe le orecchie</string>
     <string name="settings_waveform">Forma d\'onda</string>
     <string name="settings_real_waveform">Forma d\'onda audio reale</string>
     <string name="settings_real_waveform_desc">Decodifica i picchi reali di ampiezza audio in background. Salvata in cache. L\'elaborazione iniziale può richiedere tempo e riscaldare il dispositivo. La barra sottostante mostra l\'avanzamento delle tracce elaborate. Consigliata per dispositivi flagship.</string>

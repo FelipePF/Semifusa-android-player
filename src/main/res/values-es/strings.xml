@@ -111,6 +111,9 @@
     <string name="language_system_default">Predeterminado del sistema</string>
     <string name="settings_audio_specs">Especificaciones de audio</string>
     <string name="settings_audio_specs_desc">Mostrar profundidad de bits, frecuencia de muestreo y formato en el reproductor</string>
+    <string name="settings_audio_channels">Canales de audio</string>
+    <string name="settings_mono_audio">Audio mono</string>
+    <string name="settings_mono_audio_desc">Combina los canales de audio izquierdo y derecho en ambos oídos</string>
     <string name="settings_waveform">Forma de onda</string>
     <string name="settings_real_waveform">Forma de onda real de audio</string>
     <string name="settings_real_waveform_desc">Decodifica los picos reales de amplitud de cada pista para dibujar la forma de onda exacta en el reproductor. Precálculo en segundo plano durante el escaneo de la biblioteca y guardado en caché permanente. El procesamiento inicial puede tardar un tiempo y calentar el dispositivo según el modelo, pero nunca volverá a ejecutarse. La barra inferior muestra cuántas pistas del total ya tienen su espectro procesado. Recomendado para dispositivos de gama alta (flagships).</string>

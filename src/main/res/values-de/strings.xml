@@ -110,6 +110,9 @@
     <string name="language_system_default">Systemstandard</string>
     <string name="settings_audio_specs">Audio-Spezifikationen</string>
     <string name="settings_audio_specs_desc">Bittiefe, Samplerate und Format im Player anzeigen</string>
+    <string name="settings_audio_channels">Audiokanäle</string>
+    <string name="settings_mono_audio">Mono-Audio</string>
+    <string name="settings_mono_audio_desc">Kombiniert den linken und rechten Audiokanal auf beiden Ohren</string>
     <string name="settings_waveform">Wellenform</string>
     <string name="settings_real_waveform">Echte Audio-Wellenform</string>
     <string name="settings_real_waveform_desc">Dekodiert echte Audio-Amplitudenspitzen im Hintergrund. Im Cache gespeichert. Die Erstberechnung kann dauern und das Gerät erwärmen. Der Balken unten zeigt den Verarbeitungsfortschritt. Empfohlen für Flaggschiff-Geräte.</string>

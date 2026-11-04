@@ -122,6 +122,13 @@ object Preferences {
         }
     )
 
+    val monoAudio = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("mono_audio", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("mono_audio", value)?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()

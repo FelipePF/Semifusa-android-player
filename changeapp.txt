@@ -225,6 +225,22 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     - Créditos ao criador original: **mmarco94**, criador do player Tambourine desktop.
   - Totalmente localizado em todos os 8 idiomas suportados (Português, Espanhol, Inglês, Alemão, Francês, Italiano, Russo e Croata).
 
+### 2.23. Migração do Motor para AndroidX Media3 / ExoPlayer e Chave de Saída Mono/Estéreo (`PlayerController.kt`, `MonoAudioProcessor.kt`, `Preferences.kt`, `AppSettings.kt`)
+- **Migração para AndroidX Media3 (ExoPlayer 1.5.1):**
+  - Substituído o legado `android.media.MediaPlayer` pelo motor de áudio moderno `androidx.media3.exoplayer.ExoPlayer`.
+  - **Eliminação de Travamentos e ANR:** A posição e o estado de reprodução agora são gerenciados na própria memória do processo via relógio interno do ExoPlayer, eliminando por completo chamadas síncronas de IPC (Binder) com o `mediaserver` do Android que causavam engasgos em CPUs fracas e aparelhos antigos.
+  - **Gapless Playback e Seek Instantâneo:** O ExoPlayer oferece transições contínuas entre faixas (sem silêncios ou cliques) e busca de posição assíncrona precisa sem estouros de buffer.
+  - **Compatibilidade e Otimização:** Mantida compatibilidade total (`minSdk = 26` até Android 15). Graças à minificação R8/ProGuard personalizada, apenas os módulos estritamente necessários de áudio foram compilados, mantendo o APK ultra leve.
+- **Processador de Áudio com Mixagem Mono em Tempo Real (`MonoAudioProcessor.kt`):**
+  - Implementado `MonoAudioProcessor` estendendo `BaseAudioProcessor` do Media3, acoplado diretamente ao `DefaultAudioSink`.
+  - **"Escovando Bits" / Performance Extrema:**
+    - Em modo **Estéreo (Padrão)**: age como pass-through direto, bit-a-bit (*bit-perfect*), sem qualquer alteração nas amostras PCM originais.
+    - Em modo **Mono**: realiza o downmixing PCM em tempo real somando os canais esquerdo e direito e dividindo por 2 com operadores binários rápidos (`((l + r) shr 1)` em PCM 16-bit e `(l + r) * 0.5f` em PCM Float), duplicando o sinal idêntico para ambos os lados.
+    - Zero alocações de memória no heap durante a reprodução contínua (reutilização de `ByteBuffer` via `replaceOutputBuffer`).
+    - Propriedade `@Volatile var isMonoEnabled`: permite ligar ou desligar a mixagem mono instantaneamente durante a reprodução da música, sem cortes, sem pausa e sem recriar o player.
+- **Configuração na Interface:**
+  - Adicionado switch na aba **Áudio** das Configurações (`AppSettings.kt`) para ativar/desativar "Áudio mono", com textos e descrições localizados em todos os 8 idiomas suportados.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

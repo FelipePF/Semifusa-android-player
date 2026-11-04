@@ -1,24 +1,32 @@
 package io.github.mmarco94.tambourine.audio
 
 import android.content.ContentUris
-import android.media.AudioAttributes
+import android.content.Context
 import android.media.MediaMetadata
-import android.media.MediaPlayer
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
-import android.os.PowerManager
+import android.net.Uri
+import android.os.Looper
 import android.provider.MediaStore
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.data.Library
 import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.data.SongQueue
+import io.github.mmarco94.tambourine.utils.Preferences
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
-import java.io.FileInputStream
 import kotlin.io.path.exists
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -61,7 +69,6 @@ class PlayerController(
     data class CurrentlyPlaying(
         val jobsScope: CoroutineScope,
         val queue: SongQueue,
-        val mediaPlayer: MediaPlayer,
         val decodedSongData: StateFlow<SongDecoder.DecodedSongData?>,
     )
 
@@ -90,7 +97,7 @@ class PlayerController(
         }
 
         /**
-         * Pure, lock-free position calculation safe to call on the UI thread without blocking on JNI/Binder IPC.
+         * Pure, lock-free position calculation safe to call on the UI thread without blocking.
          */
         fun calculateCurrentPosition(now: Instant): Duration {
             val actualPosition = position.position
@@ -105,19 +112,13 @@ class PlayerController(
             return actualPosition + elapsed
         }
 
-        /**
-         * Reads the hardware MediaPlayer position on a background thread when transitioning state.
-         */
-        fun queryMediaPlayerPosition(now: Instant): Duration {
-            val mp = currentlyPlaying?.mediaPlayer
-            if (mp != null) {
-                try {
-                    val posMs = mp.currentPosition
-                    if (posMs >= 0) {
-                        return posMs.milliseconds
-                    }
-                } catch (_: Exception) {
+        fun queryPosition(player: ExoPlayer, now: Instant): Duration {
+            try {
+                val posMs = player.currentPosition
+                if (posMs >= 0) {
+                    return posMs.milliseconds
                 }
+            } catch (_: Exception) {
             }
             return calculateCurrentPosition(now)
         }
@@ -128,6 +129,46 @@ class PlayerController(
     val queue by derivedStateOf { observableState.currentlyPlaying?.queue }
     val pause by derivedStateOf { observableState.pause }
     val position by derivedStateOf { observableState.position }
+
+    private val monoAudioProcessor = MonoAudioProcessor().apply {
+        isMonoEnabled = Preferences.monoAudio.get()
+    }
+
+    private val exoPlayer: ExoPlayer by lazy {
+        val ctx = AppContextHolder.appContext ?: throw IllegalStateException("AppContext is null")
+        val renderersFactory = object : DefaultRenderersFactory(ctx) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink {
+                return DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(monoAudioProcessor))
+                    .build()
+            }
+        }
+        ExoPlayer.Builder(ctx, renderersFactory)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .setUsage(C.USAGE_MEDIA)
+                    .build(),
+                false
+            )
+            .setLooper(Looper.getMainLooper())
+            .build().apply {
+                addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_ENDED) {
+                            commandChannel.trySend(PlayerCommand.TrackFinished)
+                        }
+                    }
+                })
+            }
+    }
 
     private val mediaSession: MediaSession? = try {
         AppContextHolder.appContext?.let { ctx ->
@@ -314,46 +355,32 @@ class PlayerController(
         }
     }
 
-    private fun createAndPrepareMediaPlayer(song: Song, level: Float, initialPosition: Duration): CurrentlyPlaying? {
-        val mp = MediaPlayer()
+    private fun buildMediaItem(song: Song): MediaItem? {
+        val ctx = AppContextHolder.appContext ?: return null
+        val pathStr = song.file.toString()
+        val uri: Uri = if (pathStr.startsWith("/mediastore/")) {
+            val id = pathStr.removePrefix("/mediastore/").substringBefore('/').toLongOrNull() ?: return null
+            ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+        } else if (song.file.exists()) {
+            Uri.fromFile(song.file.toFile())
+        } else {
+            return null
+        }
+        return MediaItem.fromUri(uri)
+    }
+
+    private fun playSong(song: Song, initialPosition: Duration, startPlaying: Boolean): CurrentlyPlaying? {
+        val mediaItem = buildMediaItem(song) ?: return null
         try {
-            val ctx = AppContextHolder.appContext
-            if (ctx != null) {
-                try {
-                    mp.setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK)
-                } catch (_: Exception) {
-                }
-            }
-            mp.setAudioAttributes(
-                AudioAttributes.Builder()
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .build()
-            )
-            val pathStr = song.file.toString()
-            if (pathStr.startsWith("/mediastore/") && ctx != null) {
-                val id = pathStr.removePrefix("/mediastore/").substringBefore('/').toLongOrNull() ?: return null
-                val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-                mp.setDataSource(ctx, uri)
-            } else if (song.file.exists()) {
-                FileInputStream(song.file.toFile()).use { fis ->
-                    mp.setDataSource(fis.fd)
-                }
+            val player = exoPlayer
+            val seekMs = initialPosition.inWholeMilliseconds.coerceAtLeast(0)
+            player.setMediaItem(mediaItem, seekMs)
+            player.prepare()
+            if (startPlaying) {
+                player.play()
             } else {
-                mp.release()
-                return null
+                player.pause()
             }
-
-            mp.prepare()
-            mp.setVolume(level, level)
-            val seekMs = initialPosition.inWholeMilliseconds.toInt().coerceAtLeast(0)
-            if (seekMs > 0) {
-                mp.seekTo(seekMs)
-            }
-            mp.setOnCompletionListener {
-                commandChannel.trySend(PlayerCommand.TrackFinished)
-            }
-
             val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
             val decoder = SongDecoder(song)
             decoder.start(scope)
@@ -365,15 +392,10 @@ class PlayerController(
                     songsByKey = mapOf(song.uniqueKey to song),
                     position = 0
                 ),
-                mediaPlayer = mp,
                 decodedSongData = decoder.decodedSongData
             )
         } catch (e: Exception) {
-            logger.error(e) { "Cannot prepare MediaPlayer for ${song.title}" }
-            try {
-                mp.release()
-            } catch (_: Exception) {
-            }
+            logger.error(e) { "Cannot prepare ExoPlayer for ${song.title}" }
             return null
         }
     }
@@ -381,17 +403,6 @@ class PlayerController(
     private fun releaseCurrent(cp: CurrentlyPlaying?) {
         cp ?: return
         cp.jobsScope.cancel()
-        try {
-            cp.mediaPlayer.setOnCompletionListener(null)
-            if (cp.mediaPlayer.isPlaying) {
-                cp.mediaPlayer.stop()
-            }
-        } catch (_: Exception) {
-        }
-        try {
-            cp.mediaPlayer.release()
-        } catch (_: Exception) {
-        }
     }
 
     private fun applyQueueChange(
@@ -401,6 +412,11 @@ class PlayerController(
     ): State {
         if (newQueue == null) {
             releaseCurrent(currentState.currentlyPlaying)
+            try {
+                exoPlayer.stop()
+                exoPlayer.clearMediaItems()
+            } catch (_: Exception) {
+            }
             return currentState.copy(
                 currentlyPlaying = null,
                 position = PositionState(ZERO),
@@ -416,81 +432,54 @@ class PlayerController(
                 Position.Beginning, Position.Current -> ZERO
                 is Position.Specific -> position.time
             }
-            val prepared = createAndPrepareMediaPlayer(newSong, currentState.level, targetPos)
+            val prepared = playSong(newSong, targetPos, !currentState.pause)
                 ?: return currentState.copy(
                     currentlyPlaying = null,
                     position = PositionState(ZERO),
                     pause = true,
                 )
             val withQueue = prepared.copy(queue = newQueue)
-            if (!currentState.pause) {
-                try {
-                    withQueue.mediaPlayer.start()
-                } catch (_: Exception) {
-                }
-            }
             return currentState.copy(
                 currentlyPlaying = withQueue,
                 position = PositionState(targetPos),
             )
         } else {
             val updatedCp = currentCp.copy(queue = newQueue)
-            var recreateNeeded = false
             val newPosDuration = when (position) {
                 Position.Beginning -> {
                     try {
-                        updatedCp.mediaPlayer.seekTo(0)
+                        exoPlayer.seekTo(0)
                         if (!currentState.pause) {
-                            updatedCp.mediaPlayer.start()
+                            exoPlayer.play()
                         }
                     } catch (e: Exception) {
-                        logger.warn(e) { "MediaPlayer failed to seek/start at beginning, will recreate" }
-                        recreateNeeded = true
+                        logger.warn(e) { "ExoPlayer failed to seek to beginning" }
                     }
                     ZERO
                 }
                 is Position.Specific -> {
-                    val ms = position.time.inWholeMilliseconds.toInt().coerceAtLeast(0)
+                    val ms = position.time.inWholeMilliseconds.coerceAtLeast(0)
                     try {
-                        updatedCp.mediaPlayer.seekTo(ms)
-                        if (!currentState.pause && !updatedCp.mediaPlayer.isPlaying) {
-                            updatedCp.mediaPlayer.start()
+                        exoPlayer.seekTo(ms)
+                        if (!currentState.pause && !exoPlayer.isPlaying) {
+                            exoPlayer.play()
                         }
                     } catch (e: Exception) {
-                        logger.warn(e) { "MediaPlayer failed to seek/start at $ms ms, will recreate" }
-                        recreateNeeded = true
+                        logger.warn(e) { "ExoPlayer failed to seek to $ms ms" }
                     }
                     position.time
                 }
                 Position.Current -> {
                     if (!currentState.pause) {
                         try {
-                            if (!updatedCp.mediaPlayer.isPlaying) {
-                                updatedCp.mediaPlayer.start()
+                            if (!exoPlayer.isPlaying) {
+                                exoPlayer.play()
                             }
                         } catch (e: Exception) {
-                            logger.warn(e) { "MediaPlayer failed to resume, will recreate" }
-                            recreateNeeded = true
+                            logger.warn(e) { "ExoPlayer failed to resume" }
                         }
                     }
-                    currentState.queryMediaPlayerPosition(Clock.System.now())
-                }
-            }
-
-            if (recreateNeeded) {
-                releaseCurrent(currentCp)
-                val prepared = createAndPrepareMediaPlayer(newSong, currentState.level, newPosDuration)
-                if (prepared != null) {
-                    if (!currentState.pause) {
-                        try {
-                            prepared.mediaPlayer.start()
-                        } catch (_: Exception) {
-                        }
-                    }
-                    return currentState.copy(
-                        currentlyPlaying = prepared.copy(queue = newQueue),
-                        position = PositionState(newPosDuration),
-                    )
+                    currentState.queryPosition(exoPlayer, Clock.System.now())
                 }
             }
 
@@ -511,8 +500,15 @@ class PlayerController(
                     }
                 }
         }
-        // Run MediaPlayer commands on Dispatchers.IO so MediaPlayer JNI/Binder operations never block the Main UI thread
-        coroutineScope.launch(Dispatchers.IO) {
+
+        coroutineScope.launch {
+            Preferences.monoAudio.flow.collect { isMono ->
+                monoAudioProcessor.isMonoEnabled = isMono
+            }
+        }
+
+        // Run ExoPlayer commands on Dispatchers.Main.immediate so audio playback and UI states are strictly synchronized
+        coroutineScope.launch(Dispatchers.Main.immediate) {
             var state = State.initial
             for (cmd in commandChannel) {
                 val prevSongKey = state.currentlyPlaying?.queue?.currentSongKey
@@ -523,39 +519,38 @@ class PlayerController(
                         applyQueueChange(state, newQueue, newPos)
                     }
                     is PlayerCommand.Play -> {
-                        state.currentlyPlaying?.mediaPlayer?.let { mp ->
-                            try {
-                                if (!mp.isPlaying) mp.start()
-                            } catch (_: Exception) {
+                        try {
+                            if (state.currentlyPlaying != null) {
+                                exoPlayer.play()
                             }
+                        } catch (_: Exception) {
+                            logger.warn { "ExoPlayer failed to play" }
                         }
-                        val pos = state.queryMediaPlayerPosition(Clock.System.now())
+                        val pos = state.queryPosition(exoPlayer, Clock.System.now())
                         state.copy(pause = false, position = PositionState(pos))
                     }
                     is PlayerCommand.Pause -> {
-                        val pos = state.queryMediaPlayerPosition(Clock.System.now())
-                        state.currentlyPlaying?.mediaPlayer?.let { mp ->
-                            try {
-                                if (mp.isPlaying) mp.pause()
-                            } catch (_: Exception) {
-                            }
+                        val pos = state.queryPosition(exoPlayer, Clock.System.now())
+                        try {
+                            exoPlayer.pause()
+                        } catch (_: Exception) {
+                            logger.warn { "ExoPlayer failed to pause" }
                         }
                         state.copy(pause = true, position = PositionState(pos))
                     }
                     is PlayerCommand.SeekingStart -> state.copy(seeking = true)
                     is PlayerCommand.SeekDone -> {
-                        val pos = state.queryMediaPlayerPosition(Clock.System.now())
+                        val pos = state.queryPosition(exoPlayer, Clock.System.now())
                         state.copy(seeking = false, position = PositionState(pos))
                     }
                     is PlayerCommand.EnterLowLatencyMode -> state.copy(lowLatencyMode = true)
                     is PlayerCommand.ExitLowLatencyMode -> state.copy(lowLatencyMode = false)
                     is PlayerCommand.SetLevel -> {
                         val lvl = cmd.level.coerceIn(0f, 1f)
-                        state.currentlyPlaying?.mediaPlayer?.let { mp ->
-                            try {
-                                mp.setVolume(lvl, lvl)
-                            } catch (_: Exception) {
-                            }
+                        try {
+                            exoPlayer.volume = lvl
+                        } catch (_: Exception) {
+                            logger.warn { "ExoPlayer failed to set volume" }
                         }
                         state.copy(level = lvl)
                     }

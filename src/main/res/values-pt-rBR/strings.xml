@@ -110,6 +110,9 @@
     <string name="language_system_default">Padrão do sistema</string>
     <string name="settings_audio_specs">Especificações de áudio</string>
     <string name="settings_audio_specs_desc">Exibe a profundidade de bits, taxa de amostragem e formato no player</string>
+    <string name="settings_audio_channels">Canais de Áudio</string>
+    <string name="settings_mono_audio">Áudio mono</string>
+    <string name="settings_mono_audio_desc">Combina os canais esquerdo e direito em ambos os ouvidos</string>
     <string name="settings_waveform">Forma de onda</string>
     <string name="settings_real_waveform">Espectrograma real de áudio</string>
     <string name="settings_real_waveform_desc">Decodifica os picos reais de amplitude de cada faixa para desenhar a forma de onda exata no player. Pré-calculado em segundo plano durante a leitura da biblioteca e salvo em cache permanente. O processamento inicial pode demorar um pouco e aquecer o dispositivo dependendo do modelo, mas nunca mais precisará ser refeito. A barra abaixo indica quantas músicas do total já tiveram o espectro processado. Recomendado para celulares topo de linha (flagships).</string>

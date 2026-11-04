@@ -110,6 +110,9 @@
     <string name="language_system_default">Par défaut du système</string>
     <string name="settings_audio_specs">Spécifications audio</string>
     <string name="settings_audio_specs_desc">Afficher la profondeur de bits, le taux d\'échantillonnage et le format dans le lecteur</string>
+    <string name="settings_audio_channels">Canaux audio</string>
+    <string name="settings_mono_audio">Audio mono</string>
+    <string name="settings_mono_audio_desc">Combine les canaux audio gauche et droit dans les deux oreilles</string>
     <string name="settings_waveform">Forme d\'onde</string>
     <string name="settings_real_waveform">Forme d\'onde audio réelle</string>
     <string name="settings_real_waveform_desc">Décode les pics réels d\'amplitude audio en arrière-plan et les met en cache. Le traitement initial peut prendre du temps et chauffer l\'appareil. La barre ci-dessous indique la progression des morceaux traités. Recommandé pour appareils haut de gamme.</string>

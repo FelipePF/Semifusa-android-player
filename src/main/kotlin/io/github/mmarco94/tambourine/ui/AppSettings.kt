@@ -65,6 +65,7 @@ fun AppSettingsWindow(close: () -> Unit) {
     val realWaveform by Preferences.realWaveform.state
     val appLanguage by Preferences.appLanguage.state
     val albumCoverStyle by Preferences.albumCoverStyle.state
+    val monoAudio by Preferences.monoAudio.state
     val preloadProgress by WaveformPreloader.progress.collectAsState()
 
     val context = LocalContext.current
@@ -453,6 +454,58 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         Switch(
                                             checked = showAudioSpecs,
                                             onCheckedChange = { Preferences.showAudioSpecs.set(it) }
+                                        )
+                                    }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_audio_channels))
+
+                                Surface(
+                                    onClick = { Preferences.monoAudio.set(!monoAudio) },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Hearing,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_mono_audio),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.settings_mono_audio_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Switch(
+                                            checked = monoAudio,
+                                            onCheckedChange = { Preferences.monoAudio.set(it) }
                                         )
                                     }
                                 }

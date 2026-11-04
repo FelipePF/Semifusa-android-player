@@ -111,6 +111,9 @@
     <string name="language_system_default">System default</string>
     <string name="settings_audio_specs">Audio specifications</string>
     <string name="settings_audio_specs_desc">Show bit depth, sample rate, and format in the player</string>
+    <string name="settings_audio_channels">Audio Channels</string>
+    <string name="settings_mono_audio">Mono audio</string>
+    <string name="settings_mono_audio_desc">Combine left and right audio channels into both ears</string>
     <string name="settings_waveform">Waveform</string>
     <string name="settings_real_waveform">Real audio waveform</string>
     <string name="settings_real_waveform_desc">Decodes the real amplitude peaks of each track to draw the exact waveform in the player. Precomputed in the background during library scan and cached permanently. Initial processing may take some time and warm up the device depending on hardware, but it will never need to run again. The bar below shows how many tracks out of the total have had their spectrum processed. Recommended for flagship devices.</string>

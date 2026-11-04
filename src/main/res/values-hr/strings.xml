@@ -113,6 +113,9 @@
     <string name="language_system_default">Zadano za sustav</string>
     <string name="settings_audio_specs">Specifikacije zvuka</string>
     <string name="settings_audio_specs_desc">Prikaži dubinu bita, brzinu uzorkovanja i format u playeru</string>
+    <string name="settings_audio_channels">Audio kanali</string>
+    <string name="settings_mono_audio">Mono zvuk</string>
+    <string name="settings_mono_audio_desc">Kombinira lijevi i desni audio kanal u oba uha</string>
     <string name="settings_waveform">Valni oblik</string>
     <string name="settings_real_waveform">Stvarni valni oblik zvuka</string>
     <string name="settings_real_waveform_desc">Dekodira stvarne vrhove amplitude u pozadini i sprema u predmemoriju. Početna obrada može potrajati i zagrijati uređaj. Traka u nastavku prikazuje napredak obrade pjesama. Preporučeno za vodeće uređaje.</string>
