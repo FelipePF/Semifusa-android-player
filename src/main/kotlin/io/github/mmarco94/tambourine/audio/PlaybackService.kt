@@ -117,7 +117,7 @@ class PlaybackService : Service() {
 
             builder
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(song?.title ?: "Tambourine")
+                .setContentTitle(song?.title ?: "Tambo")
                 .setContentText(song?.artist?.name ?: "")
                 .setSubText(song?.album?.title ?: "")
                 .setContentIntent(contentPendingIntent)

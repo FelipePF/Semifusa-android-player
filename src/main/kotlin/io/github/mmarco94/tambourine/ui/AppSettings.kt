@@ -732,7 +732,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             )
                                         }
                                         Text(
-                                            text = "Tambourine",
+                                            text = "Tambo",
                                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                                             color = MaterialTheme.colorScheme.onBackground
                                         )

@@ -316,6 +316,25 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 - **Suporte Multilíngue Completo:**
   - Todas as novas opções, títulos e descrições explicativas foram traduzidos e registrados em todos os 8 idiomas suportados (Português do Brasil, Espanhol, Inglês, Alemão, Francês, Italiano, Croata e Russo).
 
+### 2.30. Renomeação do Aplicativo para "Tambo" e Atualização Completa da Documentação (`README.md`, `strings.xml`, `PlaybackService.kt`, `PlayerController.kt`, `AppSettings.kt`)
+- **Renomeação do Aplicativo para "Tambo":**
+  - O nome público do aplicativo foi renomeado de **"Tambourine"** para **"Tambo"** em todo o sistema Android e interface gráfica:
+    - `src/main/res/values/strings.xml` e `values-es/strings.xml`: Recurso `app_name` alterado para `"Tambo"`. O launcher do Android, o alternador de tarefas recentes, as notificações e o gerenciador de aplicativos do sistema agora exibem "Tambo".
+    - `src/main/kotlin/io/github/mmarco94/tambourine/audio/PlaybackService.kt`: Título padrão de fallback na notificação de serviço alterado para `"Tambo"`.
+    - `src/main/kotlin/io/github/mmarco94/tambourine/audio/PlayerController.kt`: Tag de sessão de mídia atualizada para `"TamboMediaSession"`.
+    - `src/main/kotlin/io/github/mmarco94/tambourine/ui/AppSettings.kt`: Cabeçalho da tela Sobre alterado para `"Tambo"`.
+  - **Preservação de Referência ao Projeto Original:** Conforme solicitado, a menção ao projeto original de desktop criado por Marco foi preservada integralmente nas strings de Sobre (`about_original_creator_desc`: *"Criador original do player Tambourine para desktop"* / *"Created the original Tambourine player for desktop"*).
+  - O identificador de pacote interno (`applicationId = "io.github.mmarco94.tambourine"`) foi mantido intacto para preservar a compatibilidade de dados e atualizações do APK sem perda de estado do usuário.
+- **Revisão Geral e Atualização do `README.md`:**
+  - Documentação inteiramente revisada para cobrir todos os novos recursos e avanços do projeto:
+    - Título atualizado para `# Tambo Music Player (Port para Android)`.
+    - Instruções de download com ambos os binários (`tambo-android.apk` e `tambourine-android.apk`).
+    - Detalhamento da navegação por gestos (*Swipe Horizontal Pager* entre Biblioteca ⇄ Player ⇄ Fila).
+    - Especificações da barra de navegação inferior circular ergonômica (`TambourineBottomBar`) com indicador ativo em pílula, trio centralizado e popup de volume deslizante.
+    - Motor de áudio Media3 com alternância em tempo real para mixagem Mono (`MonoAudioProcessor`).
+    - Novos temas visuais (Vinho `#800020`, Preto AMOLED, Claro, Escuro e Automático).
+    - Nova aba "Biblioteca" com switches para ocultar número e duração da faixa para ganho de área de títulos longos.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

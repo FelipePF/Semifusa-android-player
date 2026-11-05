@@ -172,7 +172,7 @@ class PlayerController(
 
     private val mediaSession: MediaSession? = try {
         AppContextHolder.appContext?.let { ctx ->
-            MediaSession(ctx, "TambourineMediaSession").apply {
+            MediaSession(ctx, "TamboMediaSession").apply {
                 setCallback(object : MediaSession.Callback() {
                     override fun onPlay() {
                         commandChannel.trySend(PlayerCommand.Play)

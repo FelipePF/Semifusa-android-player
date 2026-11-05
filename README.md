@@ -1,50 +1,64 @@
-# Tambourine Music Player (Port para Android)
+# Tambo Music Player (Port para Android)
 
 _Sua música, sem distrações._
 
-Um reprodutor de música simples, rápido e direto ao ponto para a sua biblioteca local — agora portado nativamente para **Android** (`.apk`).
+Um reprodutor de música simples, rápido e direto ao ponto para a sua biblioteca local — agora portado nativamente para **Android** (`.apk`) com o nome **Tambo**.
 
 ### 📥 Download e Instalação no Android
 
-Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Tambourine-android-port/releases) (ou diretamente o arquivo [`tambourine-android.apk`](tambourine-android.apk) na raiz do repositório) e instale no seu dispositivo Android (Android 8.0 / API 26 ou superior).
+Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Tambourine-android-port/releases) (ou diretamente pelos arquivos [`tambo-android.apk`](tambo-android.apk) / [`tambourine-android.apk`](tambourine-android.apk) na raiz do repositório) e instale no seu dispositivo Android (compatível com Android 8.0 / API 26 ou superior).
 
 ![Tela principal](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/main_window.png)
 
 ---
 
-## 📱 Pensado para Celulares Dobráveis (Foldables)
+## 📱 Experiência Fluida em Celulares Dobráveis (Foldables) e Smartphones
 
-Esta versão para Android foi projetada e otimizada especialmente para **celulares dobráveis (Foldables)**, além de smartphones convencionais e tablets:
+Esta versão para Android foi projetada e otimizada especialmente tanto para **smartphones convencionais** quanto para **celulares dobráveis (Foldables)** e tablets:
 
-- **Divisão Automática 50/50 (Tela Aberta):** Ao abrir o celular dobrável, o Tambourine divide automaticamente a tela ao meio com **dois painéis simultâneos lado a lado** — exibindo a **Biblioteca** (ou **Fila de Reprodução**) de um lado e o **Player** do outro, mesmo que você estivesse na aba do Player com o aparelho fechado.
-- **Navegação Superior Alinhada no Player:** Com o aparelho aberto, os botões de **Biblioteca (Home)** e **Fila** ficam dispostos lado a lado na horizontal no canto superior esquerdo do Player, sem cobrir ou sobrepor a capa do álbum.
-- **Modo Compacto Inteligente (Tela Externa / Fechado):** Com o aparelho fechado (ou em telas tradicionais), a interface se adapta automaticamente para coluna única com **barra de navegação inferior (`BottomBar`)** transparente, integrada ao desfoque de fundo da capa.
-- **Continuidade sem Interrupções:** Ao abrir ou fechar o celular dobrável, a transição entre os modos acontece em tempo real sem reiniciar o aplicativo e sem interromper a música em reprodução.
+- **Transição por Gestos de Arrasto Lateral (Swipe Horizontal Pager):** Nos modos smartphone e dobrado, deslize o dedo horizontalmente para os lados para transitar de forma suave e contínua entre a **Biblioteca (0) ⇄ Player (1) ⇄ Fila (2)**, sem a necessidade de tocar nos botões.
+- **Barra de Navegação Inferior Circular Ergonômica (`TambourineBottomBar`):**
+  - Botões circulares amplos e confortáveis ao toque (`54.dp`) com ícones nítidos de `28.dp`.
+  - **Trio Centralizado:** Botões de Biblioteca, Player e Fila perfeitamente centralizados na tela, com o botão do Player exatamente no meio e indicador visual em pílula sincronizado com a tela ativa.
+  - **Extremidades Funcionais:** Botão de controle de volume rápido na ponta esquerda (com *slider* flutuante animado) e botão de configurações na ponta direita.
+  - Fundo translúcido integrado organicamente ao desfoque da capa do álbum em reprodução.
+- **Divisão Automática 50/50 (Tela Aberta / Foldable):** Ao abrir o celular dobrável, a interface se divide automaticamente ao meio com **dois painéis simultâneos lado a lado** — exibindo a **Biblioteca** (ou **Fila**) de um lado e o **Player** do outro.
+- **Navegação Superior Alinhada no Player:** No modo aberto, os botões de **Biblioteca (Home)** e **Fila** ficam alinhados na horizontal no topo do Player, preservando a área nobre da capa do álbum.
+- **Continuidade sem Interrupções:** Ao abrir ou fechar o dispositivo dobrável, o layout se adapta instantaneamente sem recarregar o app ou pausar o áudio.
 
 ---
 
-### ✨ Funcionalidades
+## ✨ Funcionalidades
 
-- **Indicador de Qualidade de Áudio (Lossless & Hi-Res) por Cores:** Exibe de forma fixa no centro do Player (acima do botão de Play/Pause, entre os tempos da faixa) a **profundidade de bits**, **taxa de amostragem** e **formato** da música atual (ex.: `24-bit • 96 kHz • FLAC`), classificados por cor:
+- **Indicador de Qualidade de Áudio (Lossless & Hi-Res) por Cores:** Exibe de forma fixa no centro do Player (entre os tempos da faixa) a **profundidade de bits**, **taxa de amostragem** e **formato** da música atual (ex.: `24-bit • 96 kHz • FLAC`), classificados por cor:
   - ⚪ **Branco (Básico / Com perdas):** Faixas em formatos com perdas (`MP3`, `AAC`, `M4A`, `OGG`, `OPUS`, `WMA`).
   - 🔵 **Azul (Lossless Padrão / Qualidade CD):** `16-bit` e taxas de `44.1 kHz` / `48 kHz` em arquivos sem perdas.
   - 🟡 **Dourado (Hi-Res / Sem perdas):** Formatos sem perdas (`FLAC`, `ALAC`, `WAV`, `AIFF`), profundidades de `24-bit` / `32-bit` e amostragens Hi-Res (`88.2 kHz`, `96 kHz`, `176.4 kHz`, `192 kHz+`).
-- **Reprodução Nativa Sem Recompressão:** Toca diretamente o arquivo de áudio original (`FLAC`, `ALAC`, `WAV`, `AIFF`, `MP3`, `AAC`, `OGG`, `OPUS`) sem recomprimir ou alterar o sinal da faixa.
-- **Capas de Álbum em Alta Nitidez (Supersampling 2×):** Extrai a capa original diretamente das tags embutidas no arquivo de áudio ou da pasta do álbum (evitando miniaturas comprimidas do sistema) e renderiza com **supersampling 2×** (até `3072px`) em passe único pela GPU (`FilterQuality.High`).
-- **4 Temas Visuais (incluindo Preto AMOLED Puro):**
-  - **Automático**, **Claro** e **Escuro:** A paleta de cores e o plano de fundo desfocado se adaptam dinamicamente às cores da capa do álbum (incluindo a barra inferior transparente).
-  - **Preto AMOLED:** Fundo `#000000` puro sem desfoque de capa, ideal para telas AMOLED/OLED e economia de bateria.
-- **Cache Instantâneo da Biblioteca:** Sua coleção de músicas, capas e paletas de cores ficam salvas em cache binário local de alta velocidade. O app abre instantaneamente sem reescanear as músicas ao minimizar ou fechar, atualizando apenas quando você clica em **"Recarregar biblioteca"** ou altera as pastas nas configurações.
-- **Reprodução Contínua em Segundo Plano:** Serviço de mídia em primeiro plano (`Foreground Service` + `MediaSession`) que garante reprodução sem cortes com o app minimizado ou tela bloqueada, integrado à barra de notificações, tela de bloqueio e controles Bluetooth.
-- **Escaneamento automático (`MediaStore`) + Seletor de Pastas/Arquivos:** Carrega automaticamente as músicas do dispositivo ou permite escolher pastas e arquivos manualmente.
-- **Forma de onda interativa:** Barra de progresso em formato de onda estéreo para navegação rápida na faixa.
-- **Filtros e ordenação avançados:** Filtre e ordene rapidamente por artista, álbum, faixa, data, listas de reprodução (`.m3u`) ou busca textual.
+- **Motor de Áudio Media3 com Mixagem Mono e Estéreo:**
+  - Suporte ao novo motor de áudio Media3 ExoPlayer com processamento de sinal em tempo real.
+  - **Processador Mono Otimizado (`MonoAudioProcessor`):** Opção direta nas configurações de Áudio para alternar entre Estéreo e Mono, mixando canais L+R a nível de bit sem distorção — perfeito para audição com um único fone de ouvido ou caixas de som mono.
+- **Reprodução Nativa Sem Recompressão:** Toca diretamente o arquivo de áudio original (`FLAC`, `ALAC`, `WAV`, `AIFF`, `MP3`, `AAC`, `OGG`, `OPUS`) sem recomprimir ou degradar o sinal sonoro.
+- **Capas de Álbum em Alta Nitidez (Supersampling 2×):** Extrai a capa original diretamente dos metadados do arquivo ou da pasta do álbum e renderiza com **supersampling 2×** (até `3072px`) em passe único via GPU (`FilterQuality.High`).
+- **5 Temas Visuais Modernos:**
+  - **Automático**, **Claro**, **Escuro** e **Vinho:** Paletas de cores e fundos desfocados que se adaptam dinamicamente às tonalidades da capa em reprodução, incluindo a elegante tonalidade **Vinho** (*Burgundy* `#800020`).
+  - **Preto AMOLED Puro:** Fundo `#000000` absoluto sem renderização de desfoque, ideal para máxima economia de energia em telas OLED/AMOLED.
+- **Nova Aba "Biblioteca" nas Configurações:**
+  - **Ocultar Número da Faixa:** Ganhe espaço horizontal ao ocultar a numeração das faixas, permitindo que títulos longos caibam na primeira linha.
+  - **Ocultar Duração da Faixa:** Oculte o tempo de duração para expandir ainda mais a visibilidade dos nomes das músicas.
+  - **Gerenciamento de Pastas:** Controle centralizado para escaneamento automático do Android (`MediaStore`), pastas manuais personalizadas e abertura de arquivos individuais.
+- **Cache Instantâneo da Biblioteca:** Metadados, capas e paletas de cores salvos em cache binário de alta performance. O aplicativo abre instantaneamente sem reescanear a biblioteca ao minimizar ou fechar.
+- **Reprodução Contínua em Segundo Plano:** Serviço de primeiro plano (`PlaybackService` + `MediaSession`) compatível com Android 8 a 15, garantindo reprodução estável com tela desligada, controles na tela de bloqueio e comandos Bluetooth/fone.
+- **Forma de Onda Interativa (Waveform):** Linha de tempo em formato de onda estéreo real para busca e navegação rápida pela faixa musical.
+- **Filtros e Busca Instantânea:** Filtragem e ordenação por artistas, álbuns, títulos, data e arquivos de listas de reprodução (`.m3u`).
+- **Aba "Sobre" com Créditos Transparentes:** Detalhes de versão, link para o código-fonte do port Android desenvolvido por **FelipePF** e créditos ao criador do projeto original para Linux Desktop, **MMarco94**.
+
+---
 
 ### 🎯 Princípios do Projeto
 
-- **100% Local e Offline:** Nenhuma conexão com a internet é estabelecida; suas músicas permanecem apenas no seu dispositivo.
-- **Somente Leitura:** Sua coleção de músicas é acessada apenas em modo de leitura, sem alterar seus arquivos originais.
-- **Leve e Direto:** Os próprios metadados das suas músicas são a fonte da verdade, sem bancos de dados pesados ou rastreadores.
+- **100% Local e Offline:** Nenhuma conexão com a internet é estabelecida; seus arquivos permanecem estritamente no seu dispositivo.
+- **Somente Leitura:** Sua coleção de músicas é acessada de forma não destrutiva, sem alterar tags ou arquivos de áudio originais.
+- **Leveza Extrema:** Zero frameworks pesados ou telemetria; os próprios metadados das suas faixas são a fonte da verdade.
 
 ---
 
@@ -52,7 +66,7 @@ Esta versão para Android foi projetada e otimizada especialmente para **celular
 
 O projeto recebeu otimizações profundas de compilação, memória, CPU e GPU para extrair o máximo de desempenho e eficiência energética nos aparelhos Android modernos (mantendo compatibilidade desde o Android 8.0 / API 26):
 
-- **APK Ultra-Enxuto (~1,8 MB) com Otimização de Programa Inteiro (R8):** Otimização agressiva de bytecode (`minifyReleaseWithR8` + `shrinkReleaseRes` + `proguard-android-optimize`), removendo milhares de classes e ícones não utilizados das bibliotecas (*Tree Shaking*), aplicando *inlining* de funções curtas e fusão de classes para que o executável caiba integralmente no cache L2/L3 do processador.
+- **APK Ultra-Enxuto (~2,4 MB) com Otimização de Programa Inteiro (R8):** Otimização agressiva de bytecode (`minifyReleaseWithR8` + `shrinkReleaseRes` + `proguard-android-optimize`), removendo classes e ícones não utilizados das bibliotecas (*Tree Shaking*), aplicando *inlining* de funções curtas e fusão de classes para que o executável caiba integralmente no cache L2/L3 do processador.
 - **Hardware Bitmaps Direto na VRAM (`ImageDecoder` + `ALLOCATOR_HARDWARE`):** No Android 9+ (API 28+), as capas em alta resolução do Player são decodificadas e dimensionadas em passe único diretamente para a memória de vídeo da GPU (`GraphicBuffer`), sem ocupar o heap de RAM da CPU e com zero cópia CPU→GPU ao desenhar na tela.
 - **Cálculos de Cor Zero-Alocação (Sem JNI):** Conversões de espaço de cor (`Color.hsb()`) reescritas em matemática pura de ponto flutuante (`Float`) diretamente nos registradores da CPU, eliminando alocações de arrays temporários no heap e chamadas JNI (`RGBToHSV`).
 - **Isolamento de Camadas Gráficas e Recomposição de 1 Hz:**
@@ -63,7 +77,7 @@ O projeto recebeu otimizações profundas de compilação, memória, CPU e GPU p
 - **Port de Espectrograma Real com Pré-Processamento Assíncrono e Cache SHA-256 (`WaveformExtractor` & `WaveformCache`):**
   - Decodificação de hardware nativa (`MediaExtractor` + `MediaCodec`) analisando amostras PCM puras de 16-bit e float (estéreo e mono) em 240 bandas de resolução acústica real, substituindo curvas simuladas.
   - Pré-processamento assíncrono em segundo plano durante a leitura da biblioteca (`WaveformPreloader`) com verificação criptográfica SHA-256 (`caminho_tamanho_modificação`).
-  - Cache binário persistente ultraleve de ~1,9 KB por faixa em armazenamento interno (`filesDir/waveform_cache/`). Músicas já analisadas são verificadas e ignoradas em 0,001 ms, eliminando qualquer reprocessamento em recarregamentos futuros e permitindo carregamento instantâneo (< 1 ms) no Player sem transições no meio da faixa. Opção dedicada na aba de Aparência com barra de progresso em tempo real.
+  - Cache binário persistente ultraleve de ~1,9 KB por faixa em armazenamento interno (`filesDir/waveform_cache/`). Músicas já analisadas são verificadas e ignoradas em 0,001 ms, eliminando qualquer reprocessamento em recarregamentos futuros e permitindo carregamento instantâneo (< 1 ms) no Player sem transições no meio da faixa.
 
 ---
 
@@ -83,6 +97,7 @@ O aplicativo está traduzido para:
 
 - Português Brasileiro (`pt-rBR`)
 - Inglês (`en`)
+- Espanhol (`es`)
 - Alemão (`de`)
 - Croata (`hr`)
 - Francês (`fr`)
@@ -98,6 +113,9 @@ Para adicionar ou editar uma tradução, adicione um arquivo `strings.xml` na pa
 Para gerar o `.apk` localmente via linha de comando:
 
 ```bash
+export JAVA_HOME="/home/felipepf/.cache/android-toolchain/jdk"
+export ANDROID_HOME="/home/felipepf/.cache/android-toolchain/android-sdk"
+export PATH="$JAVA_HOME/bin:$PATH"
 ./gradlew assembleRelease
 ```
 

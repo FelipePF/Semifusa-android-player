@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Tambourine</string>
+    <string name="app_name" translatable="false">Tambo</string>
     <string name="main_menu_library">Biblioteca</string>
     <string name="main_menu_queue">Cola</string>
     <string name="main_menu_player">Reproductor</string>
