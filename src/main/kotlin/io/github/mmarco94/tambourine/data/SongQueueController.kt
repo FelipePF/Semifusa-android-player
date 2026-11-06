@@ -13,16 +13,20 @@ data class SongQueueController(
     val onAction: () -> Unit = {},
 ) {
     fun play(song: Song, shuffle: Boolean? = null) {
-        require(song.uniqueKey in defaultSongQueue)
+        val albumSongs = sortedLibrary.songsByAlbum[song.album]
+            ?: sortedLibrary.songsByAlbum.entries.firstOrNull { it.key.uniqueKey == song.album.uniqueKey }?.value
+            ?: sortedLibrary.songs.filter { it.album.uniqueKey == song.album.uniqueKey }
+            .ifEmpty { listOf(song) }
+        val targetSongs = albumSongs.map { it.uniqueKey }
         onAction()
         cs.launch {
             player.transformQueue { queue ->
-                val withSong = if (queue == null || defaultSongQueue != queue.originalSongs) {
+                val withSong = if (queue == null || targetSongs != queue.originalSongs) {
                     SongQueue(
-                        originalSongs = defaultSongQueue,
-                        songs = defaultSongQueue,
-                        songsByKey = sortedLibrary.songsByKey,
-                        position = defaultSongQueue.indexOf(song.uniqueKey),
+                        originalSongs = targetSongs,
+                        songs = targetSongs,
+                        songsByKey = albumSongs.associateBy { it.uniqueKey },
+                        position = targetSongs.indexOf(song.uniqueKey).takeIf { it >= 0 } ?: 0,
                         repeatMode = queue?.repeatMode ?: RepeatMode.DEFAULT,
                     )
                 } else {
@@ -31,7 +35,8 @@ data class SongQueueController(
                 if (withSong.currentSongKey == song.uniqueKey) {
                     withSong
                 } else {
-                    withSong.copy(position = withSong.songs.indexOf(song.uniqueKey))
+                    val pos = withSong.songs.indexOf(song.uniqueKey).takeIf { it >= 0 } ?: 0
+                    withSong.copy(position = pos)
                 }.maybeShuffled(shuffle) to Position.Beginning
             }
             player.play()
@@ -39,7 +44,7 @@ data class SongQueueController(
     }
 
     fun playAlbum(song: Song) {
-        playSongs(sortedLibrary.songsByAlbum.getValue(song.album), song)
+        play(song, shuffle = false)
     }
 
     fun playArtist(song: Song) {

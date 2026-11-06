@@ -335,6 +335,21 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     - Novos temas visuais (Vinho `#800020`, Preto AMOLED, Claro, Escuro e Automático).
     - Nova aba "Biblioteca" com switches para ocultar número e duração da faixa para ganho de área de títulos longos.
 
+### 2.31. Remoção de Ícones Sobre as Capas, Toque na Capa para Reproduzir, Fila Exclusiva do Álbum e Atualização da Descrição do Criador Original (`AlbumRow.kt`, `AlbumCover.kt`, `SongQueueController.kt`, `strings.xml`)
+- **Remoção dos Botões/Ícones Sobre as Capas dos Álbuns na Biblioteca (`AlbumRow.kt`):**
+  - Removidos os botões flutuantes de reprodução e aleatoriedade (`PlayShuffleButtons`) que ficavam sobrepostos na parte inferior das capas de álbuns na visualização da biblioteca (`AlbumRow`).
+  - O visual da capa fica completamente limpo e desobstruído em todos os modos: normal, dobrado e desdobrado.
+- **Toque na Capa do Álbum para Iniciar Reprodução da 1ª Faixa (`AlbumRow.kt`, `AlbumCover.kt`):**
+  - Adicionado suporte a `onClick` com feedback de ripple Material 3 em `AlbumCover` e `AlbumContainer`.
+  - Ao tocar diretamente na capa do álbum na biblioteca, o aplicativo inicia a reprodução imediatamente a partir da primeira música do álbum (`songs.firstOrNull()`).
+- **Fila de Reprodução Exclusiva para o Álbum Clicado (`SongQueueController.kt`):**
+  - Anteriormente, ao tocar em uma faixa na biblioteca, toda a lista geral de músicas (`defaultSongQueue`) era carregada na fila, enfileirando as faixas restantes do álbum e subsequentemente todos os outros álbuns abaixo dele na biblioteca.
+  - Agora, ao tocar em uma faixa (`controller.play(song)`), apenas as faixas pertencentes ao álbum daquela música (`sortedLibrary.songsByAlbum[song.album]`) são carregadas na fila (`SongQueue`). A música clicada começa a tocar na sua posição dentro do álbum, e nenhum outro álbum abaixo é adicionado à fila.
+  - Se a fila já contiver as faixas daquele álbum, ela apenas troca suavemente para a posição da faixa clicada.
+- **Atualização da Descrição do Criador Original (`strings.xml`):**
+  - O texto explicativo do criador original (MMarco94) foi alterado nas strings (`about_original_creator_desc`) para:
+    `"Criador original do PLayer Tambourine para desktop, usado como base."` (com adaptação correspondente em espanhol e inglês).
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

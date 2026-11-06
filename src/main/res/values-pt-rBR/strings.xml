@@ -108,7 +108,7 @@
     <string name="about_port_features_title">Otimizações e Recursos</string>
     <string name="about_port_features_desc">Portado e otimizado para Android por FelipePF, Linux User e audiófilo. Inclui decodificação de forma de onda por hardware, capas em alta resolução, suporte a dobráveis e modo paisagem, reprodução sem compressão e suporte multilíngue.</string>
     <string name="about_original_creator_title">Criador Original</string>
-    <string name="about_original_creator_desc">Criador original do player Tambourine para desktop</string>
+    <string name="about_original_creator_desc">Criador original do PLayer Tambourine para desktop, usado como base.</string>
     <string name="language_system_default">Padrão do sistema</string>
     <string name="settings_audio_specs">Especificações de áudio</string>
     <string name="settings_audio_specs_desc">Exibe a profundidade de bits, taxa de amostragem e formato no player</string>

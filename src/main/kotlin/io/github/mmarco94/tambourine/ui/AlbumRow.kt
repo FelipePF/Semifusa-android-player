@@ -50,16 +50,17 @@ fun AlbumRow(
         showAlbumCover = false,
     ) {
         Box(Modifier.width(128.dp), contentAlignment = Alignment.CenterEnd) {
-            AlbumCover(album.cover, Modifier.size(albumSize), MaterialTheme.shapes.medium, elevation = 8.dp) {
-                if (songs.size > 1) {
-                    Box(
-                        Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        PlayShuffleButtons(Modifier.alpha(0.85f), controller, songs)
+            AlbumCover(
+                album.cover,
+                Modifier.size(albumSize),
+                MaterialTheme.shapes.medium,
+                elevation = 8.dp,
+                onClick = {
+                    songs.firstOrNull()?.let { firstSong ->
+                        controller.play(firstSong, shuffle = false)
                     }
                 }
-            }
+            )
         }
         if (showAlbumInfo) {
             Spacer(Modifier.height(8.dp))

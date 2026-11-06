@@ -32,16 +32,28 @@ fun AlbumContainer(
     shape: Shape = RectangleShape,
     elevation: Dp = 0.dp,
     aspectRatio: Float? = 1f,
+    onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val mod = if (aspectRatio != null) modifier.aspectRatio(aspectRatio) else modifier
-    Surface(
-        mod,
-        shape = shape,
-        tonalElevation = elevation,
-        shadowElevation = elevation,
-        content = content,
-    )
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = mod,
+            shape = shape,
+            tonalElevation = elevation,
+            shadowElevation = elevation,
+            content = content,
+        )
+    } else {
+        Surface(
+            modifier = mod,
+            shape = shape,
+            tonalElevation = elevation,
+            shadowElevation = elevation,
+            content = content,
+        )
+    }
 }
 
 @Composable
@@ -101,9 +113,10 @@ fun AlbumCover(
     modifier: Modifier,
     shape: Shape = RectangleShape,
     elevation: Dp = 0.dp,
+    onClick: (() -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
 ) {
-    AlbumContainer(modifier, shape, elevation) {
+    AlbumContainer(modifier, shape, elevation, onClick = onClick) {
         AlbumCoverContent(cover)
         overlay()
     }
