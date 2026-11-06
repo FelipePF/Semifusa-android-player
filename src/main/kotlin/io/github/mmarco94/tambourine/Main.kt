@@ -222,7 +222,11 @@ class MainActivity : ComponentActivity() {
                 playerController provides AppState.player,
                 LocalAppearanceSettings provides systemAppearance,
             ) {
-                MaterialTheme(TambourineTheme.getDefaultScheme()) {
+                MaterialTheme(
+                    colorScheme = TambourineTheme.getDefaultScheme(),
+                    typography = TambourineTheme.typography,
+                    shapes = TambourineTheme.shapes,
+                ) {
                     Box(Modifier.fillMaxSize()) {
                         Scaled {
                             LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")

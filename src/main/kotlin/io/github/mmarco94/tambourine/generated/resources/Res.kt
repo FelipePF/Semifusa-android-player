@@ -144,6 +144,14 @@ val Res.string.open_audio_files get() = R.string.open_audio_files
 val Res.string.grant_permission get() = R.string.grant_permission
 val Res.string.permission_required_message get() = R.string.permission_required_message
 
+val Res.string.settings_font_family get() = R.string.settings_font_family
+val Res.string.font_system get() = R.string.font_system
+val Res.string.font_system_desc get() = R.string.font_system_desc
+val Res.string.font_inter get() = R.string.font_inter
+val Res.string.font_inter_desc get() = R.string.font_inter_desc
+val Res.string.about_font_inter_title get() = R.string.about_font_inter_title
+val Res.string.about_font_inter_desc get() = R.string.about_font_inter_desc
+
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue
 val Res.plurals.n_songs_remaining get() = R.plurals.n_songs_remaining

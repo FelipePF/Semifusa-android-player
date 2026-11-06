@@ -366,6 +366,25 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
     - O painel do Player no modo paisagem agora aproveita toda a extensão vertical da tela sem obstruções e sem o espaçador inferior de compensação de 60.dp.
     - O painel da Biblioteca/Fila acomoda a barra harmoniosamente no rodapé com o `contentPadding` de rolagem de 128.dp já existente, mantendo os controles acessíveis com o polegar esquerdo.
 
+### 2.33. Integração da Família de Fontes Inter com Suporte a Licença Aberta SIL (`res/font`, `Theme.kt`, `Preferences.kt`, `AppSettings.kt`, `LICENSE-INTER.txt`)
+- **Aquisição e Empacotamento dos Arquivos de Fonte:**
+  - Baixada a versão estável oficial (v4.1) da conceituada família tipográfica **Inter** criada por Rasmus Andersson.
+  - Empacotados 4 pesos estáticos em formato TrueType (`src/main/res/font/`):
+    - `inter_regular.ttf` (Normal / 400 e Light / 300)
+    - `inter_medium.ttf` (Medium / 500)
+    - `inter_semibold.ttf` (SemiBold / 600)
+    - `inter_bold.ttf` (Bold / 700 e ExtraBold / 800)
+- **Conformidade de Licença e Avisos de Copyright:**
+  - Adicionado o arquivo de licença integral [`LICENSE-INTER.txt`](LICENSE-INTER.txt) na raiz do projeto (SIL Open Font License 1.1).
+  - Incluído card de atribuição e direitos autorais na seção Sobre (`SettingsSection.ABOUT`) em [`AppSettings.kt`], creditando "The Inter Project Authors (Rasmus Andersson)".
+  - Registrado na documentação do [`README.md`](README.md).
+- **Seletor de Fonte nas Configurações de Aparência:**
+  - Adicionado o enum `AppFont` e a preferência reativa `Preferences.appFont` com duas opções:
+    1. **Padrão do sistema (`SYSTEM`):** Utiliza a fonte padrão configurada no dispositivo Android pelo usuário ou fabricante (Roboto, Google Sans, Samsung One, etc.).
+    2. **Inter (`INTER`):** Aplica a família tipográfica Inter em toda a interface do app.
+  - Seletor com radio buttons e descrições na aba de Aparência de [`AppSettings.kt`].
+  - Em [`Theme.kt`], `TambourineTheme.typography` recompõe dinamicamente toda a tipografia Material 3 do app em tempo real sem necessidade de reiniciar o aplicativo.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

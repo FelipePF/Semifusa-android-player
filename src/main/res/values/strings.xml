@@ -147,4 +147,12 @@
     <string name="open_audio_files">Open audio files</string>
     <string name="grant_permission">Grant audio permission</string>
     <string name="permission_required_message">Allow access to audio files to load your music library</string>
+
+    <string name="settings_font_family">App Font</string>
+    <string name="font_system">System default</string>
+    <string name="font_system_desc">Use the default font configured on the device</string>
+    <string name="font_inter">Inter</string>
+    <string name="font_inter_desc">Neo-grotesque typeface designed by Rasmus Andersson</string>
+    <string name="about_font_inter_title">Inter Font Family</string>
+    <string name="about_font_inter_desc">Copyright (c) 2016 The Inter Project Authors. Licensed under SIL Open Font License 1.1.</string>
 </resources>

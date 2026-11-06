@@ -42,6 +42,8 @@ Esta versão para Android foi projetada e otimizada especialmente tanto para **s
 - **5 Temas Visuais Modernos:**
   - **Automático**, **Claro**, **Escuro** e **Vinho:** Paletas de cores e fundos desfocados que se adaptam dinamicamente às tonalidades da capa em reprodução, incluindo a elegante tonalidade **Vinho** (*Burgundy* `#800020`).
   - **Preto AMOLED Puro:** Fundo `#000000` absoluto sem renderização de desfoque, ideal para máxima economia de energia em telas OLED/AMOLED.
+- **Tipografia e Família de Fontes Inter:**
+  - Opção na aba Aparência para alternar entre a **fonte padrão do sistema** e a conceituada família tipográfica **Inter** (Regular, Medium, SemiBold e Bold), projetada por Rasmus Andersson para máxima legibilidade e clareza em telas digitais.
 - **Nova Aba "Biblioteca" nas Configurações:**
   - **Ocultar Número da Faixa:** Ganhe espaço horizontal ao ocultar a numeração das faixas, permitindo que títulos longos caibam na primeira linha.
   - **Ocultar Duração da Faixa:** Oculte o tempo de duração para expandir ainda mais a visibilidade dos nomes das músicas.
@@ -120,6 +122,13 @@ export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
 O pacote assinado será gerado em `build/outputs/apk/release/tambourine-release.apk`.
+
+---
+
+## 📄 Licenças e Créditos de Terceiros
+
+- **Código-fonte do Tambo:** Licenciado sob a [GNU General Public License v3.0](LICENSE).
+- **Família Tipográfica Inter:** Copyright (c) 2016 The Inter Project Authors (Rasmus Andersson). Distribuída e licenciada sob a [SIL Open Font License 1.1](LICENSE-INTER.txt).
 
 ---
 

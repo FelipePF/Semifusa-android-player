@@ -10,14 +10,21 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.data.LibraryCache
+import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.ui.TambourineTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import org.jetbrains.compose.resources.StringResource
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.pathString
+
+enum class AppFont(val nameRes: StringResource, val descRes: StringResource) {
+    SYSTEM(Res.string.font_system, Res.string.font_system_desc),
+    INTER(Res.string.font_inter, Res.string.font_inter_desc),
+}
 
 enum class AlbumCoverStyle {
     STANDARD,
@@ -86,6 +93,18 @@ object Preferences {
         },
         write = { value ->
             sharedPrefs?.edit()?.putString("theme", value.name)?.apply()
+        }
+    )
+
+    val appFont = PreferenceContainer(
+        read = {
+            val preference = sharedPrefs?.getString("app_font", "") ?: ""
+            AppFont.entries.singleOrNull {
+                it.name.equals(preference, ignoreCase = true)
+            } ?: AppFont.SYSTEM
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("app_font", value.name)?.apply()
         }
     )
 

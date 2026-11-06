@@ -35,6 +35,7 @@ import io.github.mmarco94.tambourine.audio.WaveformPreloader
 import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.utils.AlbumCoverStyle
+import io.github.mmarco94.tambourine.utils.AppFont
 import io.github.mmarco94.tambourine.utils.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,6 +68,7 @@ fun AppSettingsWindow(close: () -> Unit) {
     val appLanguage by Preferences.appLanguage.state
     val albumCoverStyle by Preferences.albumCoverStyle.state
     val monoAudio by Preferences.monoAudio.state
+    val appFont by Preferences.appFont.state
     val showTrackNumber by Preferences.showTrackNumber.state
     val showTrackDuration by Preferences.showTrackDuration.state
     val preloadProgress by WaveformPreloader.progress.collectAsState()
@@ -369,7 +371,44 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     )
                                 }
 
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_font_family))
+
+                                for (fontOption in AppFont.entries) {
+                                    val isSelected = appFont == fontOption
+                                    Surface(
+                                        onClick = { Preferences.appFont.set(fontOption) },
+                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = stringResource(fontOption.nameRes),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = stringResource(fontOption.descRes),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            RadioButton(
+                                                selected = isSelected,
+                                                onClick = { Preferences.appFont.set(fontOption) }
+                                            )
+                                        }
+                                    }
+                                }
 
                                 Spacer(Modifier.height(80.dp))
                             }
@@ -852,6 +891,53 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             Spacer(modifier = Modifier.height(2.dp))
                                             Text(
                                                 text = stringResource(Res.string.about_original_creator_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.about_font_inter_title))
+
+                                Surface(
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.TextFields,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Inter (Rasmus Andersson)",
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.about_font_inter_desc),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
