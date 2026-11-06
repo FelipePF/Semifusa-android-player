@@ -70,6 +70,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.exists
 import kotlin.io.path.extension
 import kotlin.math.ceil
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.ZERO
@@ -826,7 +827,7 @@ val fakeHeight = run {
     seekerTrackHeight / waveformHeight / 2.0
 }
 
-private const val MAX_WAVEFORM_PEAK_FACTOR = 0.80
+private const val MAX_WAVEFORM_PEAK_FACTOR = 0.82
 
 @Composable
 private fun WaveformUI(
@@ -879,11 +880,31 @@ private fun waveformAnimations(
         val safeScale = if (scale > 0.0) scale else 1.0
         val baseHeight = fakeHeight / 2.0
         val maxAllowed = MAX_WAVEFORM_PEAK_FACTOR
+        val count = SongDecoder.WAVEFORM_SIZE
 
-        val targetArray = DoubleArray(SongDecoder.WAVEFORM_SIZE) { index ->
+        // Perfil dinâmico da faixa: calcula a média de amplitude para faixas ativas
+        var sum = 0.0
+        var activeCount = 0
+        for (i in 0 until count) {
+            val v = wf?.getOrZero(i)?.div(safeScale) ?: 0.0
+            if (v > 0.03) {
+                sum += v
+                activeCount++
+            }
+        }
+        val avgAmplitude = if (activeCount > 0) sum / activeCount else 0.35
+
+        // Expansão dinâmica adaptativa:
+        // Em faixas muito comprimidas (loudness war, brickwall limiter com avg > 0.45),
+        // uma curva de potência mais acentuada puxa o corpo contínuo para baixo e esculpe vales
+        // e depressões entre batidas, quebrando totalmente a barra plana contínua (efeito "cano").
+        val dynamicExponent = (1.6 + (avgAmplitude - 0.25).coerceAtLeast(0.0) * 1.8).coerceIn(1.5, 2.5)
+
+        val targetArray = DoubleArray(count) { index ->
             val rawH = wf?.getOrZero(index)?.div(safeScale) ?: fakeHeight
             val h = rawH.coerceIn(0.0, 1.0)
-            baseHeight + h * (maxAllowed - baseHeight)
+            val expandedH = h.pow(dynamicExponent)
+            baseHeight + expandedH * (maxAllowed - baseHeight)
         }
 
         val currentArray = animationStates.value
@@ -902,7 +923,7 @@ private fun waveformAnimations(
                 )
             ) {
                 val progress = value.toDouble()
-                val interpolated = DoubleArray(SongDecoder.WAVEFORM_SIZE) { i ->
+                val interpolated = DoubleArray(count) { i ->
                     fromArray[i] + (targetArray[i] - fromArray[i]) * progress
                 }
                 animationStates.value = interpolated

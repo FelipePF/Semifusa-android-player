@@ -12,6 +12,7 @@ import io.github.mmarco94.tambourine.data.Song
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.nio.ByteOrder
 import kotlin.math.abs
+import kotlin.math.sqrt
 
 private val logger = KotlinLogging.logger {}
 
@@ -74,6 +75,9 @@ object WaveformExtractor {
 
             val leftPeaks = DoubleArray(SongDecoder.WAVEFORM_SIZE)
             val rightPeaks = DoubleArray(SongDecoder.WAVEFORM_SIZE)
+            val leftSumSq = DoubleArray(SongDecoder.WAVEFORM_SIZE)
+            val rightSumSq = DoubleArray(SongDecoder.WAVEFORM_SIZE)
+            val sampleCounts = IntArray(SongDecoder.WAVEFORM_SIZE)
 
             var channelCount = if (audioFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
                 audioFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
@@ -136,10 +140,16 @@ object WaveformExtractor {
                                         if (channelCount >= 2) {
                                             val l = abs(floatBuf.get(idx)).toDouble().coerceIn(0.0, 1.0)
                                             val r = abs(floatBuf.get(idx + 1)).toDouble().coerceIn(0.0, 1.0)
+                                            leftSumSq[bin] += l * l
+                                            rightSumSq[bin] += r * r
+                                            sampleCounts[bin]++
                                             if (l > leftPeaks[bin]) leftPeaks[bin] = l
                                             if (r > rightPeaks[bin]) rightPeaks[bin] = r
                                         } else {
                                             val m = abs(floatBuf.get(idx)).toDouble().coerceIn(0.0, 1.0)
+                                            leftSumSq[bin] += m * m
+                                            rightSumSq[bin] += m * m
+                                            sampleCounts[bin]++
                                             if (m > leftPeaks[bin]) leftPeaks[bin] = m
                                             if (m > rightPeaks[bin]) rightPeaks[bin] = m
                                         }
@@ -157,10 +167,16 @@ object WaveformExtractor {
                                         if (channelCount >= 2) {
                                             val l = abs(shortBuf.get(idx).toInt()) / 32768.0
                                             val r = abs(shortBuf.get(idx + 1).toInt()) / 32768.0
+                                            leftSumSq[bin] += l * l
+                                            rightSumSq[bin] += r * r
+                                            sampleCounts[bin]++
                                             if (l > leftPeaks[bin]) leftPeaks[bin] = l
                                             if (r > rightPeaks[bin]) rightPeaks[bin] = r
                                         } else {
                                             val m = abs(shortBuf.get(idx).toInt()) / 32768.0
+                                            leftSumSq[bin] += m * m
+                                            rightSumSq[bin] += m * m
+                                            sampleCounts[bin]++
                                             if (m > leftPeaks[bin]) leftPeaks[bin] = m
                                             if (m > rightPeaks[bin]) rightPeaks[bin] = m
                                         }
@@ -192,6 +208,20 @@ object WaveformExtractor {
             }
 
             if (isCancelled()) return null
+
+            // Mescla picos de transientes com energia RMS para obter dinâmica musical real (evitando platô plano / efeito cano)
+            for (i in 0 until SongDecoder.WAVEFORM_SIZE) {
+                val c = sampleCounts[i]
+                if (c > 0) {
+                    val lRms = sqrt(leftSumSq[i] / c)
+                    val rRms = sqrt(rightSumSq[i] / c)
+                    // 40% pico (transientes de bateria/ataques) + 60% RMS (densidade harmônica percebida)
+                    val lCombined = 0.40 * leftPeaks[i] + 0.60 * (lRms * 2.2).coerceIn(0.0, 1.0)
+                    val rCombined = 0.40 * rightPeaks[i] + 0.60 * (rRms * 2.2).coerceIn(0.0, 1.0)
+                    leftPeaks[i] = lCombined
+                    rightPeaks[i] = rCombined
+                }
+            }
 
             // Smooth gaps/silence floors
             for (i in 0 until SongDecoder.WAVEFORM_SIZE) {

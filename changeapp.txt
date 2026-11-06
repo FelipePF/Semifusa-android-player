@@ -414,9 +414,11 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 - **Transição Suave de Picos Entre Músicas (Morphing Contínuo):**
   - Implementada função com `Animatable` e interpolação linear (`lerp`) de 400ms com curva `FastOutSlowInEasing` em `waveformAnimations`.
   - Ao trocar de música ou atualizar a forma de onda de simulada para decodificada real, os 240 picos da faixa anterior não cortam bruscamente ("corte seco"), subindo e descendo suavemente até assumirem o perfil da nova faixa.
-- **Teto Máximo e Headroom Vertical (Eliminação do Efeito "Cano"):**
-  - Introduzida a constante `MAX_WAVEFORM_PEAK_FACTOR = 0.80`, limitando a altura máxima dos picos a 80% do limite vertical da tela do espectrograma.
-  - Garante uma margem de respiro superior e inferior de 20%, impedindo que músicas com masterização comprimida ou picos máximos colidam nas bordas e formem uma barra sólida contínua com aspecto de "cano".
+- **Teto Máximo, Headroom e Expansão Dinâmica Adaptativa (Eliminação Real do Efeito "Cano"):**
+  - Identificado que limitar apenas em porcentagem fixa (ex.: 80%) apenas reduziria a espessura da barra sem remover o platô plano ("cano"), pois faixas comprimidas mantinham todos os picos colados no mesmo valor máximo.
+  - Implementada **Expansão Dinâmica Adaptativa** em `waveformAnimations` ([`PlayerUI.kt`]): calcula a amplitude média da faixa e aplica uma curva de potência calibrada (`h.pow(exponent)`, variando de 1.5 a 2.5). Isso estica a faixa dinâmica superior, abrindo vales e depressões pronunciados entre as batidas e instrumentos, quebrando completamente a barra horizontal sólida mesmo em faixas de metal, pop, rock ou eletrônica com masterização pesada.
+  - Em [`WaveformExtractor.kt`], a extração de hardware agora calcula a densidade de energia **RMS** simultaneamente aos picos de transientes (`0.40 * Peak + 0.60 * RMS * 2.2`), capturando a respiração musical real da faixa (versos mais baixos, refrãos e drops elevados) em vez de saturar todos os bins com o valor de um único sample.
+  - O teto máximo com headroom vertical de respiro foi ajustado para `0.82`, garantindo que os picos mais altos nunca encostem na borda da tela.
 
 ---
 
