@@ -1,5 +1,6 @@
 package io.github.mmarco94.tambourine.ui
 
+import android.content.res.Configuration
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.updateTransition
@@ -18,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
@@ -94,6 +96,8 @@ fun App(
                     closeApp = closeApp,
                 ) { lib ->
                     BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val configuration = LocalConfiguration.current
+                        val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || maxWidth > maxHeight
                         val large = maxWidth >= 600.dp
                         LaunchedEffect(large) {
                             if (large && selectedPanel == PLAYER) {
@@ -136,6 +140,7 @@ fun App(
                                 MainContent(
                                     modifier = Modifier.fillMaxSize(),
                                     large = large,
+                                    isLandscape = isLandscape,
                                     height = maxHeight,
                                     selectedPanel = if (large) leftPanel else selectedPanel,
                                     visiblePanels = visiblePanels,
@@ -197,6 +202,7 @@ data class LibraryExtended(
 private fun MainContent(
     modifier: Modifier,
     large: Boolean,
+    isLandscape: Boolean,
     height: Dp,
     selectedPanel: Panel,
     visiblePanels: List<Panel>,
@@ -254,6 +260,7 @@ private fun MainContent(
                 cs = cs,
                 player = player,
                 large = true,
+                isLandscape = isLandscape,
                 showLyrics = showLyrics,
                 setShowLyrics = { showLyrics = it },
                 selectedPanel = selectedPanel,
@@ -280,6 +287,7 @@ private fun MainContent(
                 cs = cs,
                 player = player,
                 large = false,
+                isLandscape = isLandscape,
                 showLyrics = showLyrics,
                 setShowLyrics = { showLyrics = it },
                 selectedPanel = selectedPanel,
@@ -303,6 +311,7 @@ private fun PanelContent(
     cs: CoroutineScope,
     player: PlayerController,
     large: Boolean,
+    isLandscape: Boolean,
     showLyrics: Boolean,
     setShowLyrics: (Boolean) -> Unit,
     selectedPanel: Panel,
@@ -310,61 +319,90 @@ private fun PanelContent(
 ) {
     val showToolbar = false
     when (panel) {
-        LIBRARY -> LibraryContainer(
-            library = libraryExtended,
-            openSettings = openSettings,
-            closeApp = closeApp,
-        ) { libraryExtended ->
-            val controller = SongQueueController(
-                cs,
-                libraryExtended.sortedLib,
-                libraryExtended.filteredLib.songs.map { it.uniqueKey },
-                player
-            ) {
-                selectLibraryTab(null)
-            }
-            LibraryHeader(
-                modifier = Modifier.fillMaxSize().statusBarsPadding(),
-                library = libraryExtended.library,
-                options = listOptions,
-                setOptions = setListOptions,
-                tab = libraryTab,
-                setTab = selectLibraryTab,
-                showToolbar = showToolbar,
-                openSettings = openSettings,
-                closeApp = closeApp,
-            ) {
-                Crossfade(listOptions.queryFilter.isNotEmpty() && libraryExtended.filteredLib.songs.isEmpty()) {
-                    if (it) {
-                        LibraryNoSearchResultsComposable { setListOptions(listOptions.removeSearch()) }
-                    } else {
-                        SongListUI(
-                            libraryExtended.filteredLib.stats.maxTrackNumber,
-                            libraryExtended.listItems,
-                            { checkNotNull(libraryScrollState.value) },
-                            controller
-                        )
+        LIBRARY -> {
+            Box(Modifier.fillMaxSize()) {
+                LibraryContainer(
+                    library = libraryExtended,
+                    openSettings = openSettings,
+                    closeApp = closeApp,
+                ) { libraryExtended ->
+                    val controller = SongQueueController(
+                        cs,
+                        libraryExtended.sortedLib,
+                        libraryExtended.filteredLib.songs.map { it.uniqueKey },
+                        player
+                    ) {
+                        selectLibraryTab(null)
                     }
+                    LibraryHeader(
+                        modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                        library = libraryExtended.library,
+                        options = listOptions,
+                        setOptions = setListOptions,
+                        tab = libraryTab,
+                        setTab = selectLibraryTab,
+                        showToolbar = showToolbar,
+                        openSettings = openSettings,
+                        closeApp = closeApp,
+                    ) {
+                        Crossfade(listOptions.queryFilter.isNotEmpty() && libraryExtended.filteredLib.songs.isEmpty()) {
+                            if (it) {
+                                LibraryNoSearchResultsComposable { setListOptions(listOptions.removeSearch()) }
+                            } else {
+                                SongListUI(
+                                    libraryExtended.filteredLib.stats.maxTrackNumber,
+                                    libraryExtended.listItems,
+                                    { checkNotNull(libraryScrollState.value) },
+                                    controller
+                                )
+                            }
+                        }
+                    }
+                }
+                if (large && isLandscape) {
+                    TambourineBottomBar(
+                        selectedPanel = selectedPanel,
+                        selectPanel = selectPanel,
+                        openSettings = openSettings,
+                        closeApp = closeApp,
+                        player = player,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        panels = listOf(Panel.LIBRARY, Panel.QUEUE),
+                    )
                 }
             }
         }
 
-        QUEUE ->
-            LibraryContainer(
-                state = libraryExtended?.library.toUIState(false),
-                library = libraryExtended,
-                openSettings = openSettings,
-                closeApp = closeApp,
-            ) { libraryExtended ->
-                libraryExtended as LibraryExtended
-                SongQueueUI(
-                    sortedLibrary = libraryExtended.sortedLib,
-                    showToolbar = showToolbar,
+        QUEUE -> {
+            Box(Modifier.fillMaxSize()) {
+                LibraryContainer(
+                    state = libraryExtended?.library.toUIState(false),
+                    library = libraryExtended,
                     openSettings = openSettings,
                     closeApp = closeApp,
-                    modifier = Modifier.statusBarsPadding(),
-                )
+                ) { libraryExtended ->
+                    libraryExtended as LibraryExtended
+                    SongQueueUI(
+                        sortedLibrary = libraryExtended.sortedLib,
+                        showToolbar = showToolbar,
+                        openSettings = openSettings,
+                        closeApp = closeApp,
+                        modifier = Modifier.statusBarsPadding(),
+                    )
+                }
+                if (large && isLandscape) {
+                    TambourineBottomBar(
+                        selectedPanel = selectedPanel,
+                        selectPanel = selectPanel,
+                        openSettings = openSettings,
+                        closeApp = closeApp,
+                        player = player,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        panels = listOf(Panel.LIBRARY, Panel.QUEUE),
+                    )
+                }
             }
+        }
 
         PLAYER -> {
             WindowDraggableArea {
@@ -375,6 +413,7 @@ private fun PanelContent(
                     setShowLyrics = setShowLyrics,
                     closeApp = closeApp,
                     large = large,
+                    isLandscape = isLandscape,
                     selectedPanel = selectedPanel,
                     selectPanel = selectPanel,
                 )

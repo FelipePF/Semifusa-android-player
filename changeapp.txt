@@ -350,6 +350,22 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - O texto explicativo do criador original (MMarco94) foi alterado nas strings (`about_original_creator_desc`) para:
     `"Criador original do PLayer Tambourine para desktop, usado como base."` (com adaptação correspondente em espanhol e inglês).
 
+### 2.32. Correção de Crash ao Adicionar Faixa à Fila e Reposicionamento da Barra de Navegação no Modo Dobrado Paisagem (`SongQueue.kt`, `SongQueueController.kt`, `SongQueueUI.kt`, `App.kt`, `PlayerUI.kt`)
+- **Correção de Crash ao Adicionar Faixa de Outro Álbum à Fila (`SongQueue.kt`, `SongQueueController.kt`, `SongQueueUI.kt`):**
+  - **Causa raiz:** Ao adicionar faixas avulsas à fila via clique longo ("Adicionar à fila" / `addToQueue` ou "Tocar a seguir" / `playNext`), a classe `SongQueue.add` adicionava a chave da música em `songs` e `originalSongs`, porém não incluía o objeto `Song` no mapa de dicionário `songsByKey`. Quando a aba Fila era aberta, `queue.songsByKey.getValue(it)` lançava `NoSuchElementException`, ocasionando o fechamento abrupto do aplicativo.
+  - **Correções aplicadas:**
+    1. Em `SongQueue.kt`, o método `add(index, song)` agora atualiza `songsByKey = songsByKey + (song.uniqueKey to song)`. O helper `addIfMissing` também garante a inclusão no dicionário.
+    2. O getter `currentSong` agora usa busca segura com fallback (`songsByKey[songs[position]] ?: songsByKey.values.first()`).
+    3. Em `SongQueueController.kt`, tanto `play` quanto `playSongs` inicializam `SongQueue` com o mapa completo da biblioteca (`sortedLibrary.songsByKey + ...`), permitindo resolução instantânea de qualquer faixa do catálogo.
+    4. Em `SongQueueUI.kt`, o mapeamento da lista de itens da fila foi protegido com `mapIndexedNotNull` e fallback para `sortedLibrary.songsByKey[it]`, garantindo tolerância a falhas.
+- **Barra de Navegação no Modo Dobrado em Paisagem/Deitado (`App.kt`, `PlayerUI.kt`):**
+  - **Problema anterior:** Com o aparelho desdobrado no modo paisagem (*landscape* / deitado), a barra inferior com os botões de volume, biblioteca, fila e configurações ficava sobre o painel do Player, subtraindo altura vertical valiosa da capa, título, forma de onda e controles de reprodução.
+  - **Solução implementada:**
+    - Detectada a orientação paisagem em telas amplas (`large && isLandscape`).
+    - A barra de botões (`TambourineBottomBar`) foi removida do painel do Player e transferida para a base do painel oposto (onde ficam a Biblioteca e a Fila).
+    - O painel do Player no modo paisagem agora aproveita toda a extensão vertical da tela sem obstruções e sem o espaçador inferior de compensação de 60.dp.
+    - O painel da Biblioteca/Fila acomoda a barra harmoniosamente no rodapé com o `contentPadding` de rolagem de 128.dp já existente, mantendo os controles acessíveis com o polegar esquerdo.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

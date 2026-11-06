@@ -89,8 +89,11 @@ fun SongQueueUI(
             }
             HorizontalDivider()
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                val items = queue.songs.mapIndexed { index, it ->
-                    SongListItem.QueuedSongListItem(index, queue.songsByKey.getValue(it))
+                val items = queue.songs.mapIndexedNotNull { index, it ->
+                    val song = queue.songsByKey[it] ?: sortedLibrary.songsByKey[it]
+                    if (song != null) {
+                        SongListItem.QueuedSongListItem(index, song)
+                    } else null
                 }
                 val state = rememberLazySongListState(maxHeight, items, tryNotToScroll = false, sortOrder = null)
                 SongListUI(

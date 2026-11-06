@@ -25,7 +25,7 @@ data class SongQueueController(
                     SongQueue(
                         originalSongs = targetSongs,
                         songs = targetSongs,
-                        songsByKey = albumSongs.associateBy { it.uniqueKey },
+                        songsByKey = sortedLibrary.songsByKey + albumSongs.associateBy { it.uniqueKey },
                         position = targetSongs.indexOf(song.uniqueKey).takeIf { it >= 0 } ?: 0,
                         repeatMode = queue?.repeatMode ?: RepeatMode.DEFAULT,
                     )
@@ -61,7 +61,7 @@ data class SongQueueController(
                 val queue = SongQueue(
                     originalSongs = songs.map { it.uniqueKey },
                     songs = songKeys,
-                    songsByKey = songs.associateBy { it.uniqueKey },
+                    songsByKey = sortedLibrary.songsByKey + songs.associateBy { it.uniqueKey },
                     position = if (song == null) if (shuffle) songs.indices.random() else 0 else songs.indexOf(song),
                     repeatMode = queue?.repeatMode ?: RepeatMode.DEFAULT,
                 ).maybeShuffled(shuffle)

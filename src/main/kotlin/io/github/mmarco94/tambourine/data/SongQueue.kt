@@ -28,7 +28,7 @@ data class SongQueue(
     val isShuffled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.DEFAULT,
 ) {
-    val currentSong get() = songsByKey.getValue(songs[position])
+    val currentSong get() = songsByKey[songs[position]] ?: songsByKey.values.first()
     val currentSongKey get() = songs[position]
 
     init {
@@ -72,6 +72,7 @@ data class SongQueue(
             songs = songs.toMutableList().apply {
                 this.add(index, song.uniqueKey)
             },
+            songsByKey = songsByKey + (song.uniqueKey to song),
         )
     }
 
@@ -165,7 +166,7 @@ fun SongQueue?.addIfMissing(song: Song): SongQueue {
             position = 0,
         )
 
-        song.uniqueKey in originalSongs -> this
+        song.uniqueKey in originalSongs -> copy(songsByKey = songsByKey + (song.uniqueKey to song))
         else -> add(originalSongs.size, song)
     }
 }

@@ -89,6 +89,7 @@ fun PlayerUI(
     closeApp: () -> Unit,
     setShowLyrics: (Boolean) -> Unit,
     large: Boolean = false,
+    isLandscape: Boolean = false,
     selectedPanel: Panel? = null,
     selectPanel: ((Panel) -> Unit)? = null,
 ) {
@@ -99,6 +100,7 @@ fun PlayerUI(
     val albumCoverStyle by Preferences.albumCoverStyle.state
     val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
     val shouldMoveControlsToBottom = selectedPanel != null && selectPanel != null
+    val showBottomBarInPlayer = shouldMoveControlsToBottom && large && !isLandscape
     BoxWithConstraints {
         val totalHeight = this@BoxWithConstraints.maxHeight
         val totalWidth = this@BoxWithConstraints.maxWidth
@@ -205,7 +207,7 @@ fun PlayerUI(
                             totalWidth = totalWidth,
                         )
                         Spacer(Modifier.weight(1f))
-                        if (large) {
+                        if (large && !isLandscape) {
                             Spacer(Modifier.height(60.dp))
                         }
                     }
@@ -220,7 +222,7 @@ fun PlayerUI(
                 }
             }
 
-            if (shouldMoveControlsToBottom && large) {
+            if (showBottomBarInPlayer) {
                 TambourineBottomBar(
                     selectedPanel = selectedPanel!!,
                     selectPanel = selectPanel!!,
