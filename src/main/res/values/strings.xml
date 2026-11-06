@@ -127,6 +127,9 @@
     <string name="settings_show_track_number_desc">Hide to give more space and display longer song titles</string>
     <string name="settings_show_track_duration">Show track duration</string>
     <string name="settings_show_track_duration_desc">Hide to free up horizontal space for the song title</string>
+    <string name="settings_track_gap">Track gap</string>
+    <string name="settings_track_gap_desc">Add a silence gap between the end of a track and the start of the next</string>
+    <string name="settings_track_gap_duration">Gap duration</string>
 
     <string name="album_cover_style">Album cover style</string>
     <string name="album_cover_standard">Standard</string>

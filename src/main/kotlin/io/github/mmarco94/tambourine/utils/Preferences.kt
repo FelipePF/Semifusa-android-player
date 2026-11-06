@@ -162,6 +162,20 @@ object Preferences {
         }
     )
 
+    val trackGapEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("track_gap_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("track_gap_enabled", value)?.apply()
+        }
+    )
+
+    val trackGapSeconds = PreferenceContainer(
+        read = { (sharedPrefs?.getInt("track_gap_seconds", 2) ?: 2).coerceIn(1, 5) },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("track_gap_seconds", value.coerceIn(1, 5))?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()

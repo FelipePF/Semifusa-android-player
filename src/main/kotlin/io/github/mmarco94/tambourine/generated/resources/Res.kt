@@ -123,6 +123,9 @@ val Res.string.settings_show_track_number get() = R.string.settings_show_track_n
 val Res.string.settings_show_track_number_desc get() = R.string.settings_show_track_number_desc
 val Res.string.settings_show_track_duration get() = R.string.settings_show_track_duration
 val Res.string.settings_show_track_duration_desc get() = R.string.settings_show_track_duration_desc
+val Res.string.settings_track_gap get() = R.string.settings_track_gap
+val Res.string.settings_track_gap_desc get() = R.string.settings_track_gap_desc
+val Res.string.settings_track_gap_duration get() = R.string.settings_track_gap_duration
 
 val Res.string.album_cover_style get() = R.string.album_cover_style
 val Res.string.album_cover_standard get() = R.string.album_cover_standard

@@ -56,6 +56,7 @@ private sealed interface PlayerCommand {
     data class WarmUp(val randomSong: Song) : PlayerCommand
     class SetLevel(val level: Float) : PlayerCommand
     data object TrackFinished : PlayerCommand
+    data class GapFinished(val nextQueue: SongQueue) : PlayerCommand
 }
 
 class PlayerController(
@@ -65,6 +66,7 @@ class PlayerController(
     musicLibrary: Flow<Library?>,
 ) {
     private val commandChannel: Channel<PlayerCommand> = Channel(Channel.UNLIMITED)
+    private var gapJob: Job? = null
 
     data class CurrentlyPlaying(
         val jobsScope: CoroutineScope,
@@ -511,6 +513,12 @@ class PlayerController(
         coroutineScope.launch(Dispatchers.Main.immediate) {
             var state = State.initial
             for (cmd in commandChannel) {
+                if (cmd !is PlayerCommand.GapFinished && cmd !is PlayerCommand.TrackFinished &&
+                    cmd !is PlayerCommand.SetLevel && cmd !is PlayerCommand.EnterLowLatencyMode &&
+                    cmd !is PlayerCommand.ExitLowLatencyMode && cmd !is PlayerCommand.WarmUp) {
+                    gapJob?.cancel()
+                    gapJob = null
+                }
                 val prevSongKey = state.currentlyPlaying?.queue?.currentSongKey
                 val prevPause = state.pause
                 state = when (cmd) {
@@ -556,12 +564,46 @@ class PlayerController(
                     }
                     is PlayerCommand.WarmUp -> state
                     is PlayerCommand.TrackFinished -> {
+                        gapJob?.cancel()
+                        gapJob = null
                         val cp = state.currentlyPlaying
                         if (cp != null && !state.seeking) {
                             val (nextQueue, keepPlaying) = cp.queue.nextInQueue()
+                            if (!keepPlaying) {
+                                applyQueueChange(
+                                    state.copy(pause = true),
+                                    nextQueue,
+                                    Position.Beginning
+                                )
+                            } else {
+                                val gapSec = if (Preferences.trackGapEnabled.get()) {
+                                    Preferences.trackGapSeconds.get().coerceIn(1, 5)
+                                } else 0
+                                if (gapSec > 0 && !state.pause) {
+                                    gapJob = coroutineScope.launch {
+                                        delay(gapSec * 1000L)
+                                        commandChannel.trySend(PlayerCommand.GapFinished(nextQueue))
+                                    }
+                                    state.copy(position = PositionState(cp.queue.currentSong.length))
+                                } else {
+                                    applyQueueChange(
+                                        state.copy(pause = state.pause),
+                                        nextQueue,
+                                        Position.Beginning
+                                    )
+                                }
+                            }
+                        } else {
+                            state
+                        }
+                    }
+                    is PlayerCommand.GapFinished -> {
+                        gapJob = null
+                        val cp = state.currentlyPlaying
+                        if (cp != null && !state.seeking && !state.pause) {
                             applyQueueChange(
-                                state.copy(pause = state.pause || !keepPlaying),
-                                nextQueue,
+                                state,
+                                cmd.nextQueue,
                                 Position.Beginning
                             )
                         } else {

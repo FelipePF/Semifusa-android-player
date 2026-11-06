@@ -110,21 +110,6 @@ Para adicionar ou editar uma tradução, adicione um arquivo `strings.xml` na pa
 
 ---
 
-## 🛠️ Compilando o APK a partir do código-fonte
-
-Para gerar o `.apk` localmente via linha de comando:
-
-```bash
-export JAVA_HOME="/home/felipepf/.cache/android-toolchain/jdk"
-export ANDROID_HOME="/home/felipepf/.cache/android-toolchain/android-sdk"
-export PATH="$JAVA_HOME/bin:$PATH"
-./gradlew assembleRelease
-```
-
-O pacote assinado será gerado em `build/outputs/apk/release/tambourine-release.apk`.
-
----
-
 ## 📄 Licenças e Créditos de Terceiros
 
 - **Código-fonte do Tambo:** Licenciado sob a [GNU General Public License v3.0](LICENSE).

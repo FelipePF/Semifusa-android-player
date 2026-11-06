@@ -392,6 +392,20 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - Removido o prefixo "Para começar,", resultando no texto direto:
     > *"Selecione uma música de sua biblioteca"* (com ajustes equivalentes em inglês e espanhol).
 
+### 2.35. Espaçamento da Linha de Tempos/Specs e Função de Intervalo (Gap) Entre Faixas (`PlayerUI.kt`, `PlayerController.kt`, `Preferences.kt`, `AppSettings.kt`, `strings.xml`)
+- **Espaçamento do SeekerTime em Relação ao Espectrograma (`PlayerUI.kt`):**
+  - Adicionado espaçamento de `8.dp` entre o `Seeker` (linha de onda/espectrograma interativo) e o `SeekerTime` (linha com tempo decorrido, especificações de áudio e tempo restante).
+  - Evita que a linha de tempos e especificações fique colada na forma de onda, melhorando o respiro visual e a legibilidade na tela do player.
+- **Configuração de Intervalo (Gap) Entre Faixas na Aba Áudio (`Preferences.kt`, `AppSettings.kt`, `Res.kt`, `strings.xml`):**
+  - Adicionadas as preferências reativas `trackGapEnabled` (padrão `false`) e `trackGapSeconds` (padrão `2s`, intervalo `1..5s`).
+  - Na aba **Áudio** das configurações, adicionado switch para habilitar/desabilitar o intervalo entre músicas acompanhado de ícone de temporizador (`Icons.Default.Timer`).
+  - Logo abaixo do switch, implementada barra deslizante (slider) em tonalidade cinza para escolha da duração do intervalo (`1s` a `5s` com steps unitários).
+  - Quando o switch está desmarcado, a barra cinza fica inacessível/desabilitada com opacidade reduzida; ao marcar o switch, a barra torna-se imediatamente acessível para o usuário selecionar o tempo de gap.
+- **Lógica de Reprodução com Gap Silencioso (`PlayerController.kt`):**
+  - Adicionado comando `PlayerCommand.GapFinished(nextQueue)` ao fluxo de comandos do controlador de áudio.
+  - Ao receber `PlayerCommand.TrackFinished`, caso o recurso esteja ativado e haja uma próxima música na fila, um job corrotina assíncrono não-bloqueante aguarda o tempo especificado (`delay(gapSec * 1000L)`) mantendo o reprodutor em silêncio antes de transicionar e iniciar a faixa seguinte.
+  - Interações do usuário (pular para próxima faixa, voltar, pausar, selecionar outra música na biblioteca/fila ou buscar na linha do tempo) cancelam o temporizador de gap imediatamente, garantindo responsividade instantânea sem atrasos.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

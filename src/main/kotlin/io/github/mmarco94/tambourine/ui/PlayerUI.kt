@@ -177,6 +177,7 @@ fun PlayerUI(
 
                     Column(Modifier.widthIn(max = 480.dp)) {
                         Seeker(Modifier, player, song)
+                        Spacer(Modifier.height(8.dp))
                         SeekerTime(Modifier, player, song)
                     }
 

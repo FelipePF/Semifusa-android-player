@@ -23,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -71,6 +72,8 @@ fun AppSettingsWindow(close: () -> Unit) {
     val appFont by Preferences.appFont.state
     val showTrackNumber by Preferences.showTrackNumber.state
     val showTrackDuration by Preferences.showTrackDuration.state
+    val trackGapEnabled by Preferences.trackGapEnabled.state
+    val trackGapSeconds by Preferences.trackGapSeconds.state
     val preloadProgress by WaveformPreloader.progress.collectAsState()
 
     val context = LocalContext.current
@@ -596,6 +599,101 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_track_gap))
+
+                                Surface(
+                                    onClick = { Preferences.trackGapEnabled.set(!trackGapEnabled) },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Timer,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_track_gap),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.settings_track_gap_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Switch(
+                                            checked = trackGapEnabled,
+                                            onCheckedChange = { Preferences.trackGapEnabled.set(it) }
+                                        )
+                                    }
+                                }
+
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 72.dp, end = 24.dp, top = 2.dp, bottom = 12.dp)
+                                        .alpha(if (trackGapEnabled) 1f else 0.45f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = stringResource(Res.string.settings_track_gap_duration),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = "${trackGapSeconds}s",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (trackGapEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Slider(
+                                        value = trackGapSeconds.toFloat(),
+                                        onValueChange = {
+                                            Preferences.trackGapSeconds.set(it.roundToInt().coerceIn(1, 5))
+                                        },
+                                        valueRange = 1f..5f,
+                                        steps = 3,
+                                        enabled = trackGapEnabled,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = if (trackGapEnabled) Color.Gray else Color.Gray.copy(alpha = 0.5f),
+                                            activeTrackColor = Color.Gray,
+                                            inactiveTrackColor = Color.Gray.copy(alpha = 0.3f),
+                                            disabledThumbColor = Color.Gray.copy(alpha = 0.4f),
+                                            disabledActiveTrackColor = Color.Gray.copy(alpha = 0.25f),
+                                            disabledInactiveTrackColor = Color.Gray.copy(alpha = 0.15f),
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                 }
 
                                 Spacer(Modifier.height(80.dp))

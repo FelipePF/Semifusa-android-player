@@ -127,6 +127,9 @@
     <string name="settings_show_track_number_desc">Ocultar para dar más espacio y mostrar títulos de canciones más largos</string>
     <string name="settings_show_track_duration">Mostrar tiempo de pista</string>
     <string name="settings_show_track_duration_desc">Ocultar para liberar espacio horizontal para el nombre de la canción</string>
+    <string name="settings_track_gap">Intervalo entre canciones</string>
+    <string name="settings_track_gap_desc">Añade un intervalo de silencio entre el final de una pista y el inicio de la siguiente</string>
+    <string name="settings_track_gap_duration">Duración del intervalo</string>
 
     <string name="album_cover_style">Estilo de portada del álbum</string>
     <string name="album_cover_standard">Estándar</string>
