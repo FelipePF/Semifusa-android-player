@@ -384,6 +384,14 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - Seletor com radio buttons e descrições na aba de Aparência de [`AppSettings.kt`].
   - Em [`Theme.kt`], `TambourineTheme.typography` recompõe dinamicamente toda a tipografia Material 3 do app em tempo real sem necessidade de reiniciar o aplicativo.
 
+### 2.34. Documentação da Fonte Inter no README e Simplificação da Frase de Estado Vazio (`README.md`, `strings.xml`)
+- **Documentação da Fonte Inter no README (`README.md`):**
+  - Adicionado destaque na seção de funcionalidades explicando a escolha da fonte **Inter**: tipografia *neo-grotesque* desenhada por Rasmus Andersson para interfaces digitais e leitura em telas, escolhida a dedo pelo mantenedor do port para garantir máxima nitidez e elegância visual em telas de smartphones convencionais e dobráveis.
+- **Simplificação da Mensagem de Estado Vazio (`strings.xml`):**
+  - Modificada a mensagem exibida quando nenhuma música está tocando no Player e na Fila (`help_play_a_song_message`).
+  - Removido o prefixo "Para começar,", resultando no texto direto:
+    > *"Selecione uma música de sua biblioteca"* (com ajustes equivalentes em inglês e espanhol).
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

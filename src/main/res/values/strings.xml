@@ -135,7 +135,7 @@
     <string name="album_cover_full_desc">Fills the entire top and sides of the screen</string>
 
     <string name="help_play_a_song_title">Play a song</string>
-    <string name="help_play_a_song_message">To begin, select a song from your library</string>
+    <string name="help_play_a_song_message">Select a song from your library</string>
 
     <string name="duration_negative">-%1$s</string>
     <string name="duration_infinite">Inf</string>

@@ -42,8 +42,8 @@ Esta versão para Android foi projetada e otimizada especialmente tanto para **s
 - **5 Temas Visuais Modernos:**
   - **Automático**, **Claro**, **Escuro** e **Vinho:** Paletas de cores e fundos desfocados que se adaptam dinamicamente às tonalidades da capa em reprodução, incluindo a elegante tonalidade **Vinho** (*Burgundy* `#800020`).
   - **Preto AMOLED Puro:** Fundo `#000000` absoluto sem renderização de desfoque, ideal para máxima economia de energia em telas OLED/AMOLED.
-- **Tipografia e Família de Fontes Inter:**
-  - Opção na aba Aparência para alternar entre a **fonte padrão do sistema** e a conceituada família tipográfica **Inter** (Regular, Medium, SemiBold e Bold), projetada por Rasmus Andersson para máxima legibilidade e clareza em telas digitais.
+- **Tipografia Refinada com a Fonte Inter:**
+  - Além da fonte padrão do sistema, o aplicativo oferece suporte completo à família tipográfica **Inter** — uma aclamada fonte de tipografia *neo-grotesque* criada por Rasmus Andersson (Ramos Anderson) para interfaces digitais e leitura em telas, escolhida a dedo por mim para oferecer máxima legibilidade, clareza e elegância aos títulos e elementos visuais em celulares e dobráveis. Permite alternar instantaneamente entre a fonte do sistema e a Inter nas configurações de Aparência.
 - **Nova Aba "Biblioteca" nas Configurações:**
   - **Ocultar Número da Faixa:** Ganhe espaço horizontal ao ocultar a numeração das faixas, permitindo que títulos longos caibam na primeira linha.
   - **Ocultar Duração da Faixa:** Oculte o tempo de duração para expandir ainda mais a visibilidade dos nomes das músicas.
