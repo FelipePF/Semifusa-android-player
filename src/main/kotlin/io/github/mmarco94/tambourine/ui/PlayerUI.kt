@@ -508,7 +508,7 @@ private fun Seeker(
     val cs = rememberCoroutineScope()
     var seeking by remember { mutableStateOf(false) }
     val maxMs = song.length.toFloat(DurationUnit.MILLISECONDS).coerceAtLeast(1f)
-    var currentMs by remember(song.length, player) {
+    var currentMs by remember(song.uniqueKey) {
         mutableFloatStateOf(player.position(Clock.System.now()).toFloat(DurationUnit.MILLISECONDS).coerceIn(0f, maxMs))
     }
     player.ObservePosition {
@@ -545,24 +545,12 @@ private fun Seeker(
             }
         },
         track = { pos ->
-            var mousePositionX by remember { mutableStateOf<Float?>(null) }
             WaveformUI(
-                modifier = Modifier.fillMaxWidth().pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val e = awaitPointerEvent(PointerEventPass.Initial)
-                            if (e.type == PointerEventType.Move) {
-                                mousePositionX = e.changes.last().position.x
-                            } else if (e.type == PointerEventType.Exit) {
-                                mousePositionX = null
-                            }
-                        }
-                    }
-                },
+                modifier = Modifier.fillMaxWidth(),
                 player = player,
-                activePercent = { pos.value / pos.valueRange.endInclusive },
-                mousePercent = mousePositionX?.let { p ->
-                    { size -> p / size.width }
+                activePercent = {
+                    val range = pos.valueRange.endInclusive - pos.valueRange.start
+                    if (range > 0f) ((pos.value - pos.valueRange.start) / range).coerceIn(0f, 1f) else 0f
                 },
             )
         },
@@ -838,11 +826,12 @@ val fakeHeight = run {
     seekerTrackHeight / waveformHeight / 2.0
 }
 
+private const val MAX_WAVEFORM_PEAK_FACTOR = 0.80
+
 @Composable
 private fun WaveformUI(
     modifier: Modifier,
     activePercent: Density.(Size) -> Float,
-    mousePercent: (Density.(Size) -> Float)?,
     player: PlayerController,
 ) {
     Column(modifier.graphicsLayer()) {
@@ -853,7 +842,7 @@ private fun WaveformUI(
                 wf?.waveformsPerChannel?.first(),
                 wf?.maxAmplitude ?: 1.0
             )
-        }, false, activePercent, mousePercent)
+        }, false, activePercent)
         SingleWaveformUI({
             val wf by player.DecodedSongData()
             Triple(
@@ -861,52 +850,63 @@ private fun WaveformUI(
                 wf?.waveformsPerChannel?.getOrNull(1) ?: wf?.waveformsPerChannel?.first(),
                 wf?.maxAmplitude ?: 1.0
             )
-        }, true, activePercent, mousePercent)
+        }, true, activePercent)
     }
 }
 
-@OptIn(ExperimentalAnimationApi::class)
 @Composable
 private fun SingleWaveformUI(
     wfData: @Composable () -> Triple<Long, DoubleArray?, Double>,
     invert: Boolean,
     activePercent: Density.(Size) -> Float,
-    mousePercent: (Density.(Size) -> Float)?,
 ) {
-    // This is the most efficient way to do this. 10/10 would do again
     val animations = remember { mutableStateOf(DoubleArray(SongDecoder.WAVEFORM_SIZE)) }
     waveformAnimations(wfData, animations)
     val modifier = Modifier.fillMaxWidth().height(waveformHeight)
-    Box {
-        ActualWaveform(modifier, { animations.value }, invert, activePercent, INACTIVE_ALPHA, .8f, INACTIVE_ALPHA)
-        val t = updateTransition(mousePercent)
-        t.Crossfade(contentKey = { it == null }, animationSpec = spring(stiffness = Spring.StiffnessLow)) { mp ->
-            if (mp != null) {
-                ActualWaveform(modifier, { animations.value }, invert, mp, 0.6f, .8f, 0f)
-            }
-        }
-    }
+    ActualWaveform(modifier, { animations.value }, invert, activePercent, INACTIVE_ALPHA, .8f, INACTIVE_ALPHA)
 }
 
 @Composable
 private fun waveformAnimations(
-    /**
-     * A triple of:
-     *  - "update counter", a number that should change every time the waveform changes
-     *  - the waveform, as a double array. THIS IS mutable (that's why "update counter" is necessary)
-     *  - the scale
-     */
     wfData: @Composable () -> Triple<Long, DoubleArray?, Double>,
     animationStates: MutableState<DoubleArray>,
 ) {
     val wfdata = wfData()
+    val animatable = remember { Animatable(0f) }
+
     LaunchedEffect(wfdata.first, wfdata.second, wfdata.third) {
         val (_, wf, scale) = wfdata
         val safeScale = if (scale > 0.0) scale else 1.0
-        animationStates.value = DoubleArray(SongDecoder.WAVEFORM_SIZE) { index ->
-            val h = wf?.getOrZero(index)?.div(safeScale) ?: fakeHeight
-            val baseHeight = fakeHeight / 2
-            baseHeight + h * (1 - baseHeight)
+        val baseHeight = fakeHeight / 2.0
+        val maxAllowed = MAX_WAVEFORM_PEAK_FACTOR
+
+        val targetArray = DoubleArray(SongDecoder.WAVEFORM_SIZE) { index ->
+            val rawH = wf?.getOrZero(index)?.div(safeScale) ?: fakeHeight
+            val h = rawH.coerceIn(0.0, 1.0)
+            baseHeight + h * (maxAllowed - baseHeight)
+        }
+
+        val currentArray = animationStates.value
+        val isFirst = currentArray.all { it == 0.0 }
+
+        if (isFirst) {
+            animationStates.value = targetArray
+        } else {
+            val fromArray = currentArray.copyOf()
+            animatable.snapTo(0f)
+            animatable.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = 400,
+                    easing = FastOutSlowInEasing
+                )
+            ) {
+                val progress = value.toDouble()
+                val interpolated = DoubleArray(SongDecoder.WAVEFORM_SIZE) { i ->
+                    fromArray[i] + (targetArray[i] - fromArray[i]) * progress
+                }
+                animationStates.value = interpolated
+            }
         }
     }
 }
@@ -916,7 +916,7 @@ private fun ActualWaveform(
     modifier: Modifier,
     animatedWaveform: () -> DoubleArray,
     invert: Boolean,
-    mousePercent: Density.(Size) -> Float,
+    activePercent: Density.(Size) -> Float,
     startAlpha: Float,
     activeAlpha: Float,
     endAlpha: Float,
@@ -932,11 +932,11 @@ private fun ActualWaveform(
             val s = color.copy(alpha = startAlpha)
             val a = color.copy(alpha = activeAlpha)
             val e = color.copy(alpha = endAlpha)
-            val mp = mousePercent(this, size)
+            val p = activePercent(this, size).coerceIn(0f, 1f)
             Brush.horizontalGradient(
                 0f to s,
-                mp to a,
-                mp to e,
+                p to a,
+                p to e,
             )
         }
     )

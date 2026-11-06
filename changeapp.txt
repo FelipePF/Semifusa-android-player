@@ -406,6 +406,18 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - Ao receber `PlayerCommand.TrackFinished`, caso o recurso esteja ativado e haja uma próxima música na fila, um job corrotina assíncrono não-bloqueante aguarda o tempo especificado (`delay(gapSec * 1000L)`) mantendo o reprodutor em silêncio antes de transicionar e iniciar a faixa seguinte.
   - Interações do usuário (pular para próxima faixa, voltar, pausar, selecionar outra música na biblioteca/fila ou buscar na linha do tempo) cancelam o temporizador de gap imediatamente, garantindo responsividade instantânea sem atrasos.
 
+### 2.36. Otimizações Visuais do Espectrograma e Correção de Marcadores de Tempo (`PlayerUI.kt`)
+- **Eliminação de Marcações Duplicadas de Tempo ao Trocar de Música:**
+  - Removido o listener de cursor de desktop (`pointerInput` com `mousePositionX`) e a camada secundária sobreposta de `ActualWaveform` via `Crossfade`.
+  - Como o Android não emite eventos de saída de ponteiro (`PointerEventType.Exit`) em toques de tela capacitiva, a coordenada do toque anterior ficava retida na memória, desenhando um segundo marcador fantasma congelado no espectrograma ao passar para a próxima faixa.
+  - O valor de progresso do `Seeker` agora é vinculado à chave única da música (`remember(song.uniqueKey)`), e apenas um único gradiente de progresso oficial é desenhado, sincronizado perfeitamente com a posição real de reprodução da faixa ativa.
+- **Transição Suave de Picos Entre Músicas (Morphing Contínuo):**
+  - Implementada função com `Animatable` e interpolação linear (`lerp`) de 400ms com curva `FastOutSlowInEasing` em `waveformAnimations`.
+  - Ao trocar de música ou atualizar a forma de onda de simulada para decodificada real, os 240 picos da faixa anterior não cortam bruscamente ("corte seco"), subindo e descendo suavemente até assumirem o perfil da nova faixa.
+- **Teto Máximo e Headroom Vertical (Eliminação do Efeito "Cano"):**
+  - Introduzida a constante `MAX_WAVEFORM_PEAK_FACTOR = 0.80`, limitando a altura máxima dos picos a 80% do limite vertical da tela do espectrograma.
+  - Garante uma margem de respiro superior e inferior de 20%, impedindo que músicas com masterização comprimida ou picos máximos colidam nas bordas e formem uma barra sólida contínua com aspecto de "cano".
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes
