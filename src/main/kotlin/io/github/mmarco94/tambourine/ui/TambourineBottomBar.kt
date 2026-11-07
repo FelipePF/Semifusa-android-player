@@ -83,14 +83,22 @@ fun TambourineBottomBar(
             ) + fadeOut(animationSpec = tween(180)),
         ) {
             if (currentSong != null) {
+                val coverColor = currentSong.cover?.colorScheme?.auto()?.primary
+                    ?: currentSong.cover?.colorPalette?.firstOrNull()
+                    ?: MaterialTheme.colorScheme.primary
+                val borderColor by animateColorAsState(
+                    targetValue = if (isAmoled) coverColor.copy(alpha = 0.15f) else Color.Transparent,
+                    label = "miniPlayerBorderColor"
+                )
+
                 Surface(
                     onClick = { selectPanel(Panel.PLAYER) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    border = if (isAmoled) BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)) else null,
+                    color = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
+                    border = if (isAmoled) BorderStroke(1.dp, borderColor) else null,
                     tonalElevation = if (isAmoled) 0.dp else 2.dp,
                 ) {
                     Row(

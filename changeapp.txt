@@ -433,12 +433,20 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
 
 ### 2.38. Mini-Player Preto Puro no Tema AMOLED e Linha de Controles Estacionária (`TambourineBottomBar.kt` e `App.kt`)
 - **Fundo Preto Puro no Tema AMOLED (`TambourineBottomBar.kt`):**
-  - No tema `AMOLED` (`TambourineTheme.UserPreference.AMOLED`), o mini-player passa a ter fundo preto absoluto (`Color.Black` / `#000000`), borda sutil de contorno (`BorderStroke(1.dp, Color.White.copy(alpha = 0.15f))`) e elevação tonal zerada.
+  - No tema `AMOLED` (`TambourineTheme.UserPreference.AMOLED`), o mini-player passa a ter fundo preto absoluto (`Color.Black` / `#000000`), borda sutil de contorno e elevação tonal zerada.
   - O botão de Play/Pause mantém seu destaque visual nativo original (`primaryContainer` / `onPrimaryContainer`), garantindo contraste nítido e ergonomia intacta.
 - **Linha de Controles 100% Estacionária na Transição para o Player (`App.kt` e `TambourineBottomBar.kt`):**
   - Anteriormente, o conteúdo principal (`MainContent`) e a barra inferior (`TambourineBottomBar`) dividiam uma `Column` com peso vertical (`weight(1f)`). Quando a barra recolhia ao ir para o Player, a altura disponível de `PlayerUI` sofria uma variação repentina de ~56dp, fazendo com que os espaçadores com peso acima e abaixo de `PlaybackControlsRow` expandissem e movessem os botões de controle para baixo.
   - A hierarquia foi reorganizada em um `Box(Modifier.fillMaxSize())` onde o `MainContent` possui espaçamento inferior estático constante (`padding(bottom = 74.dp).navigationBarsPadding()`) e a `TambourineBottomBar` fica ancorada em `Alignment.BottomCenter`.
   - Em `TambourineBottomBar.kt`, a animação do mini-player foi configurada com expansão e retração direcionadas à base (`expandFrom = Alignment.Bottom` e `shrinkTowards = Alignment.Bottom`), permitindo que a barra recolha suavemente de volta para a barra de navegação sem alterar a altura do `PlayerUI`, mantendo a linha inteira de botões (aleatório, voltar, play/pause, avançar, repetir, etc.) perfeitamente imóvel e estacionária durante toda a transição de telas.
+
+### 2.39. Borda Dinâmica com Cor da Capa no AMOLED e Maior Opacidade no Tema Escuro (`TambourineBottomBar.kt`)
+- **Borda Dinâmica no Tema AMOLED Baseada na Faixa Ativa:**
+  - No tema `AMOLED`, a borda do mini-player agora extrai a cor primária tonal da capa do álbum (`coverColor`) e aplica os mesmos 15% de opacidade (`coverColor.copy(alpha = 0.15f)`), sincronizada com animação suave de transição de cor (`animateColorAsState`).
+  - Cria harmonia visual perfeita com o botão de Play/Pause do mini-player, que também utiliza a paleta de cores da música em execução.
+- **Aumento da Opacidade no Tema Escuro:**
+  - A opacidade de fundo do card do mini-player no tema `Escuro` (e demais temas não-AMOLED) foi elevada de `0.5f` para `0.8f` (`surfaceVariant.copy(alpha = 0.8f)`).
+  - Reduz a transparência excessiva e vazamento do fundo borrado da capa, tornando o texto e os controles muito mais nítidos, legíveis e sólidos.
 
 ---
 
