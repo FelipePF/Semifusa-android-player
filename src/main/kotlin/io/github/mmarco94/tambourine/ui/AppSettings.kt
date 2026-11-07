@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -835,6 +836,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                         }
 
                         SettingsSection.ABOUT -> {
+                            val uriHandler = LocalUriHandler.current
                             Column(
                                 Modifier
                                     .fillMaxSize()
@@ -892,7 +894,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 SectionHeader(stringResource(Res.string.about_android_port_title))
 
                                 Surface(
+                                    onClick = {
+                                        try {
+                                            uriHandler.openUri("https://github.com/FelipePF")
+                                        } catch (_: Exception) {}
+                                    },
                                     color = Color.Transparent,
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -954,7 +962,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 SectionHeader(stringResource(Res.string.about_original_creator_title))
 
                                 Surface(
+                                    onClick = {
+                                        try {
+                                            uriHandler.openUri("https://github.com/MMarco94")
+                                        } catch (_: Exception) {}
+                                    },
                                     color = Color.Transparent,
+                                    shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
@@ -23,8 +24,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import io.github.mmarco94.tambourine.audio.PlayerController
 import io.github.mmarco94.tambourine.generated.resources.*
@@ -101,13 +104,31 @@ fun TambourineBottomBar(
                     border = if (isAmoled) BorderStroke(1.dp, borderColor) else null,
                     tonalElevation = if (isAmoled) 0.dp else 2.dp,
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
+                    Box(Modifier.fillMaxWidth()) {
+                        if (!isAmoled && currentSong.cover != null) {
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .blur(28.dp)
+                            ) {
+                                Image(
+                                    bitmap = currentSong.cover.previewImage,
+                                    contentDescription = null,
+                                    modifier = Modifier.matchParentSize(),
+                                    contentScale = ContentScale.Crop,
+                                    alpha = 0.3f,
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
                         // Colado na parte esquerda: Capa da faixa que está tocando atualmente
                         Row(
                             modifier = Modifier.weight(1f),
@@ -184,6 +205,7 @@ fun TambourineBottomBar(
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
+                    }
                     }
                 }
             }

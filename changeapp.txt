@@ -448,6 +448,17 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - A opacidade de fundo do card do mini-player no tema `Escuro` (e demais temas não-AMOLED) foi elevada de `0.5f` para `0.8f` (`surfaceVariant.copy(alpha = 0.8f)`).
   - Reduz a transparência excessiva e vazamento do fundo borrado da capa, tornando o texto e os controles muito mais nítidos, legíveis e sólidos.
 
+### 2.40. Fundo Desfocado (Frosted Glass) no Mini-Player, Links de GitHub e Textos de Créditos (`TambourineBottomBar.kt`, `AppSettings.kt`, `strings.xml`)
+- **Fundo com Efeito de Desfoque no Mini-Player (`TambourineBottomBar.kt`):**
+  - Nos temas não-AMOLED (Claro, Escuro, Wine, Automático), adicionada uma camada de fundo com a imagem da capa do álbum em reprodução desfocada (`blur(28.dp)`) com corte arredondado (`clip(RoundedCornerShape(16.dp))`) e opacidade calibrada (`alpha = 0.3f`) sobreposta ao fundo semi-translúcido (`alpha = 0.8f`).
+  - Proporciona visual moderno de vidro jateado (frosted glass) sem comprometer o contraste e a leitura dos textos e controles do mini-player.
+  - No tema AMOLED, a camada permanece desativada mantendo o fundo preto absoluto (`Color.Black`).
+- **Atualização da Descrição de Otimizações (`strings.xml`):**
+  - Atualizado texto descritivo para "Desenvolvido e otimizado para Android por FelipePF, Linux User e audiófilo. Inclui decodificação de forma de onda por hardware, suporte a capas em alta resolução, suporte a dobráveis e modo paisagem, reprodução sem compressão e suporte multilíngue."
+- **Links Clicáveis para Perfis do GitHub na Aba "Sobre" (`AppSettings.kt`):**
+  - O item de desenvolvedor do port (`FelipePF`) agora é clicável e direciona diretamente ao perfil `https://github.com/FelipePF` via `LocalUriHandler`.
+  - O item do criador original (`mmarco94`) também se tornou clicável, redirecionando para `https://github.com/MMarco94`.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes

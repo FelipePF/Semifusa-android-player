@@ -107,7 +107,7 @@
     <string name="about_port_profile_title">Profile</string>
     <string name="about_port_profile_desc">Linux User &amp; audiophile</string>
     <string name="about_port_features_title">Optimizations &amp; Features</string>
-    <string name="about_port_features_desc">Ported and optimized for Android by FelipePF, Linux User and audiophile. Features hardware waveform decoding, high-resolution album art, foldables &amp; landscape support, bit-perfect playback, and multi-language support.</string>
+    <string name="about_port_features_desc">Developed and optimized for Android by FelipePF, Linux User and audiophile. Features hardware waveform decoding, support for high-resolution album art, foldables &amp; landscape support, bit-perfect playback, and multi-language support.</string>
     <string name="about_original_creator_title">Original Creator</string>
     <string name="about_original_creator_desc">Criador original do PLayer Tambourine para desktop, usado como base.</string>
     <string name="language_system_default">System default</string>
