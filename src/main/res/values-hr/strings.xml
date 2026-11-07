@@ -100,6 +100,8 @@
     <string name="settings_appearance_desc">Teme i boje aplikacije</string>
     <string name="settings_audio">Zvuk</string>
     <string name="settings_audio_desc">Reprodukcija i ponašanje zvuka</string>
+    <string name="settings_in_ear_tws">In-Ear &amp; TWS</string>
+    <string name="settings_in_ear_tws_desc">Postavke za slušalice i Bluetooth</string>
     <string name="settings_language">Jezik</string>
     <string name="settings_language_desc">Jezik prikaza aplikacije</string>
     <string name="settings_about">O aplikaciji</string>

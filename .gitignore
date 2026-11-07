@@ -43,3 +43,6 @@ bin/
 
 ### Android ###
 local.properties
+
+# Private logs and project context notes
+changeapp.txt

@@ -100,6 +100,8 @@
     <string name="settings_appearance_desc">Темы и цвета приложения</string>
     <string name="settings_audio">Аудио</string>
     <string name="settings_audio_desc">Воспроизведение и параметры звука</string>
+    <string name="settings_in_ear_tws">In-Ear и TWS</string>
+    <string name="settings_in_ear_tws_desc">Настройки для наушников и Bluetooth</string>
     <string name="settings_language">Язык</string>
     <string name="settings_language_desc">Язык интерфейса приложения</string>
     <string name="settings_about">О приложении</string>

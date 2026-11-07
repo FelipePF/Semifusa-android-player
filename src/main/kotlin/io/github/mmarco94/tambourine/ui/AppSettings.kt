@@ -51,6 +51,7 @@ enum class SettingsSection {
     MAIN,
     APPEARANCE,
     AUDIO,
+    IN_EAR_TWS,
     LIBRARY,
     LANGUAGE,
     ABOUT,
@@ -152,6 +153,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsSection.MAIN -> stringResource(Res.string.settings)
                             SettingsSection.APPEARANCE -> stringResource(Res.string.settings_appearance)
                             SettingsSection.AUDIO -> stringResource(Res.string.settings_audio)
+                            SettingsSection.IN_EAR_TWS -> stringResource(Res.string.settings_in_ear_tws)
                             SettingsSection.LIBRARY -> stringResource(Res.string.main_menu_library)
                             SettingsSection.LANGUAGE -> stringResource(Res.string.settings_language)
                             SettingsSection.ABOUT -> stringResource(Res.string.settings_about)
@@ -224,6 +226,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 description = stringResource(Res.string.settings_audio_desc),
                                 icon = Icons.Default.GraphicEq,
                                 onClick = { currentSection = SettingsSection.AUDIO }
+                            )
+
+                            SettingsCategoryItem(
+                                title = stringResource(Res.string.settings_in_ear_tws),
+                                description = stringResource(Res.string.settings_in_ear_tws_desc),
+                                icon = Icons.Default.Headphones,
+                                onClick = { currentSection = SettingsSection.IN_EAR_TWS }
                             )
 
                             SettingsCategoryItem(
@@ -695,6 +704,66 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         ),
                                         modifier = Modifier.fillMaxWidth()
                                     )
+                                }
+
+                                Spacer(Modifier.height(80.dp))
+                            }
+                        }
+
+                        SettingsSection.IN_EAR_TWS -> {
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(bottom = 32.dp)
+                                    .navigationBarsPadding()
+                            ) {
+                                SectionHeader(stringResource(Res.string.settings_in_ear_tws))
+
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Headphones,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_in_ear_tws),
+                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.settings_in_ear_tws_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
                                 }
 
                                 Spacer(Modifier.height(80.dp))

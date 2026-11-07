@@ -6,7 +6,7 @@ Um reprodutor de música simples, rápido e direto ao ponto para a sua bibliotec
 
 ### 📥 Download e Instalação no Android
 
-Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Tambourine-android-port/releases) (ou diretamente pelos arquivos [`tambo-android.apk`](tambo-android.apk) / [`tambourine-android.apk`](tambourine-android.apk) na raiz do repositório) e instale no seu dispositivo Android (compatível com Android 8.0 / API 26 ou superior).
+Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Tambourine-android-port/releases) (ou diretamente pelo arquivo [`tambo-android.apk`](tambo-android.apk) na raiz do repositório) e instale no seu dispositivo Android (compatível com Android 8.0 / API 26 ou superior).
 
 ![Tela principal](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/main_window.png)
 
@@ -119,6 +119,6 @@ Para adicionar ou editar uma tradução, adicione um arquivo `strings.xml` na pa
 
 ## 💻 Projeto Original (Linux Desktop)
 
-Este repositório é um port para Android baseado no projeto original [Tambourine Music Player](https://github.com/MMarco94/tambourine-music-player) desenvolvido por [MMarco94](https://github.com/MMarco94) para Linux Desktop. Caso procure a versão original de Desktop para Linux, ela está disponível no Flathub:
+Este repositório é um projeto para Android baseado no projeto original [Tambourine Music Player](https://github.com/MMarco94/tambourine-music-player) desenvolvido por [MMarco94](https://github.com/MMarco94) para Linux Desktop. Caso procure a versão original de Desktop para Linux, ela está disponível no Flathub:
 
 <a href='https://flathub.org/apps/io.github.mmarco94.tambourine'><img width='160' alt='Baixar no Flathub' src='https://dl.flathub.org/assets/badges/flathub-badge-en.png'/></a>

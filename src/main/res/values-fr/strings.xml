@@ -97,6 +97,8 @@
     <string name="settings_appearance_desc">Thèmes et couleurs de l\'application</string>
     <string name="settings_audio">Audio</string>
     <string name="settings_audio_desc">Lecture et comportement audio</string>
+    <string name="settings_in_ear_tws">Intra-auriculaires &amp; TWS</string>
+    <string name="settings_in_ear_tws_desc">Paramètres pour écouteurs et Bluetooth</string>
     <string name="settings_language">Langue</string>
     <string name="settings_language_desc">Langue d\'affichage de l\'application</string>
     <string name="settings_about">À propos</string>

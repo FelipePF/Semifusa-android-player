@@ -97,6 +97,8 @@
     <string name="settings_appearance_desc">Temas e cores do aplicativo</string>
     <string name="settings_audio">Áudio</string>
     <string name="settings_audio_desc">Reprodução e comportamento de áudio</string>
+    <string name="settings_in_ear_tws">In-Ear e TWS</string>
+    <string name="settings_in_ear_tws_desc">Configurações e recursos para fones e Bluetooth</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_language_desc">Idioma de exibição do aplicativo</string>
     <string name="settings_about">Sobre</string>
