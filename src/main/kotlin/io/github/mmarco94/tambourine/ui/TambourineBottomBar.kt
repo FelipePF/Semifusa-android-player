@@ -1,15 +1,23 @@
 package io.github.mmarco94.tambourine.ui
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.*
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import io.github.mmarco94.tambourine.audio.PlayerController
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.utils.Preferences
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -34,6 +43,7 @@ fun TambourineBottomBar(
     panels: List<Panel> = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE),
 ) {
     val useSystemDecorations by Preferences.useSystemDecorations.state
+    val cs = rememberCoroutineScope()
     var showVolumePopup by remember { mutableStateOf(false) }
     val level = player.level
     val volumeIcon = when {
@@ -42,18 +52,137 @@ fun TambourineBottomBar(
         else -> Icons.AutoMirrored.Filled.VolumeUp
     }
 
+    val currentSong = player.queue?.currentSong
+    val hasPlayerPanel = panels.contains(Panel.PLAYER)
+    val showMiniPlayer = hasPlayerPanel && selectedPanel != Panel.PLAYER && currentSong != null
+
     val buttonSize = 54.dp
     val iconSize = 28.dp
     val indicatorWidthTarget = 22.dp
     val indicatorHeight = 4.dp
     val indicatorSpacing = 4.dp
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
             .navigationBarsPadding(),
     ) {
+        // Barra extra com mini-player que aparece suavemente na Biblioteca e Fila
+        AnimatedVisibility(
+            visible = showMiniPlayer,
+            enter = expandVertically(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                expandFrom = Alignment.Top
+            ) + fadeIn(animationSpec = tween(220)),
+            exit = shrinkVertically(
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                shrinkTowards = Alignment.Top
+            ) + fadeOut(animationSpec = tween(180)),
+        ) {
+            if (currentSong != null) {
+                Surface(
+                    onClick = { selectPanel(Panel.PLAYER) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    tonalElevation = 2.dp,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        // Colado na parte esquerda: Capa da faixa que está tocando atualmente
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AlbumCover(
+                                cover = currentSong.cover,
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(10.dp)),
+                                shape = RoundedCornerShape(10.dp),
+                                elevation = 2.dp,
+                                overlay = {
+                                    if (currentSong.cover == null) {
+                                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.MusicNote,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                            )
+                                        }
+                                    }
+                                }
+                            )
+
+                            Spacer(Modifier.width(10.dp))
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                SingleLineText(
+                                    text = currentSong.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.basicMarquee()
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                SingleLineText(
+                                    text = currentSong.artist.name,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.basicMarquee()
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.width(8.dp))
+
+                        // No canto direito: Botão que alterna entre play e pause da faixa
+                        val isPaused = player.pause
+                        IconButton(
+                            onClick = {
+                                cs.launch {
+                                    if (isPaused) {
+                                        player.play()
+                                    } else {
+                                        player.pause()
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .size(42.dp)
+                                .background(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = CircleShape
+                                )
+                        ) {
+                            Icon(
+                                imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = stringResource(if (isPaused) Res.string.action_play else Res.string.action_pause),
+                                modifier = Modifier.size(24.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+        ) {
         // 1. Left side: Volume Button with popup
         Box(modifier = Modifier.align(Alignment.CenterStart)) {
             val volumeBgColor by animateColorAsState(
@@ -218,4 +347,5 @@ fun TambourineBottomBar(
             }
         }
     }
+}
 }

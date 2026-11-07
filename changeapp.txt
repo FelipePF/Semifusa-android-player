@@ -420,6 +420,17 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - Em [`WaveformExtractor.kt`], a extração de hardware agora calcula a densidade de energia **RMS** simultaneamente aos picos de transientes (`0.40 * Peak + 0.60 * RMS * 2.2`), capturando a respiração musical real da faixa (versos mais baixos, refrãos e drops elevados) em vez de saturar todos os bins com o valor de um único sample.
   - O teto máximo com headroom vertical de respiro foi ajustado para `0.82`, garantindo que os picos mais altos nunca encostem na borda da tela.
 
+### 2.37. Barra Inferior Expansível com Mini-Player nos Modos Normal e Dobrado (`TambourineBottomBar.kt`)
+- **Mini-Player Dinâmico na Biblioteca e Fila:**
+  - Nos modos normal e dobrado (`!large`), ao navegar para a tela de **Biblioteca** (`LIBRARY`) ou **Fila** (`QUEUE`), a barra inferior de navegação cresce de altura suavemente através de `animateContentSize` e `AnimatedVisibility` (`expandVertically + fadeIn`).
+  - Nessa área superior extra da barra, é exibido um mini-player completo:
+    - **No canto esquerdo:** A capa do álbum da faixa em reprodução atual (`AlbumCover` com cantos arredondados e elevação suave).
+    - **No centro:** Título da música e nome do artista com rolagem automática (*basicMarquee*) para títulos longos. Tocar no card leva imediatamente de volta ao Player completo.
+    - **No canto direito:** Botão circular interativo que alterna entre Play e Pause da faixa atual (`PlayArrow` / `Pause`) com feedback visual.
+- **Recuo Suave no Player:**
+  - Ao retornar para a aba do **Player** (`PLAYER`), a seção do mini-player recolhe suavemente (`shrinkVertically + fadeOut`), recuando a barra inferior para o seu tamanho original sem cobrir a tela cheia de reprodução.
+  - Se nenhuma música estiver tocando ou carregada na fila, a barra permanece no tamanho padrão.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes
