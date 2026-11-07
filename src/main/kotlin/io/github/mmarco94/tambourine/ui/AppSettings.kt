@@ -1,7 +1,10 @@
 package io.github.mmarco94.tambourine.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.Settings
@@ -36,6 +39,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import io.github.mmarco94.tambourine.audio.AudioOutputMonitor
 import io.github.mmarco94.tambourine.audio.SpatialAudioProcessor
@@ -143,6 +147,12 @@ fun AppSettingsWindow(close: () -> Unit) {
                 }
             }
         }
+    }
+
+    val btPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        AudioOutputMonitor.refresh()
     }
 
     BackHandler(enabled = true) {
@@ -721,6 +731,12 @@ fun AppSettingsWindow(close: () -> Unit) {
                         }
 
                         SettingsSection.IN_EAR_TWS -> {
+                            val hasBtConnectPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+                            } else {
+                                true
+                            }
+
                             Column(
                                 Modifier
                                     .fillMaxSize()
@@ -729,6 +745,55 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     .navigationBarsPadding()
                             ) {
                                 SectionHeader(stringResource(Res.string.settings_in_ear_device_title))
+
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasBtConnectPermission) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f),
+                                        shape = RoundedCornerShape(14.dp),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(14.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Bluetooth,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.tertiary,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
+                                                Text(
+                                                    text = stringResource(Res.string.settings_in_ear_bt_permission_needed),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            Button(
+                                                onClick = { btPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) },
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.tertiary,
+                                                    contentColor = MaterialTheme.colorScheme.onTertiary
+                                                ),
+                                                shape = RoundedCornerShape(8.dp),
+                                                modifier = Modifier.align(Alignment.End),
+                                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                                            ) {
+                                                Text(
+                                                    text = stringResource(Res.string.settings_in_ear_bt_permission_grant),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
 
                                 // Device Info Card
                                 Surface(
@@ -806,7 +871,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         ) {
                                             Column {
                                                 Text(
-                                                    text = "Codec Ativo",
+                                                    text = stringResource(Res.string.settings_in_ear_active_codec),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -819,7 +884,7 @@ fun AppSettingsWindow(close: () -> Unit) {
 
                                             Column(horizontalAlignment = Alignment.End) {
                                                 Text(
-                                                    text = "Especificações",
+                                                    text = stringResource(Res.string.settings_in_ear_specs),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -1007,9 +1072,9 @@ fun AppSettingsWindow(close: () -> Unit) {
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 val intensityLabel = when {
-                                                    spatialAudioStrength <= 0.45f -> "Sutil"
-                                                    spatialAudioStrength <= 0.78f -> "Equilibrado"
-                                                    else -> "Imersivo"
+                                                    spatialAudioStrength <= 0.45f -> stringResource(Res.string.settings_spatial_subtle)
+                                                    spatialAudioStrength <= 0.78f -> stringResource(Res.string.settings_spatial_balanced)
+                                                    else -> stringResource(Res.string.settings_spatial_immersive)
                                                 }
                                                 Text(
                                                     text = "$intensityLabel (${(spatialAudioStrength * 100).roundToInt()}%)",

@@ -174,4 +174,12 @@
     <string name="font_inter_desc">Neo-grotesque typeface designed by Rasmus Andersson</string>
     <string name="about_font_inter_title">Inter Font Family</string>
     <string name="about_font_inter_desc">Copyright (c) 2016 The Inter Project Authors. Licensed under SIL Open Font License 1.1.</string>
+
+    <string name="settings_in_ear_active_codec">Active Codec</string>
+    <string name="settings_in_ear_specs">Specifications</string>
+    <string name="settings_spatial_subtle">Subtle</string>
+    <string name="settings_spatial_balanced">Balanced</string>
+    <string name="settings_spatial_immersive">Immersive</string>
+    <string name="settings_in_ear_bt_permission_needed">Grant nearby devices permission to accurately detect Bluetooth model and audio codec.</string>
+    <string name="settings_in_ear_bt_permission_grant">Grant Permission</string>
 </resources>

@@ -160,4 +160,26 @@
     <string name="font_inter_desc">Tipografía neo-grotesque diseñada por Rasmus Andersson</string>
     <string name="about_font_inter_title">Familia de Fuentes Inter</string>
     <string name="about_font_inter_desc">Copyright (c) 2016 The Inter Project Authors. Con licencia SIL Open Font License 1.1.</string>
+
+    <string name="settings_in_ear_active_codec">Códec activo</string>
+    <string name="settings_in_ear_specs">Especificaciones</string>
+    <string name="settings_spatial_subtle">Sutil</string>
+    <string name="settings_spatial_balanced">Equilibrado</string>
+    <string name="settings_spatial_immersive">Inmersivo</string>
+    <string name="settings_in_ear_bt_permission_needed">Concede el permiso de dispositivos cercanos para identificar con precisión el modelo Bluetooth y el códec de audio.</string>
+    <string name="settings_in_ear_bt_permission_grant">Conceder permiso</string>
+    <string name="settings_in_ear_device_title">Dispositivo de audio conectado</string>
+    <string name="settings_in_ear_spatial_title">Audio espacial</string>
+    <string name="settings_in_ear_spatial_enable">Activar audio espacial</string>
+    <string name="settings_in_ear_spatial_desc">HRTF binaural basado en el modelo acústico de Valve Corporation (Steam Audio) para In-Ear y TWS</string>
+    <string name="settings_in_ear_spatial_info">Simula el escenario sonoro 3D de monitores de estudio físicos, eliminando la localización dentro de la cabeza y la fatiga auditiva en auriculares.</string>
+    <string name="settings_spatial_mode">Modo de espacialización</string>
+    <string name="settings_spatial_mode_steam">Steam Audio (HRTF binaural)</string>
+    <string name="settings_spatial_mode_steam_desc">Modelo KEMAR de Valve con altavoces virtuales a 30° y retardo interaural (ITD/ILD)</string>
+    <string name="settings_spatial_mode_wide">Escenario amplio</string>
+    <string name="settings_spatial_mode_wide_desc">Amplitud acústica extendida y separación tridimensional para IEMs</string>
+    <string name="settings_spatial_mode_studio">Monitores de estudio (Crossfeed)</string>
+    <string name="settings_spatial_mode_studio_desc">Campo sonoro frontal natural de estudio para mezclas estéreo clásicas</string>
+    <string name="settings_spatial_strength">Intensidad del escenario sonoro</string>
+    <string name="settings_open_bluetooth">Abrir ajustes de Bluetooth de Android</string>
 </resources>
