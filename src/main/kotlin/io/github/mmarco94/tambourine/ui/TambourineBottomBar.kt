@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
@@ -43,6 +44,8 @@ fun TambourineBottomBar(
     panels: List<Panel> = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE),
 ) {
     val useSystemDecorations by Preferences.useSystemDecorations.state
+    val theme by Preferences.theme.state
+    val isAmoled = theme == TambourineTheme.UserPreference.AMOLED
     val cs = rememberCoroutineScope()
     var showVolumePopup by remember { mutableStateOf(false) }
     val level = player.level
@@ -65,7 +68,6 @@ fun TambourineBottomBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
             .navigationBarsPadding(),
     ) {
         // Barra extra com mini-player que aparece suavemente na Biblioteca e Fila
@@ -73,11 +75,11 @@ fun TambourineBottomBar(
             visible = showMiniPlayer,
             enter = expandVertically(
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                expandFrom = Alignment.Top
+                expandFrom = Alignment.Bottom
             ) + fadeIn(animationSpec = tween(220)),
             exit = shrinkVertically(
                 animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                shrinkTowards = Alignment.Top
+                shrinkTowards = Alignment.Bottom
             ) + fadeOut(animationSpec = tween(180)),
         ) {
             if (currentSong != null) {
@@ -87,8 +89,9 @@ fun TambourineBottomBar(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    tonalElevation = 2.dp,
+                    color = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    border = if (isAmoled) BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)) else null,
+                    tonalElevation = if (isAmoled) 0.dp else 2.dp,
                 ) {
                     Row(
                         modifier = Modifier

@@ -133,9 +133,11 @@ fun App(
                             }
                         }
 
-                        Column(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize()) {
                             BoxWithConstraints(
-                                modifier = Modifier.fillMaxWidth().weight(1f),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .then(if (!large) Modifier.padding(bottom = 74.dp).navigationBarsPadding() else Modifier),
                             ) {
                                 MainContent(
                                     modifier = Modifier.fillMaxSize(),
@@ -164,6 +166,7 @@ fun App(
                                     openSettings = openSettings,
                                     closeApp = closeApp,
                                     player = player,
+                                    modifier = Modifier.align(Alignment.BottomCenter),
                                 )
                             }
                         }

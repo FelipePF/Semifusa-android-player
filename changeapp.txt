@@ -431,6 +431,15 @@ Este documento serve como guia de contexto completo para continuar o desenvolvim
   - Ao retornar para a aba do **Player** (`PLAYER`), a seção do mini-player recolhe suavemente (`shrinkVertically + fadeOut`), recuando a barra inferior para o seu tamanho original sem cobrir a tela cheia de reprodução.
   - Se nenhuma música estiver tocando ou carregada na fila, a barra permanece no tamanho padrão.
 
+### 2.38. Mini-Player Preto Puro no Tema AMOLED e Linha de Controles Estacionária (`TambourineBottomBar.kt` e `App.kt`)
+- **Fundo Preto Puro no Tema AMOLED (`TambourineBottomBar.kt`):**
+  - No tema `AMOLED` (`TambourineTheme.UserPreference.AMOLED`), o mini-player passa a ter fundo preto absoluto (`Color.Black` / `#000000`), borda sutil de contorno (`BorderStroke(1.dp, Color.White.copy(alpha = 0.15f))`) e elevação tonal zerada.
+  - O botão de Play/Pause mantém seu destaque visual nativo original (`primaryContainer` / `onPrimaryContainer`), garantindo contraste nítido e ergonomia intacta.
+- **Linha de Controles 100% Estacionária na Transição para o Player (`App.kt` e `TambourineBottomBar.kt`):**
+  - Anteriormente, o conteúdo principal (`MainContent`) e a barra inferior (`TambourineBottomBar`) dividiam uma `Column` com peso vertical (`weight(1f)`). Quando a barra recolhia ao ir para o Player, a altura disponível de `PlayerUI` sofria uma variação repentina de ~56dp, fazendo com que os espaçadores com peso acima e abaixo de `PlaybackControlsRow` expandissem e movessem os botões de controle para baixo.
+  - A hierarquia foi reorganizada em um `Box(Modifier.fillMaxSize())` onde o `MainContent` possui espaçamento inferior estático constante (`padding(bottom = 74.dp).navigationBarsPadding()`) e a `TambourineBottomBar` fica ancorada em `Alignment.BottomCenter`.
+  - Em `TambourineBottomBar.kt`, a animação do mini-player foi configurada com expansão e retração direcionadas à base (`expandFrom = Alignment.Bottom` e `shrinkTowards = Alignment.Bottom`), permitindo que a barra recolha suavemente de volta para a barra de navegação sem alterar a altura do `PlayerUI`, mantendo a linha inteira de botões (aleatório, voltar, play/pause, avançar, repetir, etc.) perfeitamente imóvel e estacionária durante toda a transição de telas.
+
 ---
 
 ## 3. Mapa Rápido de Arquivos Relevantes
