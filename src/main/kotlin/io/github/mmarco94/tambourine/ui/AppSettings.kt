@@ -1,12 +1,15 @@
 package io.github.mmarco94.tambourine.ui
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.documentfile.provider.DocumentFile
+import io.github.mmarco94.tambourine.audio.AudioOutputMonitor
+import io.github.mmarco94.tambourine.audio.SpatialAudioProcessor
 import io.github.mmarco94.tambourine.audio.WaveformPreloader
 import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.generated.resources.*
@@ -76,6 +82,10 @@ fun AppSettingsWindow(close: () -> Unit) {
     val showTrackDuration by Preferences.showTrackDuration.state
     val trackGapEnabled by Preferences.trackGapEnabled.state
     val trackGapSeconds by Preferences.trackGapSeconds.state
+    val spatialAudioEnabled by Preferences.spatialAudioEnabled.state
+    val spatialAudioMode by Preferences.spatialAudioMode.state
+    val spatialAudioStrength by Preferences.spatialAudioStrength.state
+    val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
     val preloadProgress by WaveformPreloader.progress.collectAsState()
 
     val context = LocalContext.current
@@ -718,49 +728,307 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     .padding(bottom = 32.dp)
                                     .navigationBarsPadding()
                             ) {
-                                SectionHeader(stringResource(Res.string.settings_in_ear_tws))
+                                SectionHeader(stringResource(Res.string.settings_in_ear_device_title))
 
+                                // Device Info Card
                                 Surface(
-                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                    shape = RoundedCornerShape(16.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .background(
+                                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                                        shape = CircleShape
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (audioOutputInfo.isHeadphonesOrTws) Icons.Default.Headphones else Icons.AutoMirrored.Filled.VolumeUp,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(26.dp)
+                                                )
+                                            }
+
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = audioOutputInfo.deviceName,
+                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Spacer(Modifier.height(2.dp))
+                                                Text(
+                                                    text = audioOutputInfo.connectionType,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+
+                                            if (audioOutputInfo.isHiRes) {
+                                                Surface(
+                                                    color = Color(0xFFD4AF37).copy(alpha = 0.18f),
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    border = BorderStroke(1.dp, Color(0xFFD4AF37).copy(alpha = 0.6f))
+                                                ) {
+                                                    Text(
+                                                        text = "HI-RES",
+                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                                                        color = Color(0xFFFFD700),
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                                        // Specs details row
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column {
+                                                Text(
+                                                    text = "Codec Ativo",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    text = audioOutputInfo.codec,
+                                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+
+                                            Column(horizontalAlignment = Alignment.End) {
+                                                Text(
+                                                    text = "Especificações",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                                Text(
+                                                    text = "${audioOutputInfo.sampleRateHz / 1000.0} kHz • ${audioOutputInfo.bitDepth} bits",
+                                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                            }
+                                        }
+
+                                        if (audioOutputInfo.isBluetooth) {
+                                            Button(
+                                                onClick = {
+                                                    try {
+                                                        val intent = Intent(Settings.ACTION_BLUETOOTH_SETTINGS).apply {
+                                                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                                        }
+                                                        context.startActivity(intent)
+                                                    } catch (_: Exception) {}
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                    contentColor = MaterialTheme.colorScheme.primary
+                                                ),
+                                                shape = RoundedCornerShape(10.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Settings,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(
+                                                    text = stringResource(Res.string.settings_open_bluetooth),
+                                                    style = MaterialTheme.typography.labelMedium
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(16.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_in_ear_spatial_title))
+
+                                // Spatial Audio Toggle
+                                Surface(
+                                    color = Color.Transparent,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { Preferences.spatialAudioEnabled.set(!spatialAudioEnabled) }
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(16.dp),
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(44.dp)
+                                                .size(40.dp)
                                                 .background(
-                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    color = if (spatialAudioEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                                     shape = CircleShape
                                                 ),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Default.Headphones,
+                                                imageVector = Icons.Default.SpatialAudio,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
+                                                tint = if (spatialAudioEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
+
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = stringResource(Res.string.settings_in_ear_tws),
-                                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                text = stringResource(Res.string.settings_in_ear_spatial_enable),
+                                                style = MaterialTheme.typography.titleMedium,
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
-                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Spacer(Modifier.height(2.dp))
                                             Text(
-                                                text = stringResource(Res.string.settings_in_ear_tws_desc),
+                                                text = stringResource(Res.string.settings_in_ear_spatial_desc),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+
+                                        Switch(
+                                            checked = spatialAudioEnabled,
+                                            onCheckedChange = { Preferences.spatialAudioEnabled.set(it) }
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.settings_in_ear_spatial_info),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(14.dp)
+                                    )
+                                }
+
+                                AnimatedVisibility(visible = spatialAudioEnabled) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 10.dp)
+                                    ) {
+                                        SectionHeader(stringResource(Res.string.settings_spatial_mode))
+
+                                        // Modes
+                                        val modes = listOf(
+                                            Triple(0, Res.string.settings_spatial_mode_steam, Res.string.settings_spatial_mode_steam_desc),
+                                            Triple(1, Res.string.settings_spatial_mode_wide, Res.string.settings_spatial_mode_wide_desc),
+                                            Triple(2, Res.string.settings_spatial_mode_studio, Res.string.settings_spatial_mode_studio_desc),
+                                        )
+
+                                        modes.forEach { (id, titleRes, descRes) ->
+                                            val isSelected = spatialAudioMode == id
+                                            Surface(
+                                                onClick = { Preferences.spatialAudioMode.set(id) },
+                                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else Color.Transparent,
+                                                shape = RoundedCornerShape(12.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                                border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                                ) {
+                                                    RadioButton(
+                                                        selected = isSelected,
+                                                        onClick = { Preferences.spatialAudioMode.set(id) }
+                                                    )
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = stringResource(titleRes),
+                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium),
+                                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                        )
+                                                        Spacer(Modifier.height(2.dp))
+                                                        Text(
+                                                            text = stringResource(descRes),
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Spacer(Modifier.height(14.dp))
+
+                                        // Strength Slider
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 24.dp, vertical = 6.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = stringResource(Res.string.settings_spatial_strength),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                val intensityLabel = when {
+                                                    spatialAudioStrength <= 0.45f -> "Sutil"
+                                                    spatialAudioStrength <= 0.78f -> "Equilibrado"
+                                                    else -> "Imersivo"
+                                                }
+                                                Text(
+                                                    text = "$intensityLabel (${(spatialAudioStrength * 100).roundToInt()}%)",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                            }
+
+                                            Spacer(Modifier.height(6.dp))
+
+                                            Slider(
+                                                value = spatialAudioStrength,
+                                                onValueChange = { Preferences.spatialAudioStrength.set(it) },
+                                                valueRange = 0.2f..1.0f,
+                                                colors = SliderDefaults.colors(
+                                                    thumbColor = MaterialTheme.colorScheme.primary,
+                                                    activeTrackColor = MaterialTheme.colorScheme.primary
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
                                             )
                                         }
                                     }

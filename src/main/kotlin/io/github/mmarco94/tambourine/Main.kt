@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
+import io.github.mmarco94.tambourine.audio.AudioOutputMonitor
 import io.github.mmarco94.tambourine.audio.PlayerController
 import io.github.mmarco94.tambourine.audio.Position
 import io.github.mmarco94.tambourine.audio.WaveformPreloader
@@ -124,6 +125,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppContextHolder.appContext = applicationContext
         AppState.activeActivity = this
+        AudioOutputMonitor.start()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 

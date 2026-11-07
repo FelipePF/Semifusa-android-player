@@ -132,6 +132,12 @@ class PlayerController(
     val pause by derivedStateOf { observableState.pause }
     val position by derivedStateOf { observableState.position }
 
+    private val spatialAudioProcessor = SpatialAudioProcessor().apply {
+        isEnabled = Preferences.spatialAudioEnabled.get()
+        mode = SpatialAudioProcessor.Mode.fromId(Preferences.spatialAudioMode.get())
+        strength = Preferences.spatialAudioStrength.get()
+    }
+
     private val monoAudioProcessor = MonoAudioProcessor().apply {
         isMonoEnabled = Preferences.monoAudio.get()
     }
@@ -147,7 +153,7 @@ class PlayerController(
                 return DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(arrayOf(monoAudioProcessor))
+                    .setAudioProcessors(arrayOf(spatialAudioProcessor, monoAudioProcessor))
                     .build()
             }
         }
@@ -506,6 +512,24 @@ class PlayerController(
         coroutineScope.launch {
             Preferences.monoAudio.flow.collect { isMono ->
                 monoAudioProcessor.isMonoEnabled = isMono
+            }
+        }
+
+        coroutineScope.launch {
+            Preferences.spatialAudioEnabled.flow.collect { enabled ->
+                spatialAudioProcessor.isEnabled = enabled
+            }
+        }
+
+        coroutineScope.launch {
+            Preferences.spatialAudioMode.flow.collect { modeId ->
+                spatialAudioProcessor.mode = SpatialAudioProcessor.Mode.fromId(modeId)
+            }
+        }
+
+        coroutineScope.launch {
+            Preferences.spatialAudioStrength.flow.collect { str ->
+                spatialAudioProcessor.strength = str
             }
         }
 

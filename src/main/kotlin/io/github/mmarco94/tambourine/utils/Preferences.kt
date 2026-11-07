@@ -176,6 +176,27 @@ object Preferences {
         }
     )
 
+    val spatialAudioEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("spatial_audio_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("spatial_audio_enabled", value)?.apply()
+        }
+    )
+
+    val spatialAudioMode = PreferenceContainer(
+        read = { sharedPrefs?.getInt("spatial_audio_mode", 0) ?: 0 },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("spatial_audio_mode", value)?.apply()
+        }
+    )
+
+    val spatialAudioStrength = PreferenceContainer(
+        read = { sharedPrefs?.getFloat("spatial_audio_strength", 0.75f) ?: 0.75f },
+        write = { value ->
+            sharedPrefs?.edit()?.putFloat("spatial_audio_strength", value.coerceIn(0.1f, 1.0f))?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()
