@@ -48,8 +48,8 @@ enum class Panel(
     val icon: ImageVector,
     val label: StringResource,
 ) {
-    LIBRARY(Icons.Filled.Home, Res.string.main_menu_library),
     PLAYLISTS(Icons.AutoMirrored.Default.PlaylistAdd, Res.string.main_menu_playlists),
+    LIBRARY(Icons.Filled.Home, Res.string.main_menu_library),
     PLAYER(Icons.Filled.PlayCircleFilled, Res.string.main_menu_player),
     QUEUE(Icons.AutoMirrored.Default.QueueMusic, Res.string.main_menu_queue),
     ;
@@ -112,7 +112,7 @@ fun App(
                         } else {
                             listOf(selectedPanel)
                         }
-                        val pagerPanels = remember { listOf(LIBRARY, PLAYLISTS, PLAYER, QUEUE) }
+                        val pagerPanels = remember { listOf(PLAYLISTS, LIBRARY, PLAYER, QUEUE) }
                         val pagerState = rememberPagerState(
                             initialPage = pagerPanels.indexOf(selectedPanel).coerceAtLeast(0)
                         ) { pagerPanels.size }
