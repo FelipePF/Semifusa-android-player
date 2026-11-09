@@ -262,4 +262,15 @@
     <string name="widget_show_nav">Show Previous / Next buttons</string>
     <string name="widget_show_nav_desc">Toggle track navigation buttons for an ultra-compact look</string>
     <string name="widget_guide_tip">Tip: Long-press your Home Screen, select \'Widgets\' and add Tambourine to control music anywhere.</string>
+
+    <string name="device_usb_dac">USB-C DAC / Headphones</string>
+    <string name="connection_usb_audio">USB Audio (External DAC)</string>
+    <string name="codec_pcm_direct">Direct PCM (Bit-Perfect)</string>
+    <string name="device_wired_headphones">Wired Headphones (3.5mm)</string>
+    <string name="connection_analog_35mm">3.5mm Analog Output</string>
+    <string name="codec_analog_uncompressed">Uncompressed Analog</string>
+    <string name="device_builtin_speaker">Built-in Speaker</string>
+    <string name="connection_internal_device">Internal Device</string>
+    <string name="codec_system_mixer">System Audio Mixer</string>
+    <string name="audio_specs_format">%1$s kHz • %2$d-bit</string>
 </resources>

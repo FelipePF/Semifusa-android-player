@@ -263,4 +263,15 @@
     <string name="widget_show_nav">Prikaži gumbe Prethodno / Sljedeće</string>
     <string name="widget_show_nav_desc">Uključi/isključi za ultra kompaktan izgled</string>
     <string name="widget_guide_tip">Savjet: Dugo pritisnite početni zaslon, odaberite \'Widgeti\' i dodajte Tambourine.</string>
+
+    <string name="device_usb_dac">USB-C DAC / Slušalice</string>
+    <string name="connection_usb_audio">USB Audio (Vanjski DAC)</string>
+    <string name="codec_pcm_direct">Izravni PCM (Bit-Perfect)</string>
+    <string name="device_wired_headphones">Žičane slušalice (3.5 mm)</string>
+    <string name="connection_analog_35mm">Analogni 3.5mm izlaz</string>
+    <string name="codec_analog_uncompressed">Nekomprimirani analogni</string>
+    <string name="device_builtin_speaker">Ugrađeni zvučnik</string>
+    <string name="connection_internal_device">Interni uređaj</string>
+    <string name="codec_system_mixer">Sistemski audio mikser</string>
+    <string name="audio_specs_format">%1$s kHz • %2$d bita</string>
 </resources>

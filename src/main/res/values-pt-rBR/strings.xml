@@ -262,4 +262,15 @@
     <string name="widget_show_nav">Exibir botões Anterior / Próxima</string>
     <string name="widget_show_nav_desc">Alternar botões de faixa para visual ultra-compacto</string>
     <string name="widget_guide_tip">Dica: Pressione e segure em qualquer área livre da Tela Inicial, toque em \'Widgets\' e escolha o Tambourine.</string>
+
+    <string name="device_usb_dac">DAC / Fone USB-C</string>
+    <string name="connection_usb_audio">Áudio USB (DAC Externo)</string>
+    <string name="codec_pcm_direct">PCM Direto (Bit-Perfect)</string>
+    <string name="device_wired_headphones">Fone de Ouvido (P2/P3 3.5mm)</string>
+    <string name="connection_analog_35mm">Saída Analógica 3.5mm</string>
+    <string name="codec_analog_uncompressed">Analógico Sem Compressão</string>
+    <string name="device_builtin_speaker">Alto-falante Integrado</string>
+    <string name="connection_internal_device">Dispositivo Interno</string>
+    <string name="codec_system_mixer">Mixer do Sistema</string>
+    <string name="audio_specs_format">%1$s kHz • %2$d bits</string>
 </resources>

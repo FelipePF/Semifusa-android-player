@@ -413,8 +413,8 @@ private fun WidgetLivePreviewSection(
                             .padding(end = 6.dp),
                         verticalArrangement = Arrangement.Center
                     ) {
-                        val titleText = currentSong?.title?.takeIf { it.isNotBlank() } ?: "Tambourine Hi-Res"
-                        val artistText = currentSong?.artist?.name?.takeIf { it.isNotBlank() } ?: "Audiophile Master"
+                        val titleText = currentSong?.title?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.app_name)
+                        val artistText = currentSong?.artist?.name?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.empty_queue)
 
                         Text(
                             text = titleText,

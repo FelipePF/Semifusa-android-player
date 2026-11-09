@@ -260,4 +260,15 @@
     <string name="widget_show_nav">Schaltflächen Vorheriger / Nächster anzeigen</string>
     <string name="widget_show_nav_desc">Umschalten der Navigation für einen ultrakompakten Look</string>
     <string name="widget_guide_tip">Tipp: Halten Sie den Startbildschirm gedrückt, wählen Sie \'Widgets\' und fügen Sie Tambourine hinzu.</string>
+
+    <string name="device_usb_dac">USB-C-DAC / Kopfhörer</string>
+    <string name="connection_usb_audio">USB-Audio (Externer DAC)</string>
+    <string name="codec_pcm_direct">Direktes PCM (Bit-Perfect)</string>
+    <string name="device_wired_headphones">Kabelgebundene Kopfhörer (3,5 mm)</string>
+    <string name="connection_analog_35mm">Analoger 3,5-mm-Ausgang</string>
+    <string name="codec_analog_uncompressed">Unkomprimiertes Analog</string>
+    <string name="device_builtin_speaker">Integrierter Lautsprecher</string>
+    <string name="connection_internal_device">Internes Gerät</string>
+    <string name="codec_system_mixer">System-Audiomixer</string>
+    <string name="audio_specs_format">%1$s kHz • %2$d Bit</string>
 </resources>

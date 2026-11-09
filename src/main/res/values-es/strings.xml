@@ -262,4 +262,15 @@
     <string name="widget_show_nav">Mostrar botones Anterior / Siguiente</string>
     <string name="widget_show_nav_desc">Alternar botones de pista para un aspecto ultracompacto</string>
     <string name="widget_guide_tip">Consejo: Mantenga presionada la pantalla de inicio, seleccione \'Widgets\' y agregue Tambourine.</string>
+
+    <string name="device_usb_dac">DAC / Auriculares USB-C</string>
+    <string name="connection_usb_audio">Audio USB (DAC Externo)</string>
+    <string name="codec_pcm_direct">PCM Directo (Bit-Perfect)</string>
+    <string name="device_wired_headphones">Auriculares con cable (3.5 mm)</string>
+    <string name="connection_analog_35mm">Salida analógica de 3.5 mm</string>
+    <string name="codec_analog_uncompressed">Analógico sin compresión</string>
+    <string name="device_builtin_speaker">Altavoz integrado</string>
+    <string name="connection_internal_device">Dispositivo interno</string>
+    <string name="codec_system_mixer">Mezclador del sistema</string>
+    <string name="audio_specs_format">%1$s kHz • %2$d bits</string>
 </resources>

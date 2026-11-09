@@ -256,6 +256,17 @@ val Res.string.widget_show_nav get() = R.string.widget_show_nav
 val Res.string.widget_show_nav_desc get() = R.string.widget_show_nav_desc
 val Res.string.widget_guide_tip get() = R.string.widget_guide_tip
 
+val Res.string.device_usb_dac get() = R.string.device_usb_dac
+val Res.string.connection_usb_audio get() = R.string.connection_usb_audio
+val Res.string.codec_pcm_direct get() = R.string.codec_pcm_direct
+val Res.string.device_wired_headphones get() = R.string.device_wired_headphones
+val Res.string.connection_analog_35mm get() = R.string.connection_analog_35mm
+val Res.string.codec_analog_uncompressed get() = R.string.codec_analog_uncompressed
+val Res.string.device_builtin_speaker get() = R.string.device_builtin_speaker
+val Res.string.connection_internal_device get() = R.string.connection_internal_device
+val Res.string.codec_system_mixer get() = R.string.codec_system_mixer
+val Res.string.audio_specs_format get() = R.string.audio_specs_format
+
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue
 val Res.plurals.n_songs_remaining get() = R.plurals.n_songs_remaining

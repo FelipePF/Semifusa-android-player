@@ -23,11 +23,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import io.github.mmarco94.tambourine.generated.resources.*
+import org.jetbrains.compose.resources.StringResource
 
 data class AudioOutputInfo(
-    val deviceName: String,
-    val connectionType: String,
-    val codec: String,
+    val deviceName: String = "",
+    val deviceNameRes: StringResource? = null,
+    val connectionType: String = "",
+    val connectionTypeRes: StringResource? = null,
+    val codec: String = "",
+    val codecRes: StringResource? = null,
     val sampleRateHz: Int,
     val bitDepth: Int,
     val isHiRes: Boolean,
@@ -39,9 +44,9 @@ object AudioOutputMonitor {
 
     private val _currentOutput = MutableStateFlow(
         AudioOutputInfo(
-            deviceName = "Alto-falante Integrado",
-            connectionType = "Dispositivo Interno",
-            codec = "Mixer do Sistema",
+            deviceNameRes = Res.string.device_builtin_speaker,
+            connectionTypeRes = Res.string.connection_internal_device,
+            codecRes = Res.string.codec_system_mixer,
             sampleRateHz = 48000,
             bitDepth = 16,
             isHiRes = false,
@@ -190,11 +195,12 @@ object AudioOutputMonitor {
 
                 usbDevice != null -> {
                     cachedCodecResult = null
-                    val rawName = usbDevice.productName?.toString()?.takeIf { it.isNotBlank() } ?: "DAC / Fone USB-C"
+                    val rawName = usbDevice.productName?.toString()?.takeIf { it.isNotBlank() }
                     _currentOutput.value = AudioOutputInfo(
-                        deviceName = rawName,
-                        connectionType = "USB Áudio (DAC Externo)",
-                        codec = "PCM Direto (Bit-Perfect)",
+                        deviceName = rawName ?: "",
+                        deviceNameRes = if (rawName == null) Res.string.device_usb_dac else null,
+                        connectionTypeRes = Res.string.connection_usb_audio,
+                        codecRes = Res.string.codec_pcm_direct,
                         sampleRateHz = 96000,
                         bitDepth = 24,
                         isHiRes = true,
@@ -205,11 +211,12 @@ object AudioOutputMonitor {
 
                 wiredDevice != null -> {
                     cachedCodecResult = null
-                    val rawName = wiredDevice.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Fone de Ouvido (P2/P3)"
+                    val rawName = wiredDevice.productName?.toString()?.takeIf { it.isNotBlank() }
                     _currentOutput.value = AudioOutputInfo(
-                        deviceName = rawName,
-                        connectionType = "Saída Analógica 3.5mm",
-                        codec = "Analógico Sem Compressão",
+                        deviceName = rawName ?: "",
+                        deviceNameRes = if (rawName == null) Res.string.device_wired_headphones else null,
+                        connectionTypeRes = Res.string.connection_analog_35mm,
+                        codecRes = Res.string.codec_analog_uncompressed,
                         sampleRateHz = 48000,
                         bitDepth = 24,
                         isHiRes = true,
@@ -221,10 +228,12 @@ object AudioOutputMonitor {
                 else -> {
                     cachedCodecResult = null
                     val speaker = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                    val speakerName = speaker?.productName?.toString()?.takeIf { it.isNotBlank() }
                     _currentOutput.value = AudioOutputInfo(
-                        deviceName = speaker?.productName?.toString() ?: "Alto-falante Integrado",
-                        connectionType = "Dispositivo Interno",
-                        codec = "Mixer do Sistema",
+                        deviceName = speakerName ?: "",
+                        deviceNameRes = if (speakerName == null) Res.string.device_builtin_speaker else null,
+                        connectionTypeRes = Res.string.connection_internal_device,
+                        codecRes = Res.string.codec_system_mixer,
                         sampleRateHz = 48000,
                         bitDepth = 16,
                         isHiRes = false,

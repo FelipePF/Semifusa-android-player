@@ -222,7 +222,7 @@ fun PlaylistsUI(
                             maxLines = 1
                         )
                         Text(
-                            text = "${playlistSongs.size} músicas",
+                            text = stringResource(Res.string.playlist_songs_count, playlistSongs.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -355,7 +355,7 @@ private fun PlaylistCard(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${playlist.songFilePaths.size} músicas",
+                    text = stringResource(Res.string.playlist_songs_count, playlist.songFilePaths.size),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

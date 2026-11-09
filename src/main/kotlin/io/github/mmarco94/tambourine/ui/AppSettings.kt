@@ -850,14 +850,31 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             }
 
                                             Column(modifier = Modifier.weight(1f)) {
+                                                val nameRes = audioOutputInfo.deviceNameRes
+                                                val connRes = audioOutputInfo.connectionTypeRes
+
+                                                val displayName = if (audioOutputInfo.deviceName.isNotBlank()) {
+                                                    audioOutputInfo.deviceName
+                                                } else if (nameRes != null) {
+                                                    stringResource(nameRes)
+                                                } else {
+                                                    stringResource(Res.string.device_builtin_speaker)
+                                                }
+
+                                                val displayConn = if (connRes != null) {
+                                                    stringResource(connRes)
+                                                } else {
+                                                    audioOutputInfo.connectionType
+                                                }
+
                                                 Text(
-                                                    text = audioOutputInfo.deviceName,
+                                                    text = displayName,
                                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                                 Spacer(Modifier.height(2.dp))
                                                 Text(
-                                                    text = audioOutputInfo.connectionType,
+                                                    text = displayConn,
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -888,13 +905,20 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Column {
+                                                val codecRes = audioOutputInfo.codecRes
+                                                val displayCodec = if (codecRes != null) {
+                                                    stringResource(codecRes)
+                                                } else {
+                                                    audioOutputInfo.codec
+                                                }
+
                                                 Text(
                                                     text = stringResource(Res.string.settings_in_ear_active_codec),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 Text(
-                                                    text = audioOutputInfo.codec,
+                                                    text = displayCodec,
                                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                                     color = MaterialTheme.colorScheme.primary
                                                 )
@@ -907,7 +931,11 @@ fun AppSettingsWindow(close: () -> Unit) {
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
                                                 Text(
-                                                    text = "${audioOutputInfo.sampleRateHz / 1000.0} kHz • ${audioOutputInfo.bitDepth} bits",
+                                                    text = stringResource(
+                                                        Res.string.audio_specs_format,
+                                                        "${audioOutputInfo.sampleRateHz / 1000.0}",
+                                                        audioOutputInfo.bitDepth
+                                                    ),
                                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )

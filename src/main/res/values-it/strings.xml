@@ -260,4 +260,15 @@
     <string name="widget_show_nav">Mostra pulsanti Precedente / Successivo</string>
     <string name="widget_show_nav_desc">Attiva/disattiva per un aspetto ultra-compatto</string>
     <string name="widget_guide_tip">Suggerimento: Premi a lungo sulla schermata iniziale, seleziona \'Widget\' e aggiungi Tambourine.</string>
+
+    <string name="device_usb_dac">DAC / Cuffie USB-C</string>
+    <string name="connection_usb_audio">Audio USB (DAC Esterno)</string>
+    <string name="codec_pcm_direct">PCM Diretto (Bit-Perfect)</string>
+    <string name="device_wired_headphones">Cuffie cablate (3.5 mm)</string>
+    <string name="connection_analog_35mm">Uscita analogica 3.5 mm</string>
+    <string name="codec_analog_uncompressed">Analogico non compresso</string>
+    <string name="device_builtin_speaker">Altoparlante integrato</string>
+    <string name="connection_internal_device">Dispositivo interno</string>
+    <string name="codec_system_mixer">Mixer audio di sistema</string>
+    <string name="audio_specs_format">%1$s kHz • %2$d bit</string>
 </resources>

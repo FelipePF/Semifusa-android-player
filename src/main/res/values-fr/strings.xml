@@ -260,4 +260,15 @@
     <string name="widget_show_nav">Afficher les boutons Précédent / Suivant</string>
     <string name="widget_show_nav_desc">Activer/désactiver pour un style ultra-compact</string>
     <string name="widget_guide_tip">Astuce : Appuyez longuement sur l\'écran d\'accueil, sélectionnez \'Widgets\' et ajoutez Tambourine.</string>
+
+    <string name="device_usb_dac">DAC / Écouteurs USB-C</string>
+    <string name="connection_usb_audio">Audio USB (DAC Externe)</string>
+    <string name="codec_pcm_direct">PCM Direct (Bit-Perfect)</string>
+    <string name="device_wired_headphones">Écouteurs filaires (3.5 mm)</string>
+    <string name="connection_analog_35mm">Sortie analogique 3.5 mm</string>
+    <string name="codec_analog_uncompressed">Analogique non compressé</string>
+    <string name="device_builtin_speaker">Haut-parleur intégré</string>
+    <string name="connection_internal_device">Périphérique interne</string>
+    <string name="codec_system_mixer">Mixeur audio système</string>
+    <string name="audio_specs_format">%1$s kHz • %2$d bits</string>
 </resources>

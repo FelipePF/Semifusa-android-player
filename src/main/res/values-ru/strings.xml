@@ -263,4 +263,15 @@
     <string name="widget_show_nav">Показывать кнопки Назад / Вперед</string>
     <string name="widget_show_nav_desc">Переключение кнопок для ультракомпактного вида</string>
     <string name="widget_guide_tip">Совет: Удерживайте палец на главном экране, выберите \'Виджеты\' и добавьте Tambourine.</string>
+
+    <string name="device_usb_dac">USB-C ЦАП / Наушники</string>
+    <string name="connection_usb_audio">USB Аудио (Внешний ЦАП)</string>
+    <string name="codec_pcm_direct">Прямой PCM (Bit-Perfect)</string>
+    <string name="device_wired_headphones">Проводные наушники (3.5 мм)</string>
+    <string name="connection_analog_35mm">Аналоговый выход 3.5 мм</string>
+    <string name="codec_analog_uncompressed">Несжатый аналоговый</string>
+    <string name="device_builtin_speaker">Встроенный динамик</string>
+    <string name="connection_internal_device">Внутреннее устройство</string>
+    <string name="codec_system_mixer">Системный аудиомикшер</string>
+    <string name="audio_specs_format">%1$s кГц • %2$d бит</string>
 </resources>
