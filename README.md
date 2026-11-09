@@ -16,11 +16,11 @@ Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/Feli
 
 Esta versão para Android foi projetada e otimizada especialmente tanto para **smartphones convencionais** quanto para **celulares dobráveis (Foldables)** e tablets:
 
-- **Transição por Gestos de Arrasto Lateral (Swipe Horizontal Pager):** Nos modos smartphone e dobrado, deslize o dedo horizontalmente para os lados para transitar de forma suave e contínua entre a **Biblioteca (0) ⇄ Player (1) ⇄ Fila (2)**, sem a necessidade de tocar nos botões.
+- **Transição por Gestos de Arrasto Lateral (Swipe Horizontal Pager):** Nos modos smartphone e dobrado, deslize o dedo horizontalmente para os lados para transitar de forma suave e contínua entre as 4 áreas principais: **Playlists (0) ⇄ Biblioteca (1) ⇄ Player (2) ⇄ Fila (3)**, sem a necessidade de tocar nos botões.
 - **Barra de Navegação Inferior Circular Ergonômica (`TambourineBottomBar`):**
   - Botões circulares amplos e confortáveis ao toque (`54.dp`) com ícones nítidos de `28.dp`.
   - **Trio Centralizado:** Botões de Biblioteca, Player e Fila perfeitamente centralizados na tela, com o botão do Player exatamente no meio e indicador visual em pílula sincronizado com a tela ativa.
-  - **Extremidades Funcionais:** Botão de controle de volume rápido na ponta esquerda (com *slider* flutuante animado) e botão de configurações na ponta direita.
+  - **Extremidades Funcionais:** Botão de acesso rápido à área de **Playlists** na ponta esquerda e botão de **Configurações / Menu** na ponta direita (com indicador visual de cronômetro ativo quando o Sleep Timer estiver em execução). O volume é gerenciado de forma nativa e bit-perfect pelos botões físicos e mixer do celular.
   - Fundo translúcido integrado organicamente ao desfoque da capa do álbum em reprodução.
 - **Divisão Automática 50/50 (Tela Aberta / Foldable):** Ao abrir o celular dobrável, a interface se divide automaticamente ao meio com **dois painéis simultâneos lado a lado** — exibindo a **Biblioteca** (ou **Fila**) de um lado e o **Player** do outro.
 - **Navegação Superior Alinhada no Player:** No modo aberto, os botões de **Biblioteca (Home)** e **Fila** ficam alinhados na horizontal no topo do Player, preservando a área nobre da capa do álbum.
@@ -38,7 +38,7 @@ Esta versão para Android foi projetada e otimizada especialmente tanto para **s
   - Suporte ao novo motor de áudio Media3 ExoPlayer com processamento de sinal em tempo real.
   - **Processador Mono Otimizado (`MonoAudioProcessor`):** Opção direta nas configurações de Áudio para alternar entre Estéreo e Mono, mixando canais L+R a nível de bit sem distorção — perfeito para audição com um único fone de ouvido ou caixas de som mono.
 - **Aba "In-Ear e TWS" e Áudio Espacial (Binaural HRTF - Modelo Steam Audio):**
-  - **Identificação de Fone, Codec e Especificações Reais:** Detecta automaticamente o dispositivo conectado (Bluetooth A2DP/LE, Fone Cabeado P2/P3 3.5mm ou USB-C DAC/IEM), exibindo o nome exato do modelo (ex.: *KZ Castor*, *Galaxy Buds*, *Sony WH-1000XM4*), o codec ativo negociado pelo Android (**LDAC**, **aptX HD**, **aptX**, **AAC**, **LC3**, **SBC** ou **PCM Bit-Perfect**), a taxa de amostragem (`96.0 kHz`, `48.0 kHz`), resolução em bits (`24 bits`, `16 bits`) e o selo dourado **HI-RES AUDIO WIRELESS**. Inclui botão de atalho direto para as configurações de Bluetooth do sistema.
+  - **Identificação de Fone, Codec e Especificações Reais:** Detecta automaticamente o dispositivo conectado (Bluetooth A2DP/LE, Fone Cabeado P2/P3 3.5mm ou USB-C DAC/IEM), consultando diretamente a pilha de áudio do Android (`BluetoothA2dp` / `BluetoothCodecStatus`). Exibe o nome exato do modelo (ex.: *KZ Castor*, *Moondrop Space Travel*, *Galaxy Buds*, *Sony WH-1000XM4*), o codec ativo real (**LDAC**, **aptX HD**, **aptX**, **AAC**, **LC3**, **SBC** ou **PCM Bit-Perfect**), a taxa de amostragem (`96.0 kHz`, `48.0 kHz`), resolução em bits (`24 bits`, `16 bits`) e o selo dourado **HI-RES AUDIO WIRELESS**. Inclui botão de atalho direto para as configurações de Bluetooth do sistema.
   - **Áudio Espacial Binaural HRTF (Modelo Valve Corporation / Steam Audio):**
     - **O Problema Acústico em Fones:** Em fones intra-auriculares (IEMs) e TWS normais, a música estéreo soa isolada em cada ouvido (som "preso dentro do crânio" ou *in-head localization*), causando desconforto e fadiga auditiva prolongada por não reproduzir como os ouvidos humanos interagem com o som no mundo real.
     - **Como Funciona o Processador:** O motor de DSP do aplicativo implementa o modelo binaural HRTF da **Valve Corporation (Steam Audio)**: simula caixas acústicas de estúdio posicionadas a ±30° à frente do ouvinte, calculando o **ITD** (atraso interaural de ~0.28ms via *ring-buffer* circular de baixa latência), a atenuação de sombra acústica da cabeça (**ILD**) e a sutil reflexão da concha da orelha (*pinna spectral cue*). O som deixa de parecer que está saindo de dentro da sua cabeça e se transforma em um palco sonoro holográfico 3D natural e aberto.
@@ -47,7 +47,41 @@ Esta versão para Android foi projetada e otimizada especialmente tanto para **s
       2. **Palco Amplo (Wide Soundstage):** Abertura acústica e separação tridimensional estendida (processamento M/S + delay), ideal para IEMs fechados.
       3. **Monitores de Estúdio (Crossfeed):** Campo sonoro frontal de referência para mixagens clássicas e audição relaxada.
     - **Controle de Intensidade do Palco:** Barra deslizante de 20% a 100% (*Sutil*, *Equilibrado* e *Imersivo*).
-    - **Desempenho Escovado no Bit:** Processamento em tempo real direto nas amostras PCM 16-bit e Float de áudio do ExoPlayer, com latência zero, consumo desprezível de CPU (< 0.01%) e limitador suave cúbico para prevenir qualquer distorção harmônica. Quando desativado, opera em modo *bit-perfect pass-through*.
+    - **Desempenho Escovado no Bit:** Processamento em tempo real direto nas amostras PCM 16-bit e Float de áudio do ExoPlayer, com coeficientes pré-calculados em cache, latência zero, consumo desprezível de CPU (< 0.01%) e limitador suave cúbico para prevenir qualquer distorção harmônica. Quando desativado, opera em modo *bit-perfect pass-through*.
+- **Aba "Equalizador Paramétrico" de Nível Audiófilo (PEQ):**
+  - **Filtros IIR Biquad RBJ em Topologia Transposta Direta II:** Processador DSP de precisão (`ParametricEqAudioProcessor`) calibrado segundo as fórmulas do Cookbook de Robert Bristow-Johnson em formato Transposto Direto II (Direct Form II Transposed). Garante distorção de fase mínima, zero oscilações de ciclo limite e preservação dinâmica total para audiófilos.
+  - **8 Bandas Paramétricas Totalmente Configuráveis (20 Hz a 20.000 Hz):**
+    - **Frequência Central:** Ajuste contínuo com slider em escala logarítmica (20 Hz a 20 kHz).
+    - **Ganho:** Controle fino de -15.0 dB a +15.0 dB com passos de 0.1 dB.
+    - **Fator Q (Largura de Banda):** De 0.20 (banda ampla) a 10.00 (ajuste cirúrgico).
+    - **Tipo de Filtro por Banda:** Alternância instantânea entre **Peak (Bell)**, **Low Shelf**, **High Shelf**, **Low Pass** e **High Pass**.
+    - **Chave Liga/Desliga Individual:** Permite bypassar ou ativar bandas isoladamente para audição A/B.
+  - **Controle de Pré-amplificador (Preamp Gain):** Controle dedicado de ganho de -15.0 dB a +15.0 dB para compensar picos positivos (*headroom*) e garantir ausência absoluta de saturação digital (*clipping* 0 dBFS).
+  - **Gráfico Interativo de Resposta de Frequência:** Canvas interativo com renderização da curva matemática combinada em tempo real sobre grade logarítmica (50Hz a 20kHz, -12dB a +12dB). Cada banda exibe um nó numerado que pode ser tocado ou arrastado diretamente com o dedo (horizontalmente para frequência e verticalmente para ganho).
+  - **Predefinições Audiófilas Calibradas:**
+    - **Flat (Neutro):** Resposta linear pura (0 dB).
+    - **Harman Target (IEM/In-Ear):** Curva de compensação acústica da indústria para fones intra-auriculares (graves profundos e limpos, médios abertos e extensão de ar).
+    - **Bass Boost:** Reforço substancial de sub-graves sem mascarar os médios.
+    - **Treble Boost:** Ênfase em microdetalhes, ar e brilho.
+    - **Voz & Claridade:** Destaque para médios vocais e clareza acústica.
+    - **Acústico / Clássico:** Textura natural e espacialidade para cordas e orquestras.
+    - **Rock & Metal:** Graves com ataque rápido e guitarras presentes.
+    - **Eletrônica & Hip-Hop:** Sub-graves viscerais e agudos cristalinos.
+    - **Personalizado (Custom):** Memorização automática das suas preferências com salvamento persistente.
+  - **Pass-through Bit-Perfect:** Quando desativado ou zerado, o processamento é ignorado a nível de bit sem alterar as amostras de áudio.
+- **Sleep Timer (Temporizador de Sono com Cronômetro):**
+  - Acessível diretamente pelo botão de configurações (menu de 3 pontos).
+  - **Temporizador Preciso sem Desvio:** Construído sobre `SystemClock.elapsedRealtime()`, pausando a música com exatidão ao término, mesmo com o dispositivo em repouso profundo (*doze mode*) e tela desligada.
+  - **Mini Janela Rápida de Seleção:** Opções diretas de **5, 10, 15, 30, 45 e 60 minutos**, além de visualização do tempo restante e botão para desativar.
+  - **Cronômetro Regressivo em Tempo Real (`MM:SS`):** Exibição do tempo restante diretamente no botão do menu com badge destacado e ícone de ampulheta, além de indicador em miniatura (ex.: `15m`) no botão externo da barra inferior.
+- **Área Dedicada e Gerenciamento Nativo de Playlists:**
+  - Nova aba principal **Playlists** integrada organicamente ao fluxo de navegação por swipe horizontal (**Playlists ⇄ Biblioteca ⇄ Player ⇄ Fila**).
+  - **Criação e Persistência:** Crie playlists com qualquer nome personalizado; salvas nativamente em formato `.m3u` padrão na pasta do aplicativo.
+  - **Adição Fácil via Menu de Contexto:** Ao tocar e segurar em qualquer faixa na Biblioteca ou na Fila, acesse a opção **"Adicionar à playlist"**, que abre um diálogo limpo para selecionar uma playlist existente ou criar uma nova instantaneamente.
+  - **Reprodução em 1 Toque:** Toque no botão de reproduzir de qualquer playlist para colocá-la na fila instantaneamente.
+- **Widget Nativo Compacto para a Tela Inicial do Android:**
+  - Widget interativo (4×1 compacto) para a tela inicial do celular com arte do álbum em cantos arredondados, título da faixa, artista e controles de reprodução (Play/Pause, Próxima e Anterior).
+  - Sincronização automática em segundo plano via `CompactPlayerWidgetProvider` e `PlaybackService` com baixíssimo consumo de bateria.
 - **Reprodução Nativa Sem Recompressão:** Toca diretamente o arquivo de áudio original (`FLAC`, `ALAC`, `WAV`, `AIFF`, `MP3`, `AAC`, `OGG`, `OPUS`) sem recomprimir ou degradar o sinal sonoro.
 - **Capas de Álbum em Alta Nitidez (Supersampling 2×):** Extrai a capa original diretamente dos metadados do arquivo ou da pasta do álbum e renderiza com **supersampling 2×** (até `3072px`) em passe único via GPU (`FilterQuality.High`).
 - **5 Temas Visuais Modernos:**
@@ -79,7 +113,14 @@ Esta versão para Android foi projetada e otimizada especialmente tanto para **s
 
 O projeto recebeu otimizações profundas de compilação, memória, CPU e GPU para extrair o máximo de desempenho e eficiência energética nos aparelhos Android modernos (mantendo compatibilidade desde o Android 8.0 / API 26):
 
-- **APK Ultra-Enxuto (~2,4 MB) com Otimização de Programa Inteiro (R8):** Otimização agressiva de bytecode (`minifyReleaseWithR8` + `shrinkReleaseRes` + `proguard-android-optimize`), removendo classes e ícones não utilizados das bibliotecas (*Tree Shaking*), aplicando *inlining* de funções curtas e fusão de classes para que o executável caiba integralmente no cache L2/L3 do processador.
+- **APK Ultra-Enxuto (< 3,0 MB) com Otimização de Programa Inteiro (R8):** Otimização agressiva de bytecode (`minifyReleaseWithR8` + `shrinkReleaseRes` + `proguard-android-optimize`), achatamento de pacotes (`-repackageclasses ''`), remoção de classes e ícones não utilizados das bibliotecas (*Tree Shaking*), aplicando *inlining* de funções curtas e fusão de classes para que o executável caiba integralmente no cache L2/L3 do processador.
+- **Processamento DSP Pré-calculado com Zero-Overhead:** No `SpatialAudioProcessor` e no `ParametricEqAudioProcessor`, coeficientes de filtros biquad RBJ, curvas e atrasos interaurais são pré-calculados sob demanda e mantidos em cache. O laço de áudio do ExoPlayer não realiza divisões nem trigonometria redundantes a cada buffer, utilizando multiplicação recíproca em instruções de ciclo único no processador ARM.
+- **Escovação de Bits em Memória, I/O e Compose:**
+  - Leitura de arquivos `.m3u` em fluxo direto via `useLines`, eliminando cópias intermediárias de listas de strings.
+  - Conversão de digests SHA-256 via tabela estática e operações bitwise (`ushr 4` e `and 0x0F`), eliminando a criação de dezenas de objetos `Formatter` por música.
+  - Cache de bitmaps arredondados no Widget para evitar alocações repetidas de 1 MB ao alternar play/pause.
+  - Eliminação de recomposições e observadores fantasmas em listas de músicas longas (coletas de StateFlow e menus suspensos alocados sob demanda apenas quando ativados).
+  - Remoção de dezenas de arquivos de metadados inúteis do APK (`.version`, `DebugProbesKt.bin`, `*.kotlin_builtins`), reduzindo o número de arquivos internos empacotados pela metade.
 - **Hardware Bitmaps Direto na VRAM (`ImageDecoder` + `ALLOCATOR_HARDWARE`):** No Android 9+ (API 28+), as capas em alta resolução do Player são decodificadas e dimensionadas em passe único diretamente para a memória de vídeo da GPU (`GraphicBuffer`), sem ocupar o heap de RAM da CPU e com zero cópia CPU→GPU ao desenhar na tela.
 - **Cálculos de Cor Zero-Alocação (Sem JNI):** Conversões de espaço de cor (`Color.hsb()`) reescritas em matemática pura de ponto flutuante (`Float`) diretamente nos registradores da CPU, eliminando alocações de arrays temporários no heap e chamadas JNI (`RGBToHSV`).
 - **Isolamento de Camadas Gráficas e Recomposição de 1 Hz:**
