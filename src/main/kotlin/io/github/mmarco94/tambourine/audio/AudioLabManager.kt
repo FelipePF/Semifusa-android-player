@@ -75,6 +75,10 @@ object AudioLabManager {
     private val analysisScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private var analysisJob: Job? = null
 
+    // Pre-allocated scratch analysis buffers (eliminates GC churn at 60 FPS)
+    private val rawL = FloatArray(FFT_SIZE)
+    private val rawR = FloatArray(FFT_SIZE)
+
     init {
         // 1. Precompute Hanning window
         for (i in 0 until FFT_SIZE) {
@@ -135,11 +139,14 @@ object AudioLabManager {
     private fun startAnalysisLoop() {
         analysisJob?.cancel()
         analysisJob = analysisScope.launch {
-            // ~60 FPS frame rate interval (16ms)
-            while (isActive && isActive) {
+            while (isActive) {
                 val snapshot = computeSnapshot()
                 _snapshotFlow.value = snapshot
-                delay(16)
+                if (!snapshot.hasAudio) {
+                    delay(64) // Conserve CPU when playback is paused or silent (~15 FPS)
+                } else {
+                    delay(16) // Smooth ~60 FPS animation during active playback
+                }
             }
         }
     }
@@ -220,9 +227,7 @@ object AudioLabManager {
         val head = writeHead
         val fs = currentSampleRate.toFloat()
 
-        // 1. Copy raw samples from ring buffer into linear analysis buffer
-        val rawL = FloatArray(FFT_SIZE)
-        val rawR = FloatArray(FFT_SIZE)
+        // 1. Copy raw samples from ring buffer into linear analysis buffer (reusing static arrays)
         val start = (head - FFT_SIZE + RING_SIZE) and (RING_SIZE - 1)
 
         var hasEnergy = false
