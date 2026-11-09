@@ -233,4 +233,34 @@
     <string name="settings_peq_type_high_shelf">High Shelf</string>
     <string name="settings_peq_type_low_pass">Low Pass</string>
     <string name="settings_peq_type_high_pass">High Pass</string>
+
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_desc">Настройка внешнего вида и параметров виджета на главном экране</string>
+    <string name="widget_preview_title">Предварительный просмотр</string>
+    <string name="widget_preview_hint">Так виджет выглядит на главном экране</string>
+    <string name="widget_section_background">Фон и стиль</string>
+    <string name="widget_theme_translucent">Полупрозрачный с размытием</string>
+    <string name="widget_theme_translucent_desc">Эффект матового стекла, сливающийся с обоями</string>
+    <string name="widget_theme_amoled">Черный AMOLED</string>
+    <string name="widget_theme_amoled_desc">Глубокий черный #000000 для экономии заряда на OLED</string>
+    <string name="widget_theme_dark">Классический темный</string>
+    <string name="widget_theme_dark_desc">Нейтральный темный оттенок с аккуратными границами</string>
+    <string name="widget_theme_light">Светлый</string>
+    <string name="widget_theme_light_desc">Светлый фон с темными элементами управления</string>
+    <string name="widget_theme_black">Матовый черный</string>
+    <string name="widget_theme_black_desc">Глубокий угольный цвет</string>
+    <string name="widget_section_cover">Обложка альбома</string>
+    <string name="widget_show_cover">Показывать обложку альбома</string>
+    <string name="widget_show_cover_desc">Отображать обложку или компактный вид только с текстом</string>
+    <string name="widget_cover_shape">Форма обложки</string>
+    <string name="widget_cover_shape_rounded">Закругленная</string>
+    <string name="widget_cover_shape_circle">Круглая</string>
+    <string name="widget_cover_shape_square">Квадратная</string>
+    <string name="widget_section_specs">Аудиоформат и детали</string>
+    <string name="widget_show_format">Отображать аудиоформат (FLAC, MP3 и т.д.)</string>
+    <string name="widget_show_format_desc">Отображает аудиофильский значок формата на виджете</string>
+    <string name="widget_section_controls">Управление</string>
+    <string name="widget_show_nav">Показывать кнопки Назад / Вперед</string>
+    <string name="widget_show_nav_desc">Переключение кнопок для ультракомпактного вида</string>
+    <string name="widget_guide_tip">Совет: Удерживайте палец на главном экране, выберите \'Виджеты\' и добавьте Tambourine.</string>
 </resources>

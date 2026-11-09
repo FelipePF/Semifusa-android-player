@@ -232,4 +232,34 @@
     <string name="settings_peq_type_high_shelf">High Shelf</string>
     <string name="settings_peq_type_low_pass">Low Pass</string>
     <string name="settings_peq_type_high_pass">High Pass</string>
+
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_desc">Personalize aparência e opções do widget da tela inicial</string>
+    <string name="widget_preview_title">Prévia em tempo real</string>
+    <string name="widget_preview_hint">É assim que o widget será exibido na sua Tela Inicial</string>
+    <string name="widget_section_background">Fundo e Estilo</string>
+    <string name="widget_theme_translucent">Semi-transparente com desfoque</string>
+    <string name="widget_theme_translucent_desc">Efeito vidro fosco integrado ao papel de parede</string>
+    <string name="widget_theme_amoled">Preto AMOLED</string>
+    <string name="widget_theme_amoled_desc">Preto absoluto #000000 para economizar bateria em telas OLED</string>
+    <string name="widget_theme_dark">Escuro clássico</string>
+    <string name="widget_theme_dark_desc">Tom escuro neutro com bordas sutis</string>
+    <string name="widget_theme_light">Claro</string>
+    <string name="widget_theme_light_desc">Superfície clara com controles escuros</string>
+    <string name="widget_theme_black">Preto fosco</string>
+    <string name="widget_theme_black_desc">Acabamento carvão profundo</string>
+    <string name="widget_section_cover">Capa do Álbum</string>
+    <string name="widget_show_cover">Exibir capa do álbum</string>
+    <string name="widget_show_cover_desc">Exibir arte do álbum ou layout compacto apenas com texto</string>
+    <string name="widget_cover_shape">Formato da capa</string>
+    <string name="widget_cover_shape_rounded">Arredondada</string>
+    <string name="widget_cover_shape_circle">Circular</string>
+    <string name="widget_cover_shape_square">Quadrada</string>
+    <string name="widget_section_specs">Formato de Áudio e Detalhes</string>
+    <string name="widget_show_format">Exibir formato de áudio (FLAC, MP3, etc.)</string>
+    <string name="widget_show_format_desc">Mostra um selo audiófilo do codec em reprodução</string>
+    <string name="widget_section_controls">Controles</string>
+    <string name="widget_show_nav">Exibir botões Anterior / Próxima</string>
+    <string name="widget_show_nav_desc">Alternar botões de faixa para visual ultra-compacto</string>
+    <string name="widget_guide_tip">Dica: Pressione e segure em qualquer área livre da Tela Inicial, toque em \'Widgets\' e escolha o Tambourine.</string>
 </resources>

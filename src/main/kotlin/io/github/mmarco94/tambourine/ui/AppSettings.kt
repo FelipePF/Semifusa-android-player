@@ -63,6 +63,7 @@ enum class SettingsSection {
     AUDIO,
     IN_EAR_TWS,
     EQUALIZER,
+    WIDGETS,
     LIBRARY,
     LANGUAGE,
     ABOUT,
@@ -176,6 +177,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsSection.AUDIO -> stringResource(Res.string.settings_audio)
                             SettingsSection.IN_EAR_TWS -> stringResource(Res.string.settings_in_ear_tws)
                             SettingsSection.EQUALIZER -> stringResource(Res.string.settings_parametric_eq)
+                            SettingsSection.WIDGETS -> stringResource(Res.string.settings_widgets)
                             SettingsSection.LIBRARY -> stringResource(Res.string.main_menu_library)
                             SettingsSection.LANGUAGE -> stringResource(Res.string.settings_language)
                             SettingsSection.ABOUT -> stringResource(Res.string.settings_about)
@@ -262,6 +264,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 description = stringResource(Res.string.settings_peq_tab_desc),
                                 icon = Icons.Default.Tune,
                                 onClick = { currentSection = SettingsSection.EQUALIZER }
+                            )
+
+                            SettingsCategoryItem(
+                                title = stringResource(Res.string.settings_widgets),
+                                description = stringResource(Res.string.settings_widgets_desc),
+                                icon = Icons.Default.Widgets,
+                                onClick = { currentSection = SettingsSection.WIDGETS }
                             )
 
                             SettingsCategoryItem(
@@ -1114,6 +1123,14 @@ fun AppSettingsWindow(close: () -> Unit) {
 
                         SettingsSection.EQUALIZER -> {
                             ParametricEqUI(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .navigationBarsPadding()
+                            )
+                        }
+
+                        SettingsSection.WIDGETS -> {
+                            WidgetSettingsUI(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .navigationBarsPadding()

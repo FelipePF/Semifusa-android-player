@@ -230,4 +230,34 @@
     <string name="settings_peq_type_high_shelf">High Shelf</string>
     <string name="settings_peq_type_low_pass">Low Pass</string>
     <string name="settings_peq_type_high_pass">High Pass</string>
+
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_desc">Personalizza aspetto e opzioni del widget della schermata iniziale</string>
+    <string name="widget_preview_title">Anteprima dal vivo</string>
+    <string name="widget_preview_hint">Ecco come apparirà il widget nella schermata iniziale</string>
+    <string name="widget_section_background">Sfondo e stile</string>
+    <string name="widget_theme_translucent">Semi-trasparente con sfocatura</string>
+    <string name="widget_theme_translucent_desc">Effetto vetro satinato che si fonde con lo sfondo</string>
+    <string name="widget_theme_amoled">Nero AMOLED</string>
+    <string name="widget_theme_amoled_desc">Nero puro #000000 per risparmiare batteria sugli schermi OLED</string>
+    <string name="widget_theme_dark">Scuro classico</string>
+    <string name="widget_theme_dark_desc">Tonalità scura neutra con bordi sottili</string>
+    <string name="widget_theme_light">Chiaro</string>
+    <string name="widget_theme_light_desc">Superficie chiara con controlli scuri</string>
+    <string name="widget_theme_black">Nero opaco</string>
+    <string name="widget_theme_black_desc">Finitura antracite profonda</string>
+    <string name="widget_section_cover">Copertina dell\'album</string>
+    <string name="widget_show_cover">Mostra copertina dell\'album</string>
+    <string name="widget_show_cover_desc">Mostra artwork o layout compatto solo testo</string>
+    <string name="widget_cover_shape">Forma della copertina</string>
+    <string name="widget_cover_shape_rounded">Arrotondata</string>
+    <string name="widget_cover_shape_circle">Circolare</string>
+    <string name="widget_cover_shape_square">Quadrata</string>
+    <string name="widget_section_specs">Formato audio e dettagli</string>
+    <string name="widget_show_format">Mostra badge formato audio (FLAC, MP3, ecc.)</string>
+    <string name="widget_show_format_desc">Mostra un badge audiofilo per il formato in riproduzione</string>
+    <string name="widget_section_controls">Controlli</string>
+    <string name="widget_show_nav">Mostra pulsanti Precedente / Successivo</string>
+    <string name="widget_show_nav_desc">Attiva/disattiva per un aspetto ultra-compatto</string>
+    <string name="widget_guide_tip">Suggerimento: Premi a lungo sulla schermata iniziale, seleziona \'Widget\' e aggiungi Tambourine.</string>
 </resources>

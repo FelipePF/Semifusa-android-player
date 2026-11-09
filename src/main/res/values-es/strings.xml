@@ -232,4 +232,34 @@
     <string name="settings_peq_type_high_shelf">High Shelf</string>
     <string name="settings_peq_type_low_pass">Low Pass</string>
     <string name="settings_peq_type_high_pass">High Pass</string>
+
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_desc">Personalizar apariencia y opciones del widget de pantalla de inicio</string>
+    <string name="widget_preview_title">Vista previa en tiempo real</string>
+    <string name="widget_preview_hint">Así es como se verá el widget en tu Pantalla de Inicio</string>
+    <string name="widget_section_background">Fondo y estilo</string>
+    <string name="widget_theme_translucent">Semitransparente con desenfoque</string>
+    <string name="widget_theme_translucent_desc">Efecto de cristal esmerilado integrado con el fondo de pantalla</string>
+    <string name="widget_theme_amoled">Negro AMOLED</string>
+    <string name="widget_theme_amoled_desc">Negro puro #000000 para ahorrar batería en pantallas OLED</string>
+    <string name="widget_theme_dark">Oscuro clásico</string>
+    <string name="widget_theme_dark_desc">Tono oscuro neutro con bordes sutiles</string>
+    <string name="widget_theme_light">Claro</string>
+    <string name="widget_theme_light_desc">Superficie clara con controles oscuros</string>
+    <string name="widget_theme_black">Negro mate</string>
+    <string name="widget_theme_black_desc">Acabado carbón profundo</string>
+    <string name="widget_section_cover">Carátula del álbum</string>
+    <string name="widget_show_cover">Mostrar carátula del álbum</string>
+    <string name="widget_show_cover_desc">Mostrar arte del álbum o diseño compacto solo de texto</string>
+    <string name="widget_cover_shape">Forma de la carátula</string>
+    <string name="widget_cover_shape_rounded">Redondeada</string>
+    <string name="widget_cover_shape_circle">Circular</string>
+    <string name="widget_cover_shape_square">Cuadrada</string>
+    <string name="widget_section_specs">Formato de audio y detalles</string>
+    <string name="widget_show_format">Mostrar insignia de formato (FLAC, MP3, etc.)</string>
+    <string name="widget_show_format_desc">Muestra un distintivo audiófilo del formato en reproducción</string>
+    <string name="widget_section_controls">Controles</string>
+    <string name="widget_show_nav">Mostrar botones Anterior / Siguiente</string>
+    <string name="widget_show_nav_desc">Alternar botones de pista para un aspecto ultracompacto</string>
+    <string name="widget_guide_tip">Consejo: Mantenga presionada la pantalla de inicio, seleccione \'Widgets\' y agregue Tambourine.</string>
 </resources>

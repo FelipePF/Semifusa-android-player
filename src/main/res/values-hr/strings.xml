@@ -233,4 +233,34 @@
     <string name="settings_peq_type_high_shelf">Visoka polica (High Shelf)</string>
     <string name="settings_peq_type_low_pass">Niskopropusni</string>
     <string name="settings_peq_type_high_pass">Visokopropusni</string>
+
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_desc">Prilagodi izgled i opcije widgeta početnog zaslona</string>
+    <string name="widget_preview_title">Pregled uživo</string>
+    <string name="widget_preview_hint">Ovako će se widget prikazivati na početnom zaslonu</string>
+    <string name="widget_section_background">Pozadina i stil</string>
+    <string name="widget_theme_translucent">Poluprozirno sa zamućenjem</string>
+    <string name="widget_theme_translucent_desc">Efekt matiranog stakla stopljen s pozadinom</string>
+    <string name="widget_theme_amoled">AMOLED Crna</string>
+    <string name="widget_theme_amoled_desc">Čista #000000 crna za uštedu baterije na OLED zaslonima</string>
+    <string name="widget_theme_dark">Klasično tamno</string>
+    <string name="widget_theme_dark_desc">Neutralni tamni ton sa suptilnim rubovima</string>
+    <string name="widget_theme_light">Svijetlo</string>
+    <string name="widget_theme_light_desc">Svijetla površina s tamnim kontrolama</string>
+    <string name="widget_theme_black">Mat crna</string>
+    <string name="widget_theme_black_desc">Duboki ugljen finiš</string>
+    <string name="widget_section_cover">Naslovnica albuma</string>
+    <string name="widget_show_cover">Prikaži naslovnicu albuma</string>
+    <string name="widget_show_cover_desc">Prikaži sliku ili kompaktni izgled samo s tekstom</string>
+    <string name="widget_cover_shape">Oblik naslovnice</string>
+    <string name="widget_cover_shape_rounded">Zaobljeno</string>
+    <string name="widget_cover_shape_circle">Kružno</string>
+    <string name="widget_cover_shape_square">Kvadratno</string>
+    <string name="widget_section_specs">Audio format i detalji</string>
+    <string name="widget_show_format">Prikaži oznaku audio formata (FLAC, MP3, itd.)</string>
+    <string name="widget_show_format_desc">Prikazuje audiofilsku oznaku formata na widgetu</string>
+    <string name="widget_section_controls">Kontrole</string>
+    <string name="widget_show_nav">Prikaži gumbe Prethodno / Sljedeće</string>
+    <string name="widget_show_nav_desc">Uključi/isključi za ultra kompaktan izgled</string>
+    <string name="widget_guide_tip">Savjet: Dugo pritisnite početni zaslon, odaberite \'Widgeti\' i dodajte Tambourine.</string>
 </resources>

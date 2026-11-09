@@ -230,4 +230,34 @@
     <string name="settings_peq_type_high_shelf">High Shelf</string>
     <string name="settings_peq_type_low_pass">Low Pass</string>
     <string name="settings_peq_type_high_pass">High Pass</string>
+
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_desc">Aussehen und Optionen des Startbildschirm-Widgets anpassen</string>
+    <string name="widget_preview_title">Live-Vorschau</string>
+    <string name="widget_preview_hint">So sieht das Widget auf Ihrem Startbildschirm aus</string>
+    <string name="widget_section_background">Hintergrund &amp; Stil</string>
+    <string name="widget_theme_translucent">Halbtransparent mit Weichzeichner</string>
+    <string name="widget_theme_translucent_desc">Milchglas-Effekt, der mit dem Hintergrund verschmilzt</string>
+    <string name="widget_theme_amoled">AMOLED-Schwarz</string>
+    <string name="widget_theme_amoled_desc">Reines #000000 Schwarz für maximale Akkulaufzeit auf OLED</string>
+    <string name="widget_theme_dark">Klassisches Dunkel</string>
+    <string name="widget_theme_dark_desc">Neutraler dunkler Ton mit dezenten Rändern</string>
+    <string name="widget_theme_light">Hell</string>
+    <string name="widget_theme_light_desc">Helle Oberfläche mit dunklen Bedienelementen</string>
+    <string name="widget_theme_black">Mattschwarz</string>
+    <string name="widget_theme_black_desc">Tiefes Anthrazit-Finish</string>
+    <string name="widget_section_cover">Albumcover</string>
+    <string name="widget_show_cover">Albumcover anzeigen</string>
+    <string name="widget_show_cover_desc">Cover anzeigen oder kompaktes reines Textlayout</string>
+    <string name="widget_cover_shape">Cover-Form</string>
+    <string name="widget_cover_shape_rounded">Abgerundet</string>
+    <string name="widget_cover_shape_circle">Kreisförmig</string>
+    <string name="widget_cover_shape_square">Quadratisch</string>
+    <string name="widget_section_specs">Audioformat &amp; Details</string>
+    <string name="widget_show_format">Audioformat-Badge anzeigen (FLAC, MP3, etc.)</string>
+    <string name="widget_show_format_desc">Zeigt ein audiophiles Format-Abzeichen auf dem Widget an</string>
+    <string name="widget_section_controls">Bedienelemente</string>
+    <string name="widget_show_nav">Schaltflächen Vorheriger / Nächster anzeigen</string>
+    <string name="widget_show_nav_desc">Umschalten der Navigation für einen ultrakompakten Look</string>
+    <string name="widget_guide_tip">Tipp: Halten Sie den Startbildschirm gedrückt, wählen Sie \'Widgets\' und fügen Sie Tambourine hinzu.</string>
 </resources>

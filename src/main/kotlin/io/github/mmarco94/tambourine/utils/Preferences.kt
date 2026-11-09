@@ -31,6 +31,20 @@ enum class AlbumCoverStyle {
     FULL,
 }
 
+enum class WidgetTheme(val titleRes: StringResource, val descRes: StringResource) {
+    TRANSLUCENT(Res.string.widget_theme_translucent, Res.string.widget_theme_translucent_desc),
+    AMOLED(Res.string.widget_theme_amoled, Res.string.widget_theme_amoled_desc),
+    DARK(Res.string.widget_theme_dark, Res.string.widget_theme_dark_desc),
+    LIGHT(Res.string.widget_theme_light, Res.string.widget_theme_light_desc),
+    BLACK(Res.string.widget_theme_black, Res.string.widget_theme_black_desc),
+}
+
+enum class WidgetCoverShape(val titleRes: StringResource) {
+    ROUNDED(Res.string.widget_cover_shape_rounded),
+    CIRCLE(Res.string.widget_cover_shape_circle),
+    SQUARE(Res.string.widget_cover_shape_square),
+}
+
 object Preferences {
 
     private val sharedPrefs: SharedPreferences?
@@ -222,6 +236,47 @@ object Preferences {
         read = { sharedPrefs?.getString("parametric_eq_bands", "") ?: "" },
         write = { value ->
             sharedPrefs?.edit()?.putString("parametric_eq_bands", value)?.apply()
+        }
+    )
+
+    val widgetTheme = PreferenceContainer(
+        read = {
+            val pref = sharedPrefs?.getString("widget_theme", "") ?: ""
+            WidgetTheme.entries.firstOrNull { it.name.equals(pref, ignoreCase = true) } ?: WidgetTheme.TRANSLUCENT
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("widget_theme", value.name)?.apply()
+        }
+    )
+
+    val widgetShowCover = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("widget_show_cover", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("widget_show_cover", value)?.apply()
+        }
+    )
+
+    val widgetCoverShape = PreferenceContainer(
+        read = {
+            val pref = sharedPrefs?.getString("widget_cover_shape", "") ?: ""
+            WidgetCoverShape.entries.firstOrNull { it.name.equals(pref, ignoreCase = true) } ?: WidgetCoverShape.ROUNDED
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("widget_cover_shape", value.name)?.apply()
+        }
+    )
+
+    val widgetShowFormat = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("widget_show_format", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("widget_show_format", value)?.apply()
+        }
+    )
+
+    val widgetShowNavButtons = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("widget_show_nav_buttons", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("widget_show_nav_buttons", value)?.apply()
         }
     )
 

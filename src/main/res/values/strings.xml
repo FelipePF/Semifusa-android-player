@@ -232,4 +232,34 @@
     <string name="settings_peq_type_high_shelf">High Shelf</string>
     <string name="settings_peq_type_low_pass">Low Pass</string>
     <string name="settings_peq_type_high_pass">High Pass</string>
+
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets_desc">Customize home screen widget appearance and options</string>
+    <string name="widget_preview_title">Live Preview</string>
+    <string name="widget_preview_hint">This is how the widget appears on your Home Screen</string>
+    <string name="widget_section_background">Background &amp; Style</string>
+    <string name="widget_theme_translucent">Translucent / Frosted</string>
+    <string name="widget_theme_translucent_desc">Frosted glass aesthetic blending with your wallpaper</string>
+    <string name="widget_theme_amoled">AMOLED Black</string>
+    <string name="widget_theme_amoled_desc">Pure #000000 black to save battery on OLED screens</string>
+    <string name="widget_theme_dark">Classic Dark</string>
+    <string name="widget_theme_dark_desc">Neutral dark slate with subtle borders</string>
+    <string name="widget_theme_light">Light</string>
+    <string name="widget_theme_light_desc">Clean white surface with dark controls</string>
+    <string name="widget_theme_black">Matte Black</string>
+    <string name="widget_theme_black_desc">Deep charcoal finish</string>
+    <string name="widget_section_cover">Album Cover</string>
+    <string name="widget_show_cover">Show album cover</string>
+    <string name="widget_show_cover_desc">Display artwork or compact text-only layout</string>
+    <string name="widget_cover_shape">Cover Shape</string>
+    <string name="widget_cover_shape_rounded">Rounded</string>
+    <string name="widget_cover_shape_circle">Circular</string>
+    <string name="widget_cover_shape_square">Square</string>
+    <string name="widget_section_specs">Audio Format &amp; Details</string>
+    <string name="widget_show_format">Show audio format badge</string>
+    <string name="widget_show_format_desc">Displays an audiophile format indicator on the widget</string>
+    <string name="widget_section_controls">Controls</string>
+    <string name="widget_show_nav">Show Previous / Next buttons</string>
+    <string name="widget_show_nav_desc">Toggle track navigation buttons for an ultra-compact look</string>
+    <string name="widget_guide_tip">Tip: Long-press your Home Screen, select \'Widgets\' and add Tambourine to control music anywhere.</string>
 </resources>

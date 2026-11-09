@@ -79,9 +79,20 @@ Esta versão para Android foi projetada e otimizada especialmente tanto para **s
   - **Criação e Persistência:** Crie playlists com qualquer nome personalizado; salvas nativamente em formato `.m3u` padrão na pasta do aplicativo.
   - **Adição Fácil via Menu de Contexto:** Ao tocar e segurar em qualquer faixa na Biblioteca ou na Fila, acesse a opção **"Adicionar à playlist"**, que abre um diálogo limpo para selecionar uma playlist existente ou criar uma nova instantaneamente.
   - **Reprodução em 1 Toque:** Toque no botão de reproduzir de qualquer playlist para colocá-la na fila instantaneamente.
-- **Widget Nativo Compacto para a Tela Inicial do Android:**
-  - Widget interativo (4×1 compacto) para a tela inicial do celular com arte do álbum em cantos arredondados, título da faixa, artista e controles de reprodução (Play/Pause, Próxima e Anterior).
-  - Sincronização automática em segundo plano via `CompactPlayerWidgetProvider` e `PlaybackService` com baixíssimo consumo de bateria.
+- **Widget Nativo Compacto para a Tela Inicial do Android com Personalização Completa:**
+  - **Aba "Widgets" nas Configurações:** Posicionada estrategicamente entre "Equalizador paramétrico" e "Biblioteca", oferece uma **prévia interativa em tempo real** do widget sobre o papel de parede com controles funcionais, refletindo qualquer ajuste instantaneamente nos widgets da tela inicial do celular.
+  - **5 Temas de Fundo:**
+    1. **Semi-transparente com desfoque (Frosted Glass):** Efeito vidro translúcido integrado organicamente ao papel de parede do sistema.
+    2. **Preto AMOLED:** Fundo `#000000` absoluto para máxima economia de bateria em telas OLED.
+    3. **Escuro clássico:** Tom ardósia refinado com bordas sutis.
+    4. **Claro (Light):** Superfície clara e limpa com tipografia e controles escuros de alto contraste.
+    5. **Preto fosco:** Acabamento carvão profundo.
+  - **Personalização da Capa do Álbum:**
+    - Alternância entre exibir ou ocultar a capa (modo ultra-compacto somente com texto).
+    - **3 Formatos de Capa:** Bordas Arredondadas (Rounded), Circular (Circle) e Quadrada (Square).
+  - **Selo Audiófilo de Formato de Áudio:** Opção de exibir ou ocultar a insígnia dourada com o formato do codec em reprodução (`FLAC`, `MP3`, `WAV`, `AAC`, `OGG`, `OPUS`, etc.).
+  - **Controles Configuráveis:** Opção de exibir ou ocultar os botões Anterior e Próxima para um widget compacto focado no essencial.
+  - **Sincronização Instantânea:** Atualização imediata em segundo plano via `CompactPlayerWidgetProvider` e `PlaybackService` com baixíssimo consumo de bateria.
 - **Reprodução Nativa Sem Recompressão:** Toca diretamente o arquivo de áudio original (`FLAC`, `ALAC`, `WAV`, `AIFF`, `MP3`, `AAC`, `OGG`, `OPUS`) sem recomprimir ou degradar o sinal sonoro.
 - **Capas de Álbum em Alta Nitidez (Supersampling 2×):** Extrai a capa original diretamente dos metadados do arquivo ou da pasta do álbum e renderiza com **supersampling 2×** (até `3072px`) em passe único via GPU (`FilterQuality.High`).
 - **5 Temas Visuais Modernos:**
