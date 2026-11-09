@@ -198,4 +198,11 @@
 
     <string name="toast_added_to_playlist">Dodano na %1$s</string>
     <string name="playlist_new_short">+ Nova playlista</string>
+
+    <string name="sleep_timer">Mjerač vremena za spavanje</string>
+    <string name="sleep_timer_minutes">%1$d min</string>
+    <string name="sleep_timer_cancel">Isključi mjerač vremena</string>
+    <string name="sleep_timer_active">Aktivan: %1$s preostalo</string>
+    <string name="toast_sleep_timer_set">Mjerač vremena postavljen na %1$d min</string>
+    <string name="toast_sleep_timer_canceled">Mjerač vremena isključen</string>
 </resources>

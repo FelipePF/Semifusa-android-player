@@ -198,4 +198,11 @@
 
     <string name="toast_added_to_playlist">Добавлено в %1$s</string>
     <string name="playlist_new_short">+ Новый плейлист</string>
+
+    <string name="sleep_timer">Таймер сна</string>
+    <string name="sleep_timer_minutes">%1$d мин.</string>
+    <string name="sleep_timer_cancel">Отключить таймер</string>
+    <string name="sleep_timer_active">Активен: осталось %1$s</string>
+    <string name="toast_sleep_timer_set">Таймер сна установлен на %1$d мин.</string>
+    <string name="toast_sleep_timer_canceled">Таймер сна отключён</string>
 </resources>

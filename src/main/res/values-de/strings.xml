@@ -195,4 +195,11 @@
 
     <string name="toast_added_to_playlist">Zu %1$s hinzugefügt</string>
     <string name="playlist_new_short">+ Neue Playlist</string>
+
+    <string name="sleep_timer">Sleep-Timer</string>
+    <string name="sleep_timer_minutes">%1$d Minuten</string>
+    <string name="sleep_timer_cancel">Timer ausschalten</string>
+    <string name="sleep_timer_active">Aktiv: %1$s verbleibend</string>
+    <string name="toast_sleep_timer_set">Sleep-Timer auf %1$d Minuten eingestellt</string>
+    <string name="toast_sleep_timer_canceled">Sleep-Timer deaktiviert</string>
 </resources>

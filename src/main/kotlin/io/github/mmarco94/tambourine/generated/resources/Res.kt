@@ -191,6 +191,13 @@ val Res.string.create get() = R.string.create
 val Res.string.toast_added_to_playlist get() = R.string.toast_added_to_playlist
 val Res.string.playlist_new_short get() = R.string.playlist_new_short
 
+val Res.string.sleep_timer get() = R.string.sleep_timer
+val Res.string.sleep_timer_minutes get() = R.string.sleep_timer_minutes
+val Res.string.sleep_timer_cancel get() = R.string.sleep_timer_cancel
+val Res.string.sleep_timer_active get() = R.string.sleep_timer_active
+val Res.string.toast_sleep_timer_set get() = R.string.toast_sleep_timer_set
+val Res.string.toast_sleep_timer_canceled get() = R.string.toast_sleep_timer_canceled
+
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue
 val Res.plurals.n_songs_remaining get() = R.plurals.n_songs_remaining
