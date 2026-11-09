@@ -12,6 +12,8 @@ import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.ui.TambourineTheme
+import io.github.mmarco94.tambourine.widget.WidgetCoverShape
+import io.github.mmarco94.tambourine.widget.WidgetTheme
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,20 +31,6 @@ enum class AppFont(val nameRes: StringResource, val descRes: StringResource) {
 enum class AlbumCoverStyle {
     STANDARD,
     FULL,
-}
-
-enum class WidgetTheme(val titleRes: StringResource, val descRes: StringResource) {
-    TRANSLUCENT(Res.string.widget_theme_translucent, Res.string.widget_theme_translucent_desc),
-    AMOLED(Res.string.widget_theme_amoled, Res.string.widget_theme_amoled_desc),
-    DARK(Res.string.widget_theme_dark, Res.string.widget_theme_dark_desc),
-    LIGHT(Res.string.widget_theme_light, Res.string.widget_theme_light_desc),
-    BLACK(Res.string.widget_theme_black, Res.string.widget_theme_black_desc),
-}
-
-enum class WidgetCoverShape(val titleRes: StringResource) {
-    ROUNDED(Res.string.widget_cover_shape_rounded),
-    CIRCLE(Res.string.widget_cover_shape_circle),
-    SQUARE(Res.string.widget_cover_shape_square),
 }
 
 object Preferences {

@@ -21,10 +21,6 @@ import io.github.mmarco94.tambourine.R
 import io.github.mmarco94.tambourine.audio.PlaybackService
 import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.utils.Preferences
-import io.github.mmarco94.tambourine.utils.WidgetCoverShape
-import io.github.mmarco94.tambourine.utils.WidgetTheme
-import kotlin.io.path.extension
-import kotlin.math.min
 
 class CompactPlayerWidgetProvider : AppWidgetProvider() {
 
@@ -71,10 +67,6 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private var lastCoverSource: Bitmap? = null
-        private var lastRoundedCover: Bitmap? = null
-        private var lastCoverShape: WidgetCoverShape? = null
-
         private fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -90,39 +82,23 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
             val showFormat = Preferences.widgetShowFormat.get()
             val showNav = Preferences.widgetShowNavButtons.get()
 
-            // 1. Background and colors based on theme
-            val (bgRes, isLight) = when (theme) {
-                WidgetTheme.TRANSLUCENT -> Pair(R.drawable.widget_bg_translucent, false)
-                WidgetTheme.AMOLED -> Pair(R.drawable.widget_bg_amoled, false)
-                WidgetTheme.DARK -> Pair(R.drawable.widget_bg_dark, false)
-                WidgetTheme.LIGHT -> Pair(R.drawable.widget_bg_light, true)
-                WidgetTheme.BLACK -> Pair(R.drawable.widget_bg_black, false)
-            }
-            views.setInt(R.id.widget_root, "setBackgroundResource", bgRes)
+            // 1. Theme-driven styling (zero duplication, 100% bit-scrubbed)
+            views.setInt(R.id.widget_root, "setBackgroundResource", theme.bgDrawableRes)
+            views.setTextColor(R.id.widget_title, theme.titleColorInt)
+            views.setTextColor(R.id.widget_artist, theme.artistColorInt)
+            views.setTextColor(R.id.widget_format, theme.badgeTextColorInt)
 
-            if (isLight) {
-                views.setTextColor(R.id.widget_title, 0xFF1C1B1F.toInt())
-                views.setTextColor(R.id.widget_artist, 0x991C1B1F.toInt())
-                views.setTextColor(R.id.widget_format, 0xFF8F5800.toInt())
-                views.setImageViewResource(R.id.widget_btn_previous, R.drawable.ic_widget_previous_dark)
-                views.setImageViewResource(R.id.widget_btn_next, R.drawable.ic_widget_next_dark)
-                views.setImageViewResource(
-                    R.id.widget_btn_play_pause,
-                    if (isPlaying) R.drawable.ic_widget_pause_dark else R.drawable.ic_widget_play_dark
-                )
-                views.setInt(R.id.widget_btn_play_pause, "setBackgroundResource", R.drawable.widget_play_bg_dark)
-            } else {
-                views.setTextColor(R.id.widget_title, 0xFFFFFFFF.toInt())
-                views.setTextColor(R.id.widget_artist, 0xB3FFFFFF.toInt())
-                views.setTextColor(R.id.widget_format, 0xFFFFD700.toInt())
-                views.setImageViewResource(R.id.widget_btn_previous, R.drawable.ic_widget_previous)
-                views.setImageViewResource(R.id.widget_btn_next, R.drawable.ic_widget_next)
-                views.setImageViewResource(
-                    R.id.widget_btn_play_pause,
-                    if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
-                )
-                views.setInt(R.id.widget_btn_play_pause, "setBackgroundResource", R.drawable.widget_play_bg)
-            }
+            // Dynamic icon tinting across all themes
+            views.setImageViewResource(R.id.widget_btn_previous, R.drawable.ic_widget_previous)
+            views.setInt(R.id.widget_btn_previous, "setColorFilter", theme.iconColorInt)
+            views.setImageViewResource(R.id.widget_btn_next, R.drawable.ic_widget_next)
+            views.setInt(R.id.widget_btn_next, "setColorFilter", theme.iconColorInt)
+            views.setImageViewResource(
+                R.id.widget_btn_play_pause,
+                if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
+            )
+            views.setInt(R.id.widget_btn_play_pause, "setColorFilter", theme.iconColorInt)
+            views.setInt(R.id.widget_btn_play_pause, "setBackgroundResource", theme.playBgDrawableRes)
 
             // Open app on click
             val openAppIntent = Intent(context, MainActivity::class.java).apply {
@@ -144,21 +120,9 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_title, titleText)
             views.setTextViewText(R.id.widget_artist, artistText)
 
-            // Audio Format Badge
+            // Audio Format Badge (shared logic via WidgetManager)
             if (showFormat && song != null) {
-                val ext = song.file.extension.trim().uppercase()
-                val badgeText = when (ext) {
-                    "FLAC" -> "FLAC"
-                    "MP3" -> "MP3"
-                    "WAV" -> "WAV"
-                    "M4A", "AAC" -> "AAC"
-                    "OGG" -> "OGG"
-                    "OPUS" -> "OPUS"
-                    "ALAC" -> "ALAC"
-                    "AIFF" -> "AIFF"
-                    else -> if (ext.isNotEmpty()) ext else "AUDIO"
-                }
-                views.setTextViewText(R.id.widget_format, badgeText)
+                views.setTextViewText(R.id.widget_format, WidgetManager.resolveFormatBadge(song))
                 views.setViewVisibility(R.id.widget_format, View.VISIBLE)
             } else {
                 views.setViewVisibility(R.id.widget_format, View.GONE)
@@ -174,28 +138,14 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
                 context.getString(if (isPlaying) R.string.action_pause else R.string.action_play)
             )
 
-            // Album Cover
+            // Album Cover (cached & transformed via WidgetManager)
             if (!showCover) {
                 views.setViewVisibility(R.id.widget_album_art, View.GONE)
             } else {
                 views.setViewVisibility(R.id.widget_album_art, View.VISIBLE)
                 val coverBitmap = song?.cover?.previewImage?.let { img ->
                     try {
-                        val rawBitmap = img.asAndroidBitmap()
-                        val cached = lastRoundedCover
-                        if (lastCoverSource === rawBitmap && cached != null && !cached.isRecycled && lastCoverShape == coverShape) {
-                            cached
-                        } else {
-                            val processed = when (coverShape) {
-                                WidgetCoverShape.ROUNDED -> getRoundedCornerBitmap(rawBitmap, 24f)
-                                WidgetCoverShape.CIRCLE -> getCircleBitmap(rawBitmap)
-                                WidgetCoverShape.SQUARE -> rawBitmap
-                            }
-                            lastCoverSource = rawBitmap
-                            lastRoundedCover = processed
-                            lastCoverShape = coverShape
-                            processed
-                        }
+                        WidgetManager.getTransformedCover(img.asAndroidBitmap(), coverShape)
                     } catch (_: Exception) {
                         null
                     }
@@ -204,8 +154,7 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
                 if (coverBitmap != null) {
                     views.setImageViewBitmap(R.id.widget_album_art, coverBitmap)
                 } else {
-                    lastCoverSource = null
-                    lastRoundedCover = null
+                    WidgetManager.clearCoverCache()
                     views.setImageViewResource(R.id.widget_album_art, R.drawable.ic_widget_default_cover)
                 }
             }
@@ -243,41 +192,6 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-        }
-
-        private fun getRoundedCornerBitmap(bitmap: Bitmap, cornerRadius: Float): Bitmap {
-            val output = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(output)
-            val paint = Paint().apply {
-                isAntiAlias = true
-                isFilterBitmap = true
-            }
-            val rect = Rect(0, 0, bitmap.width, bitmap.height)
-            val rectF = RectF(rect)
-
-            canvas.drawARGB(0, 0, 0, 0)
-            canvas.drawRoundRect(rectF, cornerRadius, cornerRadius, paint)
-            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-            canvas.drawBitmap(bitmap, rect, rect, paint)
-            return output
-        }
-
-        private fun getCircleBitmap(bitmap: Bitmap): Bitmap {
-            val size = min(bitmap.width, bitmap.height)
-            val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(output)
-            val paint = Paint().apply {
-                isAntiAlias = true
-                isFilterBitmap = true
-            }
-            val radius = size / 2f
-            canvas.drawARGB(0, 0, 0, 0)
-            canvas.drawCircle(radius, radius, radius, paint)
-            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-            val srcRect = Rect((bitmap.width - size) / 2, (bitmap.height - size) / 2, (bitmap.width + size) / 2, (bitmap.height + size) / 2)
-            val dstRect = Rect(0, 0, size, size)
-            canvas.drawBitmap(bitmap, srcRect, dstRect, paint)
-            return output
         }
     }
 }

@@ -1,8 +1,6 @@
 package io.github.mmarco94.tambourine.ui
 
-import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -33,12 +31,12 @@ import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.playerController
 import io.github.mmarco94.tambourine.utils.Preferences
-import io.github.mmarco94.tambourine.utils.WidgetCoverShape
-import io.github.mmarco94.tambourine.utils.WidgetTheme
 import io.github.mmarco94.tambourine.widget.CompactPlayerWidgetProvider
+import io.github.mmarco94.tambourine.widget.WidgetCoverShape
+import io.github.mmarco94.tambourine.widget.WidgetManager
+import io.github.mmarco94.tambourine.widget.WidgetTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-import kotlin.io.path.extension
 
 @Composable
 fun WidgetSettingsUI(
@@ -71,7 +69,7 @@ fun WidgetSettingsUI(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         // --- 1. LIVE PREVIEW CARD ---
         WidgetLivePreviewSection(
@@ -302,7 +300,7 @@ fun WidgetSettingsUI(
 }
 
 // ---------------------------------------------------------
-// LIVE PREVIEW SIMULATOR
+// LIVE PREVIEW SIMULATOR (Bit-scrubbed & unified with WidgetTheme)
 // ---------------------------------------------------------
 
 @Composable
@@ -322,10 +320,12 @@ private fun WidgetLivePreviewSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        // Title on top, Subtitle neatly underneath (prevents collisions/wrapping on all screens)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = stringResource(Res.string.widget_preview_title),
@@ -335,7 +335,7 @@ private fun WidgetLivePreviewSection(
             )
             Text(
                 text = stringResource(Res.string.widget_preview_hint),
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -357,34 +357,12 @@ private fun WidgetLivePreviewSection(
                 .padding(16.dp),
             contentAlignment = Alignment.Center
         ) {
-            // Simulated Android Widget Card
-            val isLight = theme == WidgetTheme.LIGHT
-            val widgetBgColor = when (theme) {
-                WidgetTheme.TRANSLUCENT -> Color(0xB3161618)
-                WidgetTheme.AMOLED -> Color(0xFF000000)
-                WidgetTheme.DARK -> Color(0xF21E1E22)
-                WidgetTheme.LIGHT -> Color(0xF7FFFFFF)
-                WidgetTheme.BLACK -> Color(0xFF121214)
-            }
-            val widgetBorderColor = when (theme) {
-                WidgetTheme.TRANSLUCENT -> Color(0x26FFFFFF)
-                WidgetTheme.AMOLED -> Color(0x2EFFFFFF)
-                WidgetTheme.DARK -> Color(0x1AFFFFFF)
-                WidgetTheme.LIGHT -> Color(0x1F000000)
-                WidgetTheme.BLACK -> Color(0x26FFFFFF)
-            }
-            val titleColor = if (isLight) Color(0xFF1C1B1F) else Color(0xFFFFFFFF)
-            val artistColor = if (isLight) Color(0x991C1B1F) else Color(0xB3FFFFFF)
-            val badgeTextColor = if (isLight) Color(0xFF8F5800) else Color(0xFFFFD700)
-            val badgeBgColor = if (isLight) Color(0x26E5A93C) else Color(0x33FFD700)
-            val iconTint = if (isLight) Color(0xFF1C1B1F) else Color(0xFFFFFFFF)
-            val playBgColor = if (isLight) Color(0x1A000000) else Color(0x26FFFFFF)
-
+            // Simulated Android Widget Card using single-source-of-truth properties from theme
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = widgetBgColor,
-                border = BorderStroke(1.dp, widgetBorderColor),
+                color = theme.composeBgColor,
+                border = BorderStroke(1.dp, theme.composeBorderColor),
                 shadowElevation = 6.dp
             ) {
                 Row(
@@ -405,7 +383,7 @@ private fun WidgetLivePreviewSection(
                             modifier = Modifier
                                 .size(54.dp)
                                 .clip(coverClipShape)
-                                .background(if (isLight) Color(0x15000000) else Color(0x33FFFFFF)),
+                                .background(if (theme.isLight) Color(0x15000000) else Color(0x33FFFFFF)),
                             contentAlignment = Alignment.Center
                         ) {
                             val img = currentSong?.cover?.previewImage
@@ -419,7 +397,7 @@ private fun WidgetLivePreviewSection(
                                 Icon(
                                     imageVector = Icons.Default.MusicNote,
                                     contentDescription = null,
-                                    tint = if (isLight) Color(0x66000000) else Color(0x80FFFFFF),
+                                    tint = if (theme.isLight) Color(0x66000000) else Color(0x80FFFFFF),
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
@@ -441,7 +419,7 @@ private fun WidgetLivePreviewSection(
                         Text(
                             text = titleText,
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
-                            color = titleColor,
+                            color = theme.composeTitleColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -449,30 +427,19 @@ private fun WidgetLivePreviewSection(
                         Text(
                             text = artistText,
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = artistColor,
+                            color = theme.composeArtistColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
 
                         if (showFormat) {
-                            val ext = currentSong?.file?.extension?.trim()?.uppercase()
-                            val formatTag = when (ext) {
-                                "FLAC" -> "FLAC"
-                                "MP3" -> "MP3"
-                                "WAV" -> "WAV"
-                                "M4A", "AAC" -> "AAC"
-                                "OGG" -> "OGG"
-                                "OPUS" -> "OPUS"
-                                "ALAC" -> "ALAC"
-                                "AIFF" -> "AIFF"
-                                else -> if (!ext.isNullOrBlank()) ext else "FLAC"
-                            }
+                            val formatTag = WidgetManager.resolveFormatBadge(currentSong)
 
                             Spacer(Modifier.height(3.dp))
                             Surface(
                                 shape = RoundedCornerShape(4.dp),
-                                color = badgeBgColor,
-                                border = BorderStroke(0.5.dp, badgeTextColor.copy(alpha = 0.5f))
+                                color = theme.composeBadgeBgColor,
+                                border = BorderStroke(0.5.dp, theme.composeBadgeTextColor.copy(alpha = 0.5f))
                             ) {
                                 Text(
                                     text = formatTag,
@@ -480,7 +447,7 @@ private fun WidgetLivePreviewSection(
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = badgeTextColor,
+                                    color = theme.composeBadgeTextColor,
                                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                 )
                             }
@@ -500,7 +467,7 @@ private fun WidgetLivePreviewSection(
                                 Icon(
                                     imageVector = Icons.Default.SkipPrevious,
                                     contentDescription = null,
-                                    tint = iconTint,
+                                    tint = theme.composeIconColor,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -510,14 +477,14 @@ private fun WidgetLivePreviewSection(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(CircleShape)
-                                .background(playBgColor)
+                                .background(theme.composePlayBgColor)
                                 .clickable { onPlayPauseToggle() },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = null,
-                                tint = iconTint,
+                                tint = theme.composeIconColor,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -530,7 +497,7 @@ private fun WidgetLivePreviewSection(
                                 Icon(
                                     imageVector = Icons.Default.SkipNext,
                                     contentDescription = null,
-                                    tint = iconTint,
+                                    tint = theme.composeIconColor,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
@@ -586,7 +553,7 @@ private fun WidgetSectionCard(
 }
 
 // ---------------------------------------------------------
-// THEME SELECTION ROW
+// THEME SELECTION ROW (Bit-scrubbed: directly reads previewSwatchBg and Border)
 // ---------------------------------------------------------
 
 @Composable
@@ -595,38 +562,6 @@ private fun WidgetThemeSelectionRow(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-    val title = when (theme) {
-        WidgetTheme.TRANSLUCENT -> stringResource(Res.string.widget_theme_translucent)
-        WidgetTheme.AMOLED -> stringResource(Res.string.widget_theme_amoled)
-        WidgetTheme.DARK -> stringResource(Res.string.widget_theme_dark)
-        WidgetTheme.LIGHT -> stringResource(Res.string.widget_theme_light)
-        WidgetTheme.BLACK -> stringResource(Res.string.widget_theme_black)
-    }
-
-    val desc = when (theme) {
-        WidgetTheme.TRANSLUCENT -> stringResource(Res.string.widget_theme_translucent_desc)
-        WidgetTheme.AMOLED -> stringResource(Res.string.widget_theme_amoled_desc)
-        WidgetTheme.DARK -> stringResource(Res.string.widget_theme_dark_desc)
-        WidgetTheme.LIGHT -> stringResource(Res.string.widget_theme_light_desc)
-        WidgetTheme.BLACK -> stringResource(Res.string.widget_theme_black_desc)
-    }
-
-    val previewBg = when (theme) {
-        WidgetTheme.TRANSLUCENT -> Color(0xB3161618)
-        WidgetTheme.AMOLED -> Color(0xFF000000)
-        WidgetTheme.DARK -> Color(0xF21E1E22)
-        WidgetTheme.LIGHT -> Color(0xFFF7F7F9)
-        WidgetTheme.BLACK -> Color(0xFF121214)
-    }
-
-    val previewBorder = when (theme) {
-        WidgetTheme.TRANSLUCENT -> Color(0x33FFFFFF)
-        WidgetTheme.AMOLED -> Color(0x40FFFFFF)
-        WidgetTheme.DARK -> Color(0x26FFFFFF)
-        WidgetTheme.LIGHT -> Color(0x26000000)
-        WidgetTheme.BLACK -> Color(0x33FFFFFF)
-    }
-
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -653,35 +588,27 @@ private fun WidgetThemeSelectionRow(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(previewBg)
-                    .border(1.dp, previewBorder, RoundedCornerShape(8.dp)),
+                    .background(theme.previewSwatchBg)
+                    .border(1.dp, theme.previewSwatchBorder, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                if (theme == WidgetTheme.LIGHT) {
-                    Box(
-                        modifier = Modifier
-                            .size(12.dp)
-                            .background(Color(0xFF1C1B1F), CircleShape)
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(12.dp)
-                            .background(Color.White.copy(alpha = 0.8f), CircleShape)
-                    )
-                }
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .background(theme.composeIconColor.copy(alpha = 0.8f), CircleShape)
+                )
             }
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = title,
+                    text = stringResource(theme.titleRes),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = desc,
+                    text = stringResource(theme.descRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
