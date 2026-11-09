@@ -132,6 +132,10 @@ class PlayerController(
     val pause by derivedStateOf { observableState.pause }
     val position by derivedStateOf { observableState.position }
 
+    private val parametricEqAudioProcessor = ParametricEqAudioProcessor().apply {
+        ParametricEqManager.attachProcessor(this)
+    }
+
     private val spatialAudioProcessor = SpatialAudioProcessor().apply {
         isEnabled = Preferences.spatialAudioEnabled.get()
         mode = SpatialAudioProcessor.Mode.fromId(Preferences.spatialAudioMode.get())
@@ -153,7 +157,7 @@ class PlayerController(
                 return DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(arrayOf(spatialAudioProcessor, monoAudioProcessor))
+                    .setAudioProcessors(arrayOf(parametricEqAudioProcessor, spatialAudioProcessor, monoAudioProcessor))
                     .build()
             }
         }

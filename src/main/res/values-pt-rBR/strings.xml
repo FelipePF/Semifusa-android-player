@@ -204,4 +204,32 @@
     <string name="sleep_timer_active">Ativo: %1$s restante</string>
     <string name="toast_sleep_timer_set">Temporizador definido para %1$d minutos</string>
     <string name="toast_sleep_timer_canceled">Temporizador desativado</string>
+
+    <string name="settings_parametric_eq">Equalizador paramétrico</string>
+    <string name="settings_peq_tab_desc">Filtros biquad RBJ de 8 bandas de nível audiófilo com curva interativa</string>
+    <string name="settings_peq_status_active">Ativo (Processamento audiófilo)</string>
+    <string name="settings_peq_status_bypass">Desativado (Bit-perfect direto)</string>
+    <string name="settings_peq_reset">Redefinir para Flat</string>
+    <string name="settings_peq_preamp">Ganho do pré-amplificador</string>
+    <string name="settings_peq_presets">Predefinições Audiófilas</string>
+    <string name="settings_peq_band">Banda</string>
+    <string name="settings_peq_filter_type">Tipo de Filtro</string>
+    <string name="settings_peq_frequency">Frequência central</string>
+    <string name="settings_peq_gain">Ganho (dB)</string>
+    <string name="settings_peq_q_factor">Fator Q (Largura de banda)</string>
+    <string name="settings_peq_audiophile_info">Filtros biquad de alta precisão Robert Bristow-Johnson (RBJ) calculados em Formato Transposto Direto II. O processamento em ponto flutuante de 32 bits garante mínima distorção de fase, zero oscilações de ciclo limite e máxima faixa dinâmica.</string>
+    <string name="settings_peq_preset_flat">Flat (Neutro)</string>
+    <string name="settings_peq_preset_harman">Harman Target (IEM)</string>
+    <string name="settings_peq_preset_bass">Bass Boost</string>
+    <string name="settings_peq_preset_treble">Treble Boost</string>
+    <string name="settings_peq_preset_vocal">Voz &amp; Claridade</string>
+    <string name="settings_peq_preset_acoustic">Acústico / Clássico</string>
+    <string name="settings_peq_preset_rock">Rock &amp; Metal</string>
+    <string name="settings_peq_preset_electronic">Eletrônica &amp; Hip-Hop</string>
+    <string name="settings_peq_preset_custom">Personalizado</string>
+    <string name="settings_peq_type_peak">Pico (Sino)</string>
+    <string name="settings_peq_type_low_shelf">Low Shelf</string>
+    <string name="settings_peq_type_high_shelf">High Shelf</string>
+    <string name="settings_peq_type_low_pass">Low Pass</string>
+    <string name="settings_peq_type_high_pass">High Pass</string>
 </resources>

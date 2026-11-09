@@ -205,4 +205,32 @@
     <string name="sleep_timer_active">Aktivan: %1$s preostalo</string>
     <string name="toast_sleep_timer_set">Mjerač vremena postavljen na %1$d min</string>
     <string name="toast_sleep_timer_canceled">Mjerač vremena isključen</string>
+
+    <string name="settings_parametric_eq">Parametarski ekvilajzer</string>
+    <string name="settings_peq_tab_desc">Audiofilski 8-pojasni RBJ biquad filtri s interaktivnom krivuljom</string>
+    <string name="settings_peq_status_active">Aktivno (Audiofilska obrada)</string>
+    <string name="settings_peq_status_bypass">Isključeno (Bit-perfect prolaz)</string>
+    <string name="settings_peq_reset">Vrati na Flat</string>
+    <string name="settings_peq_preamp">Pojačanje pretpojačala</string>
+    <string name="settings_peq_presets">Audiofilski predlošci</string>
+    <string name="settings_peq_band">Pojas</string>
+    <string name="settings_peq_filter_type">Vrsta filtra</string>
+    <string name="settings_peq_frequency">Središnja frekvencija</string>
+    <string name="settings_peq_gain">Pojačanje (dB)</string>
+    <string name="settings_peq_q_factor">Faktor Q (Širina pojasa)</string>
+    <string name="settings_peq_audiophile_info">Visokoprecizni Robert Bristow-Johnson (RBJ) biquad filtri izračunati u transponiranom izravnom obliku II. 32-bitna obrada s pomičnim zarezom jamči minimalno fazno izobličenje i maksimalni dinamički raspon.</string>
+    <string name="settings_peq_preset_flat">Flat</string>
+    <string name="settings_peq_preset_harman">Harman Target (IEM)</string>
+    <string name="settings_peq_preset_bass">Pojačanje basova</string>
+    <string name="settings_peq_preset_treble">Pojačanje visokih</string>
+    <string name="settings_peq_preset_vocal">Vokalna jasnoća</string>
+    <string name="settings_peq_preset_acoustic">Akustično / Klasično</string>
+    <string name="settings_peq_preset_rock">Rock &amp; Metal</string>
+    <string name="settings_peq_preset_electronic">Elektronička glazba</string>
+    <string name="settings_peq_preset_custom">Prilagođeno</string>
+    <string name="settings_peq_type_peak">Vrh (Zvono)</string>
+    <string name="settings_peq_type_low_shelf">Niska polica (Low Shelf)</string>
+    <string name="settings_peq_type_high_shelf">Visoka polica (High Shelf)</string>
+    <string name="settings_peq_type_low_pass">Niskopropusni</string>
+    <string name="settings_peq_type_high_pass">Visokopropusni</string>
 </resources>

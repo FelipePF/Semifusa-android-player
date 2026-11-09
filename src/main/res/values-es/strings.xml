@@ -204,4 +204,32 @@
     <string name="sleep_timer_active">Activo: %1$s restante</string>
     <string name="toast_sleep_timer_set">Temporizador configurado para %1$d minutos</string>
     <string name="toast_sleep_timer_canceled">Temporizador cancelado</string>
+
+    <string name="settings_parametric_eq">Ecualizador paramétrico</string>
+    <string name="settings_peq_tab_desc">Filtros biquad RBJ de 8 bandas de nivel audiófilo con curva interactiva</string>
+    <string name="settings_peq_status_active">Activo (Procesamiento audiófilo)</string>
+    <string name="settings_peq_status_bypass">Desactivado (Bit-perfect directo)</string>
+    <string name="settings_peq_reset">Restablecer a Flat</string>
+    <string name="settings_peq_preamp">Ganancia de preamplificador</string>
+    <string name="settings_peq_presets">Ajustes predefinidos audiófilos</string>
+    <string name="settings_peq_band">Banda</string>
+    <string name="settings_peq_filter_type">Tipo de filtro</string>
+    <string name="settings_peq_frequency">Frecuencia central</string>
+    <string name="settings_peq_gain">Ganancia (dB)</string>
+    <string name="settings_peq_q_factor">Factor Q (Ancho de banda)</string>
+    <string name="settings_peq_audiophile_info">Filtros biquad de alta precisión Robert Bristow-Johnson (RBJ) calculados en formato transpuesto directo II. El procesamiento en punto flotante de 32 bits garantiza una distorsión de fase mínima y el máximo rango dinámico.</string>
+    <string name="settings_peq_preset_flat">Flat (Neutro)</string>
+    <string name="settings_peq_preset_harman">Harman Target (IEM)</string>
+    <string name="settings_peq_preset_bass">Refuerzo de graves</string>
+    <string name="settings_peq_preset_treble">Refuerzo de agudos</string>
+    <string name="settings_peq_preset_vocal">Voz y claridad</string>
+    <string name="settings_peq_preset_acoustic">Acústico / Clásico</string>
+    <string name="settings_peq_preset_rock">Rock y Metal</string>
+    <string name="settings_peq_preset_electronic">Electrónica</string>
+    <string name="settings_peq_preset_custom">Personalizado</string>
+    <string name="settings_peq_type_peak">Pico (Campana)</string>
+    <string name="settings_peq_type_low_shelf">Low Shelf</string>
+    <string name="settings_peq_type_high_shelf">High Shelf</string>
+    <string name="settings_peq_type_low_pass">Low Pass</string>
+    <string name="settings_peq_type_high_pass">High Pass</string>
 </resources>

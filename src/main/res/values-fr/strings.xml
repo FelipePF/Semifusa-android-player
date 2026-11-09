@@ -202,4 +202,32 @@
     <string name="sleep_timer_active">Actif : %1$s restant</string>
     <string name="toast_sleep_timer_set">Minuteur défini sur %1$d minutes</string>
     <string name="toast_sleep_timer_canceled">Minuteur désactivé</string>
+
+    <string name="settings_parametric_eq">Égaliseur paramétrique</string>
+    <string name="settings_peq_tab_desc">Filtres biquad RBJ à 8 bandes de qualité audiophile avec courbe interactive</string>
+    <string name="settings_peq_status_active">Actif (Traitement audiophile)</string>
+    <string name="settings_peq_status_bypass">Désactivé (Pass-through bit-perfect)</string>
+    <string name="settings_peq_reset">Réinitialiser à plat</string>
+    <string name="settings_peq_preamp">Gain de préamplification</string>
+    <string name="settings_peq_presets">Préréglages audiophiles</string>
+    <string name="settings_peq_band">Bande</string>
+    <string name="settings_peq_filter_type">Type de filtre</string>
+    <string name="settings_peq_frequency">Fréquence centrale</string>
+    <string name="settings_peq_gain">Gain (dB)</string>
+    <string name="settings_peq_q_factor">Facteur Q (Bande passante)</string>
+    <string name="settings_peq_audiophile_info">Filtres biquad haute précision Robert Bristow-Johnson (RBJ) calculés sous forme directe II transposée. Le traitement en virgule flottante 32 bits garantit une distorsion de phase minimale et une plage dynamique maximale.</string>
+    <string name="settings_peq_preset_flat">Plat</string>
+    <string name="settings_peq_preset_harman">Harman Target (IEM)</string>
+    <string name="settings_peq_preset_bass">Bass Boost</string>
+    <string name="settings_peq_preset_treble">Treble Boost</string>
+    <string name="settings_peq_preset_vocal">Clarté vocale</string>
+    <string name="settings_peq_preset_acoustic">Acoustique / Classique</string>
+    <string name="settings_peq_preset_rock">Rock &amp; Métal</string>
+    <string name="settings_peq_preset_electronic">Électronique</string>
+    <string name="settings_peq_preset_custom">Personnalisé</string>
+    <string name="settings_peq_type_peak">Pic (Cloche)</string>
+    <string name="settings_peq_type_low_shelf">Low Shelf</string>
+    <string name="settings_peq_type_high_shelf">High Shelf</string>
+    <string name="settings_peq_type_low_pass">Low Pass</string>
+    <string name="settings_peq_type_high_pass">High Pass</string>
 </resources>

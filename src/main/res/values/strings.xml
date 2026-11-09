@@ -204,4 +204,32 @@
     <string name="sleep_timer_active">Active: %1$s remaining</string>
     <string name="toast_sleep_timer_set">Sleep timer set for %1$d minutes</string>
     <string name="toast_sleep_timer_canceled">Sleep timer turned off</string>
+
+    <string name="settings_parametric_eq">Parametric equalizer</string>
+    <string name="settings_peq_tab_desc">Audiophile-grade 8-band RBJ biquad filters with interactive curve</string>
+    <string name="settings_peq_status_active">Active (Audiophile processing)</string>
+    <string name="settings_peq_status_bypass">Bypassed (Bit-perfect pass-through)</string>
+    <string name="settings_peq_reset">Reset to Flat</string>
+    <string name="settings_peq_preamp">Preamp gain</string>
+    <string name="settings_peq_presets">Audiophile Presets</string>
+    <string name="settings_peq_band">Band</string>
+    <string name="settings_peq_filter_type">Filter Type</string>
+    <string name="settings_peq_frequency">Center Frequency</string>
+    <string name="settings_peq_gain">Gain (dB)</string>
+    <string name="settings_peq_q_factor">Q factor (Bandwidth)</string>
+    <string name="settings_peq_audiophile_info">High-precision Robert Bristow-Johnson (RBJ) biquad filters calculated in Direct Form II Transposed. 32-bit floating-point processing guarantees minimum phase distortion, zero limit cycle oscillations, and maximum dynamic range.</string>
+    <string name="settings_peq_preset_flat">Flat</string>
+    <string name="settings_peq_preset_harman">Harman Target (IEM)</string>
+    <string name="settings_peq_preset_bass">Bass Boost</string>
+    <string name="settings_peq_preset_treble">Treble Boost</string>
+    <string name="settings_peq_preset_vocal">Vocal Clarity</string>
+    <string name="settings_peq_preset_acoustic">Acoustic / Classic</string>
+    <string name="settings_peq_preset_rock">Rock &amp; Metal</string>
+    <string name="settings_peq_preset_electronic">Electronic</string>
+    <string name="settings_peq_preset_custom">Custom</string>
+    <string name="settings_peq_type_peak">Peak (Bell)</string>
+    <string name="settings_peq_type_low_shelf">Low Shelf</string>
+    <string name="settings_peq_type_high_shelf">High Shelf</string>
+    <string name="settings_peq_type_low_pass">Low Pass</string>
+    <string name="settings_peq_type_high_pass">High Pass</string>
 </resources>

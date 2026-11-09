@@ -205,4 +205,32 @@
     <string name="sleep_timer_active">Активен: осталось %1$s</string>
     <string name="toast_sleep_timer_set">Таймер сна установлен на %1$d мин.</string>
     <string name="toast_sleep_timer_canceled">Таймер сна отключён</string>
+
+    <string name="settings_parametric_eq">Параметрический эквалайзер</string>
+    <string name="settings_peq_tab_desc">Аудиофильские 8-полосные биквадратные фильтры RBJ с интерактивным графиком</string>
+    <string name="settings_peq_status_active">Активен (Аудиофильская обработка)</string>
+    <string name="settings_peq_status_bypass">Отключен (Прямой bit-perfect)</string>
+    <string name="settings_peq_reset">Сбросить в Flat</string>
+    <string name="settings_peq_preamp">Усиление предусилителя</string>
+    <string name="settings_peq_presets">Аудиофильские пресеты</string>
+    <string name="settings_peq_band">Полоса</string>
+    <string name="settings_peq_filter_type">Тип фильтра</string>
+    <string name="settings_peq_frequency">Центральная частота</string>
+    <string name="settings_peq_gain">Усиление (дБ)</string>
+    <string name="settings_peq_q_factor">Добротность Q (Ширина полосы)</string>
+    <string name="settings_peq_audiophile_info">Высокоточные биквадратные фильтры Роберта Бристоу-Джонсона (RBJ), рассчитанные в транспонированной прямой форме II. 32-битная обработка с плавающей запятой гарантирует минимальные фазовые искажения и максимальный динамический диапазон.</string>
+    <string name="settings_peq_preset_flat">Flat</string>
+    <string name="settings_peq_preset_harman">Harman Target (IEM)</string>
+    <string name="settings_peq_preset_bass">Bass Boost</string>
+    <string name="settings_peq_preset_treble">Treble Boost</string>
+    <string name="settings_peq_preset_vocal">Чистота вокала</string>
+    <string name="settings_peq_preset_acoustic">Акустика / Классика</string>
+    <string name="settings_peq_preset_rock">Рок и Метал</string>
+    <string name="settings_peq_preset_electronic">Электроника</string>
+    <string name="settings_peq_preset_custom">Пользовательский</string>
+    <string name="settings_peq_type_peak">Peak (Колокол)</string>
+    <string name="settings_peq_type_low_shelf">Low Shelf</string>
+    <string name="settings_peq_type_high_shelf">High Shelf</string>
+    <string name="settings_peq_type_low_pass">Low Pass</string>
+    <string name="settings_peq_type_high_pass">High Pass</string>
 </resources>

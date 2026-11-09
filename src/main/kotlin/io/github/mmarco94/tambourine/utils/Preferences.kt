@@ -197,6 +197,34 @@ object Preferences {
         }
     )
 
+    val parametricEqEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("parametric_eq_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("parametric_eq_enabled", value)?.apply()
+        }
+    )
+
+    val parametricEqPreamp = PreferenceContainer(
+        read = { sharedPrefs?.getFloat("parametric_eq_preamp", 0.0f) ?: 0.0f },
+        write = { value ->
+            sharedPrefs?.edit()?.putFloat("parametric_eq_preamp", value.coerceIn(-15.0f, 15.0f))?.apply()
+        }
+    )
+
+    val parametricEqPreset = PreferenceContainer(
+        read = { sharedPrefs?.getInt("parametric_eq_preset", 0) ?: 0 },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("parametric_eq_preset", value)?.apply()
+        }
+    )
+
+    val parametricEqBands = PreferenceContainer(
+        read = { sharedPrefs?.getString("parametric_eq_bands", "") ?: "" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("parametric_eq_bands", value)?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()

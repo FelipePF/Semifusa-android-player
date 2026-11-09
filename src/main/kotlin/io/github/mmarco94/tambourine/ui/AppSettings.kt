@@ -62,6 +62,7 @@ enum class SettingsSection {
     APPEARANCE,
     AUDIO,
     IN_EAR_TWS,
+    EQUALIZER,
     LIBRARY,
     LANGUAGE,
     ABOUT,
@@ -174,6 +175,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsSection.APPEARANCE -> stringResource(Res.string.settings_appearance)
                             SettingsSection.AUDIO -> stringResource(Res.string.settings_audio)
                             SettingsSection.IN_EAR_TWS -> stringResource(Res.string.settings_in_ear_tws)
+                            SettingsSection.EQUALIZER -> stringResource(Res.string.settings_parametric_eq)
                             SettingsSection.LIBRARY -> stringResource(Res.string.main_menu_library)
                             SettingsSection.LANGUAGE -> stringResource(Res.string.settings_language)
                             SettingsSection.ABOUT -> stringResource(Res.string.settings_about)
@@ -253,6 +255,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 description = stringResource(Res.string.settings_in_ear_tws_desc),
                                 icon = Icons.Default.Headphones,
                                 onClick = { currentSection = SettingsSection.IN_EAR_TWS }
+                            )
+
+                            SettingsCategoryItem(
+                                title = stringResource(Res.string.settings_parametric_eq),
+                                description = stringResource(Res.string.settings_peq_tab_desc),
+                                icon = Icons.Default.Tune,
+                                onClick = { currentSection = SettingsSection.EQUALIZER }
                             )
 
                             SettingsCategoryItem(
@@ -1101,6 +1110,14 @@ fun AppSettingsWindow(close: () -> Unit) {
 
                                 Spacer(Modifier.height(80.dp))
                             }
+                        }
+
+                        SettingsSection.EQUALIZER -> {
+                            ParametricEqUI(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .navigationBarsPadding()
+                            )
                         }
 
                         SettingsSection.LIBRARY -> {
