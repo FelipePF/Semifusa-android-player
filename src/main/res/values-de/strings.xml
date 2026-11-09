@@ -180,4 +180,5 @@
     <string name="settings_spatial_mode_studio_desc">Natürliches frontales Studioklangfeld für klassische Stereo-Mischungen</string>
     <string name="settings_spatial_strength">Klangbühnen-Intensität</string>
     <string name="settings_open_bluetooth">Android-Bluetooth-Einstellungen öffnen</string>
+    <string name="widget_player_description">Kompakter Musik-Player-Controller</string>
 </resources>

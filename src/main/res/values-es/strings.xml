@@ -182,4 +182,5 @@
     <string name="settings_spatial_mode_studio_desc">Campo sonoro frontal natural de estudio para mezclas estéreo clásicas</string>
     <string name="settings_spatial_strength">Intensidad del escenario sonoro</string>
     <string name="settings_open_bluetooth">Abrir ajustes de Bluetooth de Android</string>
+    <string name="widget_player_description">Controlador compacto de reproducción de música</string>
 </resources>

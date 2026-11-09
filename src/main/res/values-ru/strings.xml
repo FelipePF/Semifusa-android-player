@@ -183,4 +183,5 @@
     <string name="settings_spatial_mode_studio_desc">Естественное фронтальное студийное звуковое поле для классических стереомиксов</string>
     <string name="settings_spatial_strength">Интенсивность сцены</string>
     <string name="settings_open_bluetooth">Открыть настройки Bluetooth Android</string>
+    <string name="widget_player_description">Компактный контроллер воспроизведения музыки</string>
 </resources>

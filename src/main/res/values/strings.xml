@@ -182,4 +182,5 @@
     <string name="settings_spatial_immersive">Immersive</string>
     <string name="settings_in_ear_bt_permission_needed">Grant nearby devices permission to accurately detect Bluetooth model and audio codec.</string>
     <string name="settings_in_ear_bt_permission_grant">Grant Permission</string>
+    <string name="widget_player_description">Compact music player controller</string>
 </resources>

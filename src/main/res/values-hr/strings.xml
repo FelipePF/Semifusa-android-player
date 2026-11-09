@@ -183,4 +183,5 @@
     <string name="settings_spatial_mode_studio_desc">Prirodno prednje studijsko zvučno polje za klasične stereo mikseve</string>
     <string name="settings_spatial_strength">Intenzitet zvučne pozornice</string>
     <string name="settings_open_bluetooth">Otvori Bluetooth postavke Androida</string>
+    <string name="widget_player_description">Kompaktni upravljač reprodukcijom glazbe</string>
 </resources>

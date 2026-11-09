@@ -180,4 +180,5 @@
     <string name="settings_spatial_mode_studio_desc">Champ sonore frontal naturel de studio pour les mixages stéréo classiques</string>
     <string name="settings_spatial_strength">Intensité de la scène sonore</string>
     <string name="settings_open_bluetooth">Ouvrir les paramètres Bluetooth Android</string>
+    <string name="widget_player_description">Contrôleur de lecteur de musique compact</string>
 </resources>

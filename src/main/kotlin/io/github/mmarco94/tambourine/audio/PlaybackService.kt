@@ -12,9 +12,12 @@ import android.media.session.MediaSession
 import android.os.Build
 import android.os.IBinder
 import androidx.compose.ui.graphics.asAndroidBitmap
+import io.github.mmarco94.tambourine.AppState
 import io.github.mmarco94.tambourine.MainActivity
 import io.github.mmarco94.tambourine.R
 import io.github.mmarco94.tambourine.data.Song
+import io.github.mmarco94.tambourine.widget.CompactPlayerWidgetProvider
+import kotlinx.coroutines.launch
 
 class PlaybackService : Service() {
 
@@ -27,10 +30,24 @@ class PlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
-        if (action == ACTION_STOP) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-            return START_NOT_STICKY
+        when (action) {
+            ACTION_STOP -> {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            CompactPlayerWidgetProvider.ACTION_PLAY_PAUSE -> {
+                handleWidgetPlayPause()
+                return START_NOT_STICKY
+            }
+            CompactPlayerWidgetProvider.ACTION_NEXT -> {
+                handleWidgetNext()
+                return START_NOT_STICKY
+            }
+            CompactPlayerWidgetProvider.ACTION_PREVIOUS -> {
+                handleWidgetPrevious()
+                return START_NOT_STICKY
+            }
         }
 
         val notification = buildPlaybackNotification(
@@ -56,6 +73,39 @@ class PlaybackService : Service() {
         return START_STICKY
     }
 
+    private fun handleWidgetPlayPause() {
+        AppState.appScope.launch {
+            try {
+                val player = AppState.player
+                if (currentIsPlaying) {
+                    player.pause()
+                } else {
+                    player.play()
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun handleWidgetNext() {
+        AppState.appScope.launch {
+            try {
+                val player = AppState.player
+                player.transformQueue { q -> q?.next() to Position.Beginning }
+                player.play()
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun handleWidgetPrevious() {
+        AppState.appScope.launch {
+            try {
+                val player = AppState.player
+                player.transformQueue { q -> q?.previous() to Position.Beginning }
+                player.play()
+            } catch (_: Exception) {}
+        }
+    }
+
     companion object {
         private const val CHANNEL_ID = "tambourine_playback"
         private const val NOTIFICATION_ID = 1001
@@ -73,6 +123,9 @@ class PlaybackService : Service() {
 
         @Volatile
         private var isServiceStarted: Boolean = false
+
+        fun getCurrentSong(): Song? = currentSong
+        fun getIsPlaying(): Boolean = currentIsPlaying
 
         private fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -98,6 +151,7 @@ class PlaybackService : Service() {
             sessionToken: MediaSession.Token?,
         ): Notification {
             ensureChannel(context)
+
             val openIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
@@ -149,6 +203,9 @@ class PlaybackService : Service() {
             currentSong = song
             currentIsPlaying = isPlaying
             currentSessionToken = sessionToken
+
+            // Always keep widgets in sync
+            CompactPlayerWidgetProvider.updateAllWidgets(context, song, isPlaying)
 
             if (song == null) {
                 if (isServiceStarted) {
