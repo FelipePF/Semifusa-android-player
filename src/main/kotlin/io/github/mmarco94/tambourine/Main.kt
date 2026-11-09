@@ -57,6 +57,7 @@ object AppContextHolder {
 object AppState {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val intentFiles = MutableStateFlow<List<Path>>(emptyList())
+    val openAudioLab = MutableStateFlow(false)
 
     @Volatile
     var activeActivity: ComponentActivity? = null
@@ -186,10 +187,12 @@ class MainActivity : ComponentActivity() {
             }
 
             var openSettings by remember { mutableStateOf(false) }
+            val openAudioLab by AppState.openAudioLab.collectAsState()
             val systemAppearance by systemAppearanceSettings()
 
             BackHandler(enabled = true) {
                 when {
+                    openAudioLab -> AppState.openAudioLab.value = false
                     openSettings -> openSettings = false
                     libraryTab != null -> libraryTab = null
                     selectedPanel != Panel.LIBRARY -> selectedPanel = Panel.LIBRARY
@@ -245,6 +248,9 @@ class MainActivity : ComponentActivity() {
                         }
                         if (openSettings) {
                             AppSettingsWindow { openSettings = false }
+                        }
+                        if (openAudioLab) {
+                            AudioLabWindow { AppState.openAudioLab.value = false }
                         }
                     }
                 }

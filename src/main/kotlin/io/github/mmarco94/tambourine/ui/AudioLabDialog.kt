@@ -1,8 +1,5 @@
 package io.github.mmarco94.tambourine.ui
 
-import android.graphics.Color as AndroidColor
-import android.view.Gravity
-import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -17,11 +14,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -32,20 +28,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -54,10 +44,7 @@ import io.github.mmarco94.tambourine.audio.AudioLabSnapshot
 import io.github.mmarco94.tambourine.audio.PlaybackService
 import io.github.mmarco94.tambourine.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 private enum class AudioLabTab {
     QUAD_VIEW,
@@ -81,14 +68,20 @@ private val ColorAmber = Color(0xFFFFB74D)
 private val ColorViolet = Color(0xFFBB86FC)
 private val ColorRed = Color(0xFFFF3366)
 
+/**
+ * Full-screen native Audio Lab Window.
+ * Renders directly in the Activity window hierarchy with 100% native edge-to-edge insets,
+ * guaranteeing the bottom visualizers (Spectrogram and Waveform Split) never pass the screen
+ * or get obscured by Android's navigation bar.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AudioLabDialog(
-    onDismissRequest: () -> Unit
+fun AudioLabWindow(
+    close: () -> Unit
 ) {
     // Escovar bit: Lifecycle-aware activation.
-    // If the user minimizes the app, locks the screen, receives a phone call, or navigates away,
-    // DSP computation, audio tap non-destructive duplication, and the analysis loop
-    // are 100% PAUSED immediately to consume 0% background battery and CPU.
+    // If the user leaves the window, minimizes the app, locks the screen, or receives a call,
+    // DSP computation, audio tap duplication, and the analysis loop are 100% PAUSED immediately.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -110,80 +103,45 @@ fun AudioLabDialog(
     val currentlyPlaying = PlaybackService.getCurrentSong()
     var selectedTab by remember { mutableStateOf(AudioLabTab.QUAD_VIEW) }
 
-    Dialog(
-        onDismissRequest = onDismissRequest,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
-    ) {
-        // Enforce true edge-to-edge on the dialog window so Scaffold safeDrawing calculates accurate system insets
-        val view = LocalView.current
-        DisposableEffect(view) {
-            val window = (view.parent as? DialogWindowProvider)?.window
-            if (window != null) {
-                WindowCompat.setDecorFitsSystemWindows(window, false)
-                window.statusBarColor = AndroidColor.TRANSPARENT
-                window.navigationBarColor = AndroidColor.TRANSPARENT
-                window.setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                window.setGravity(Gravity.CENTER)
-            }
-            onDispose {}
-        }
+    BackHandler(enabled = true) {
+        close()
+    }
 
-        BackHandler {
-            onDismissRequest()
-        }
-
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = DarkStudioBg,
-            contentWindowInsets = WindowInsets.safeDrawing,
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                // Header Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = DarkStudioBg,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        topBar = {
+            TopAppBar(
+                title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Surface(
                             shape = CircleShape,
                             color = ColorCyan.copy(alpha = 0.15f),
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(34.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Default.GraphicEq,
                                     contentDescription = null,
                                     tint = ColorCyan,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
 
                         Spacer(Modifier.width(10.dp))
 
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(Res.string.audio_lab),
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = Color.White,
+                                    fontSize = 16.sp
                                 )
                             )
                             Text(
@@ -197,52 +155,79 @@ fun AudioLabDialog(
                             )
                         }
                     }
-
-                    IconButton(
-                        onClick = onDismissRequest,
-                        modifier = Modifier
-                            .background(CardSurfaceBg, CircleShape)
-                            .size(36.dp)
-                    ) {
+                },
+                navigationIcon = {
+                    IconButton(onClick = close) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Default.ArrowBack,
+                            contentDescription = stringResource(Res.string.action_close),
+                            tint = Color.White
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = close) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = stringResource(Res.string.cancel),
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
+                            tint = Color.White.copy(alpha = 0.8f)
                         )
                     }
-                }
-
-                // Tab Selector Chips (Horizontally scrollable with zero text clipping)
-                ScrollableTabChips(
-                    selectedTab = selectedTab,
-                    onTabSelected = { selectedTab = it }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = DarkStudioBg,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
                 )
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            // Tab Selector Chips (Horizontally scrollable with zero clipping)
+            ScrollableTabChips(
+                selectedTab = selectedTab,
+                onTabSelected = { selectedTab = it }
+            )
 
-                Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(6.dp))
 
-                // Main Content View (Dynamically adapts to available space)
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
-                    when (selectedTab) {
-                        AudioLabTab.QUAD_VIEW -> QuadVisualizerView(
-                            snapshot = snapshot,
-                            onSelectTab = { selectedTab = it }
-                        )
-                        AudioLabTab.OSCILLOSCOPE -> DetailedOscilloscopeView(snapshot = snapshot)
-                        AudioLabTab.SPECTROGRAM -> DetailedSpectrogramView(snapshot = snapshot)
-                        AudioLabTab.WAVEFORM_SPLIT -> DetailedWaveformSplitView(snapshot = snapshot)
-                        AudioLabTab.GONIOMETER -> DetailedGoniometerView(snapshot = snapshot)
-                    }
+            // Main Content View (Strictly bounds to remaining viewport with weight(1f))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                when (selectedTab) {
+                    AudioLabTab.QUAD_VIEW -> QuadVisualizerView(
+                        snapshot = snapshot,
+                        onSelectTab = { selectedTab = it }
+                    )
+                    AudioLabTab.OSCILLOSCOPE -> DetailedOscilloscopeView(snapshot = snapshot)
+                    AudioLabTab.SPECTROGRAM -> DetailedSpectrogramView(snapshot = snapshot)
+                    AudioLabTab.WAVEFORM_SPLIT -> DetailedWaveformSplitView(snapshot = snapshot)
+                    AudioLabTab.GONIOMETER -> DetailedGoniometerView(snapshot = snapshot)
                 }
-
-                Spacer(Modifier.height(4.dp))
             }
+
+            Spacer(Modifier.height(4.dp))
         }
     }
+}
+
+/**
+ * Backward compatibility alias for AudioLabWindow.
+ */
+@Composable
+fun AudioLabDialog(
+    onDismissRequest: () -> Unit
+) {
+    AudioLabWindow(close = onDismissRequest)
 }
 
 @Composable
@@ -255,7 +240,7 @@ private fun ScrollableTabChips(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(scrollState)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         val tabs: List<Pair<AudioLabTab, Int>> = listOf(
@@ -269,14 +254,14 @@ private fun ScrollableTabChips(
         tabs.forEach { (tab, labelRes) ->
             val isSelected = selectedTab == tab
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = if (isSelected) ColorCyan.copy(alpha = 0.22f) else CardSurfaceBg,
                 border = BorderStroke(
                     1.dp,
                     if (isSelected) ColorCyan.copy(alpha = 0.7f) else Color.Transparent
                 ),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .clickable { onTabSelected(tab) }
             ) {
                 Text(
@@ -296,7 +281,7 @@ private fun ScrollableTabChips(
 }
 
 // -------------------------------------------------------------
-// QUAD VIEW (Responsive 2x2 or 4x1 Multi-Monitor Dashboard)
+// QUAD VIEW (Pixel-Perfect Non-Overflowing Multi-Monitor Dashboard)
 // -------------------------------------------------------------
 @Composable
 private fun QuadVisualizerView(
@@ -355,135 +340,63 @@ private fun QuadVisualizerView(
                 }
             }
         } else {
-            // Portrait mode:
-            // If vertical space is constrained (e.g. smaller phones, large font scaling, or split-screen),
-            // wrap in vertical scroll with comfortable row heights so the bottom row
-            // (Spectrogram and Waveform Split) is NEVER squished or eaten!
-            val isConstrained = availableH < 520.dp
-
-            if (isConstrained) {
-                Column(
+            // Portrait mode: 2 equal rows using weight(1f).
+            // Divides the remaining screen space equally with ZERO overflow.
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    val rowHeight = (availableH * 0.52f).coerceIn(160.dp, 240.dp)
-
-                    Row(
+                    VisualizerCard(
+                        title = stringResource(Res.string.audio_lab_tab_oscilloscope),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(rowHeight),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        onClick = { onSelectTab(AudioLabTab.OSCILLOSCOPE) }
                     ) {
-                        VisualizerCard(
-                            title = stringResource(Res.string.audio_lab_tab_oscilloscope),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            onClick = { onSelectTab(AudioLabTab.OSCILLOSCOPE) }
-                        ) {
-                            OscilloscopeCanvas(snapshot = snapshot, isCompact = true)
-                        }
-
-                        VisualizerCard(
-                            title = stringResource(Res.string.audio_lab_tab_goniometer),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            onClick = { onSelectTab(AudioLabTab.GONIOMETER) }
-                        ) {
-                            GoniometerCanvas(snapshot = snapshot, isCompact = true)
-                        }
+                        OscilloscopeCanvas(snapshot = snapshot, isCompact = true)
                     }
 
-                    Row(
+                    VisualizerCard(
+                        title = stringResource(Res.string.audio_lab_tab_goniometer),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(rowHeight),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        onClick = { onSelectTab(AudioLabTab.GONIOMETER) }
                     ) {
-                        VisualizerCard(
-                            title = stringResource(Res.string.audio_lab_tab_spectrogram),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            onClick = { onSelectTab(AudioLabTab.SPECTROGRAM) }
-                        ) {
-                            SpectrogramCanvas(snapshot = snapshot, isCompact = true)
-                        }
-
-                        VisualizerCard(
-                            title = stringResource(Res.string.audio_lab_tab_waveform),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            onClick = { onSelectTab(AudioLabTab.WAVEFORM_SPLIT) }
-                        ) {
-                            WaveformSplitCanvas(snapshot = snapshot, isCompact = true)
-                        }
+                        GoniometerCanvas(snapshot = snapshot, isCompact = true)
                     }
-
-                    Spacer(Modifier.height(6.dp))
                 }
-            } else {
-                // Generous vertical space: 2 equal rows using weight(1f) to fit the viewport exactly
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
+                    VisualizerCard(
+                        title = stringResource(Res.string.audio_lab_tab_spectrogram),
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .fillMaxHeight(),
+                        onClick = { onSelectTab(AudioLabTab.SPECTROGRAM) }
                     ) {
-                        VisualizerCard(
-                            title = stringResource(Res.string.audio_lab_tab_oscilloscope),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            onClick = { onSelectTab(AudioLabTab.OSCILLOSCOPE) }
-                        ) {
-                            OscilloscopeCanvas(snapshot = snapshot, isCompact = true)
-                        }
-
-                        VisualizerCard(
-                            title = stringResource(Res.string.audio_lab_tab_goniometer),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            onClick = { onSelectTab(AudioLabTab.GONIOMETER) }
-                        ) {
-                            GoniometerCanvas(snapshot = snapshot, isCompact = true)
-                        }
+                        SpectrogramCanvas(snapshot = snapshot, isCompact = true)
                     }
 
-                    Row(
+                    VisualizerCard(
+                        title = stringResource(Res.string.audio_lab_tab_waveform),
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            .fillMaxHeight(),
+                        onClick = { onSelectTab(AudioLabTab.WAVEFORM_SPLIT) }
                     ) {
-                        VisualizerCard(
-                            title = stringResource(Res.string.audio_lab_tab_spectrogram),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            onClick = { onSelectTab(AudioLabTab.SPECTROGRAM) }
-                        ) {
-                            SpectrogramCanvas(snapshot = snapshot, isCompact = true)
-                        }
-
-                        VisualizerCard(
-                            title = stringResource(Res.string.audio_lab_tab_waveform),
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            onClick = { onSelectTab(AudioLabTab.WAVEFORM_SPLIT) }
-                        ) {
-                            WaveformSplitCanvas(snapshot = snapshot, isCompact = true)
-                        }
+                        WaveformSplitCanvas(snapshot = snapshot, isCompact = true)
                     }
                 }
             }
@@ -499,7 +412,7 @@ private fun VisualizerCard(
     content: @Composable () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(10.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = modifier.clickable { onClick() }
@@ -507,7 +420,7 @@ private fun VisualizerCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(6.dp)
+                .padding(5.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -521,15 +434,17 @@ private fun VisualizerCard(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 11.sp
-                    )
+                        fontSize = 10.sp
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "EXPAND",
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = ColorCyan.copy(alpha = 0.6f),
-                        fontSize = 9.sp
+                        fontSize = 8.sp
                     )
                 )
             }
@@ -537,7 +452,7 @@ private fun VisualizerCard(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .background(DarkStudioBg)
             ) {
                 content()
@@ -552,7 +467,7 @@ private fun VisualizerCard(
 @Composable
 private fun DetailedOscilloscopeView(snapshot: AudioLabSnapshot) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = Modifier.fillMaxSize()
@@ -560,12 +475,12 @@ private fun DetailedOscilloscopeView(snapshot: AudioLabSnapshot) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp)
+                .padding(10.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -576,7 +491,7 @@ private fun DetailedOscilloscopeView(snapshot: AudioLabSnapshot) {
                         color = Color.White
                     )
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TraceBadge(label = "CH1 L", color = ColorCyan)
                     TraceBadge(label = "CH2 R", color = ColorMagenta)
                 }
@@ -727,7 +642,7 @@ private fun DrawScope.drawOscilloscopeGrid(w: Float, h: Float, isCompact: Boolea
 @Composable
 private fun DetailedSpectrogramView(snapshot: AudioLabSnapshot) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = Modifier.fillMaxSize()
@@ -735,12 +650,12 @@ private fun DetailedSpectrogramView(snapshot: AudioLabSnapshot) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp)
+                .padding(10.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                    .padding(bottom = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -760,14 +675,14 @@ private fun DetailedSpectrogramView(snapshot: AudioLabSnapshot) {
                     val peakHz = snapshot.peakFreqHz.roundToInt()
                     val peakDb = snapshot.peakDb
                     Text(
-                        text = "${peakHz} Hz  •  ${String.format("%.1f", peakDb)} dB",
+                        text = "${peakHz} Hz • ${String.format("%.1f", peakDb)} dB",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 10.sp,
                             color = ColorGreen
                         ),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
             }
@@ -869,7 +784,7 @@ private fun SpectrogramCanvas(
 @Composable
 private fun DetailedWaveformSplitView(snapshot: AudioLabSnapshot) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = Modifier.fillMaxSize()
@@ -877,7 +792,7 @@ private fun DetailedWaveformSplitView(snapshot: AudioLabSnapshot) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp)
+                .padding(10.dp)
         ) {
             Text(
                 text = stringResource(Res.string.audio_lab_tab_waveform),
@@ -885,7 +800,7 @@ private fun DetailedWaveformSplitView(snapshot: AudioLabSnapshot) {
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 ),
-                modifier = Modifier.padding(bottom = 8.dp)
+                modifier = Modifier.padding(bottom = 6.dp)
             )
 
             Box(
@@ -975,7 +890,7 @@ private fun WaveformSplitCanvas(
 @Composable
 private fun DetailedGoniometerView(snapshot: AudioLabSnapshot) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = Modifier.fillMaxSize()
@@ -983,13 +898,13 @@ private fun DetailedGoniometerView(snapshot: AudioLabSnapshot) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
+                .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 6.dp),
+                    .padding(bottom = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1021,7 +936,7 @@ private fun DetailedGoniometerView(snapshot: AudioLabSnapshot) {
                             fontSize = 11.sp,
                             color = corrColor
                         ),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
             }
@@ -1037,7 +952,7 @@ private fun DetailedGoniometerView(snapshot: AudioLabSnapshot) {
                 GoniometerCanvas(snapshot = snapshot, isCompact = false)
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
 
             // Linear Phase Correlation Bar
             PhaseCorrelationBar(correlation = snapshot.phaseCorrelation)
@@ -1083,8 +998,8 @@ private fun PhaseCorrelationBar(correlation: Float) {
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(14.dp)
-                .clip(RoundedCornerShape(7.dp))
+                .height(12.dp)
+                .clip(RoundedCornerShape(6.dp))
                 .background(Color(0xFF0F141D))
         ) {
             val w = size.width

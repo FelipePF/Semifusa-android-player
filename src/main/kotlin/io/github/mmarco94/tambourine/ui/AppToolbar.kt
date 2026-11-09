@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.mmarco94.tambourine.AppState
 import io.github.mmarco94.tambourine.audio.SleepTimer
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.utils.Preferences
@@ -69,15 +70,10 @@ fun AppSettingsButton(
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
-    var showAudioLabDialog by remember { mutableStateOf(false) }
     val timerState by SleepTimer.state.collectAsState()
 
     if (showSleepTimerDialog) {
         SleepTimerDialog(onDismissRequest = { showSleepTimerDialog = false })
-    }
-
-    if (showAudioLabDialog) {
-        AudioLabDialog(onDismissRequest = { showAudioLabDialog = false })
     }
 
     Box(modifier) {
@@ -136,7 +132,7 @@ fun AppSettingsButton(
                     leadingIcon = { Icon(Icons.Default.GraphicEq, null) },
                     onClick = {
                         showMenu = false
-                        showAudioLabDialog = true
+                        AppState.openAudioLab.value = true
                     },
                 )
                 DropdownMenuItem(
