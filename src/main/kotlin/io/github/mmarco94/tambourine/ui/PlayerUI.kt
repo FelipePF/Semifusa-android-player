@@ -232,7 +232,7 @@ fun PlayerUI(
                     closeApp = closeApp,
                     player = player,
                     modifier = Modifier.align(Alignment.BottomCenter),
-                    panels = listOf(Panel.LIBRARY, Panel.PLAYLISTS, Panel.QUEUE),
+                    panels = listOf(Panel.LIBRARY, Panel.QUEUE),
                 )
             }
 

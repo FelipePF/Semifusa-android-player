@@ -41,7 +41,7 @@ fun TambourineBottomBar(
     closeApp: () -> Unit,
     player: PlayerController,
     modifier: Modifier = Modifier,
-    panels: List<Panel> = listOf(Panel.LIBRARY, Panel.PLAYLISTS, Panel.PLAYER, Panel.QUEUE),
+    panels: List<Panel> = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE),
 ) {
     val useSystemDecorations by Preferences.useSystemDecorations.state
     val theme by Preferences.theme.state
@@ -206,119 +206,169 @@ fun TambourineBottomBar(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
-        // Center Navigation Panels: Library, Playlists, Player, Queue
-        Row(
-            modifier = Modifier.align(Alignment.Center),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val orderedPanels = if (panels.contains(Panel.PLAYER)) {
-                listOf(Panel.LIBRARY, Panel.PLAYLISTS, Panel.PLAYER, Panel.QUEUE).filter { panels.contains(it) }
-            } else {
-                panels
-            }
+            // 1. Left side: Playlist button (onde ficava o volume)
+            val isPlaylistsSelected = selectedPanel == Panel.PLAYLISTS
+            val playlistBgColor by animateColorAsState(
+                targetValue = if (isPlaylistsSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                label = "playlistBgColor"
+            )
+            val playlistIconTint by animateColorAsState(
+                targetValue = if (isPlaylistsSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                label = "playlistIconTint"
+            )
+            val playlistIndicatorWidth by animateDpAsState(
+                targetValue = if (isPlaylistsSelected) indicatorWidthTarget else 0.dp,
+                label = "playlistIndicatorWidth"
+            )
+            val playlistIndicatorColor by animateColorAsState(
+                targetValue = if (isPlaylistsSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                label = "playlistIndicatorColor"
+            )
 
-            orderedPanels.forEach { panel ->
-                val isSelected = panel == selectedPanel
-                val indicatorWidth by animateDpAsState(
-                    targetValue = if (isSelected) indicatorWidthTarget else 0.dp,
-                    label = "indicatorWidth"
-                )
-                val indicatorColor by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    label = "indicatorColor"
-                )
-                val buttonBgColor by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                    label = "buttonBgColor"
-                )
-                val iconTint by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                    label = "iconTint"
-                )
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
+            Column(
+                modifier = Modifier.align(Alignment.CenterStart),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                IconButton(
+                    onClick = { selectPanel(Panel.PLAYLISTS) },
+                    modifier = Modifier
+                        .size(buttonSize)
+                        .background(color = playlistBgColor, shape = CircleShape)
                 ) {
-                    IconButton(
-                        onClick = { selectPanel(panel) },
-                        modifier = Modifier
-                            .size(buttonSize)
-                            .background(color = buttonBgColor, shape = CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = panel.icon,
-                            contentDescription = stringResource(panel.label),
-                            modifier = Modifier.size(iconSize),
-                            tint = iconTint
-                        )
-                    }
-                    Spacer(Modifier.height(indicatorSpacing))
+                    Icon(
+                        imageVector = Panel.PLAYLISTS.icon,
+                        contentDescription = stringResource(Panel.PLAYLISTS.label),
+                        modifier = Modifier.size(iconSize),
+                        tint = playlistIconTint
+                    )
+                }
+                Spacer(Modifier.height(indicatorSpacing))
+                Box(
+                    modifier = Modifier
+                        .width(indicatorWidthTarget)
+                        .height(indicatorHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Box(
                         modifier = Modifier
-                            .width(indicatorWidthTarget)
-                            .height(indicatorHeight),
-                        contentAlignment = Alignment.Center,
+                            .width(playlistIndicatorWidth)
+                            .height(indicatorHeight)
+                            .clip(CircleShape)
+                            .background(playlistIndicatorColor)
+                    )
+                }
+            }
+
+            // 2. Center: Library, Player, Queue (with Player dead-center)
+            Row(
+                modifier = Modifier.align(Alignment.Center),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val orderedPanels = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE)
+
+                orderedPanels.forEach { panel ->
+                    val isSelected = panel == selectedPanel
+                    val indicatorWidth by animateDpAsState(
+                        targetValue = if (isSelected) indicatorWidthTarget else 0.dp,
+                        label = "indicatorWidth"
+                    )
+                    val indicatorColor by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                        label = "indicatorColor"
+                    )
+                    val buttonBgColor by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                        label = "buttonBgColor"
+                    )
+                    val iconTint by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                        label = "iconTint"
+                    )
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
+                        IconButton(
+                            onClick = { selectPanel(panel) },
+                            modifier = Modifier
+                                .size(buttonSize)
+                                .background(color = buttonBgColor, shape = CircleShape)
+                        ) {
+                            Icon(
+                                imageVector = panel.icon,
+                                contentDescription = stringResource(panel.label),
+                                modifier = Modifier.size(iconSize),
+                                tint = iconTint
+                            )
+                        }
+                        Spacer(Modifier.height(indicatorSpacing))
                         Box(
                             modifier = Modifier
+                                .width(indicatorWidthTarget)
+                                .height(indicatorHeight),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
                                 .width(indicatorWidth)
                                 .height(indicatorHeight)
                                 .clip(CircleShape)
                                 .background(indicatorColor)
-                        )
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // 3. Right side: Settings (+ Close app if !useSystemDecorations)
-        Row(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+            // 3. Right side: Settings (+ Close app if !useSystemDecorations)
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                AppSettingsButton(
-                    modifier = Modifier,
-                    size = buttonSize,
-                    iconSize = iconSize,
-                    openSettings = openSettings,
-                )
-                Spacer(Modifier.height(indicatorSpacing))
-                Spacer(Modifier.height(indicatorHeight))
-            }
-
-            if (!useSystemDecorations) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    IconButton(
-                        onClick = closeApp,
-                        modifier = Modifier
-                            .size(buttonSize)
-                            .background(
-                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                                shape = CircleShape
-                            )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(Res.string.action_close_app),
-                            modifier = Modifier.size(iconSize),
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                        )
-                    }
+                    AppSettingsButton(
+                        modifier = Modifier,
+                        size = buttonSize,
+                        iconSize = iconSize,
+                        openSettings = openSettings,
+                    )
                     Spacer(Modifier.height(indicatorSpacing))
                     Spacer(Modifier.height(indicatorHeight))
                 }
+
+                if (!useSystemDecorations) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        IconButton(
+                            onClick = closeApp,
+                            modifier = Modifier
+                                .size(buttonSize)
+                                .background(
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                                    shape = CircleShape
+                                )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(Res.string.action_close_app),
+                                modifier = Modifier.size(iconSize),
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                            )
+                        }
+                        Spacer(Modifier.height(indicatorSpacing))
+                        Spacer(Modifier.height(indicatorHeight))
+                    }
+                }
             }
         }
-    }
 }
 }

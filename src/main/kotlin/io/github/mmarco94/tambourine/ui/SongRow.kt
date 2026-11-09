@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.mmarco94.tambourine.data.PlaylistManager
@@ -126,6 +127,105 @@ private fun BaseSongRow(
     val context = LocalContext.current
     val userPlaylists by PlaylistManager.playlists.collectAsState()
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+    var showSelectPlaylistDialog by remember { mutableStateOf(false) }
+
+    if (showSelectPlaylistDialog) {
+        AlertDialog(
+            onDismissRequest = { showSelectPlaylistDialog = false },
+            title = { Text(stringResource(Res.string.action_add_to_playlist)) },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    // Botão para criar nova playlist diretamente
+                    Surface(
+                        onClick = {
+                            showSelectPlaylistDialog = false
+                            showCreatePlaylistDialog = true
+                        },
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = stringResource(Res.string.playlist_new_short),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                    if (userPlaylists.isEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.empty_playlists),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    } else {
+                        userPlaylists.forEach { pl ->
+                            Surface(
+                                onClick = {
+                                    PlaylistManager.addSongToPlaylist(pl, song)
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.toast_added_to_playlist, pl.name),
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    showSelectPlaylistDialog = false
+                                },
+                                shape = MaterialTheme.shapes.small,
+                                color = Color.Transparent,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = pl.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showSelectPlaylistDialog = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            }
+        )
+    }
 
     if (showCreatePlaylistDialog) {
         var newPlaylistName by remember { mutableStateOf("") }
@@ -170,60 +270,26 @@ private fun BaseSongRow(
     }
 
     ContextMenuArea(items = {
-        val list = mutableListOf<ContextMenuItemWithIcon>()
-        list.add(
+        listOf(
             ContextMenuItemWithIcon(Icons.Default.Shuffle, Res.string.action_shuffle_from_here) {
                 play(true)
-            }
-        )
-        list.add(
+            },
             ContextMenuItemWithIcon(Icons.AutoMirrored.Default.ReadMore, Res.string.action_play_next) {
                 controller.playNext(song)
-            }
-        )
-        list.add(
+            },
             ContextMenuItemWithIcon(Icons.AutoMirrored.Default.PlaylistAdd, Res.string.action_add_to_queue) {
                 controller.addToQueue(song)
-            }
-        )
-
-        // Opções de adicionar às playlists existentes
-        if (userPlaylists.isNotEmpty()) {
-            userPlaylists.forEach { pl ->
-                list.add(
-                    ContextMenuItemWithIcon(
-                        icon = Icons.AutoMirrored.Filled.QueueMusic,
-                        labelText = "+ ${pl.name}",
-                        onClick = {
-                            PlaylistManager.addSongToPlaylist(pl, song)
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.toast_added_to_playlist, pl.name),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    )
-                )
-            }
-        }
-        // Opção para criar nova playlist diretamente
-        list.add(
+            },
             ContextMenuItemWithIcon(Icons.Default.Add, Res.string.action_add_to_playlist) {
-                showCreatePlaylistDialog = true
-            }
-        )
-
-        list.add(
+                showSelectPlaylistDialog = true
+            },
             ContextMenuItemWithIcon(Icons.Default.Album, Res.string.action_play_album) {
                 controller.playAlbum(song)
-            }
-        )
-        list.add(
+            },
             ContextMenuItemWithIcon(Icons.Default.Groups, Res.string.action_play_artist) {
                 controller.playArtist(song)
-            }
+            },
         )
-        list
     }) { openMenu ->
         Surface(
             modifier = modifier,
