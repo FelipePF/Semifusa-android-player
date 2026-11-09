@@ -43,8 +43,9 @@ object PlaylistManager {
             } ?: emptyArray()
 
             val list = m3uFiles.map { file ->
-                val lines = file.readLines()
-                val songPaths = lines.filter { it.isNotBlank() && !it.startsWith("#") }
+                val songPaths = file.useLines { lines ->
+                    lines.filter { it.isNotBlank() && !it.startsWith('#') }.toList()
+                }
                 UserPlaylist(
                     name = file.nameWithoutExtension,
                     file = file.toPath(),
@@ -76,13 +77,11 @@ object PlaylistManager {
 
     fun addSongToPlaylist(playlist: UserPlaylist, song: Song): Boolean {
         return try {
-            val file = playlist.file.toFile()
             val songPath = song.file.toString()
-            val existing = if (file.exists()) file.readLines() else listOf("#EXTM3U")
-            val existingSongs = existing.filter { it.isNotBlank() && !it.startsWith("#") }
-            if (existingSongs.contains(songPath)) {
-                return true // already in playlist
+            if (playlist.songFilePaths.contains(songPath)) {
+                return true // already in playlist, avoid disk I/O
             }
+            val file = playlist.file.toFile()
             file.appendText("$songPath\n")
             loadPlaylists()
             Preferences.requestLibraryRescan()

@@ -50,9 +50,20 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
     private var filterStateL = 0f
     private var filterStateR = 0f
 
-    // High shelf / pinna filter states
-    private var pinnaStateL = 0f
-    private var pinnaStateR = 0f
+    // Precalculated DSP coefficients (cached to avoid redundant math per audio block)
+    private var lastSampleRate = -1
+    private var lastMode: Mode? = null
+    private var lastStrength = -1f
+
+    private var cachedDelaySamples = 13
+    private var cachedAlphaFilter = 0.15f
+    private var cachedCrossGain = 0.28f
+    private var cachedDirectGain = 0.88f
+    private var cachedSideBoost = 1.15f
+
+    companion object {
+        private const val INV_SHORT_MAX = 1.0f / 32768.0f
+    }
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
         // Active for 2-channel (stereo) streams
@@ -71,8 +82,7 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         delayWriteIndex = 0
         filterStateL = 0f
         filterStateR = 0f
-        pinnaStateL = 0f
-        pinnaStateR = 0f
+        lastSampleRate = -1
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -91,39 +101,47 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
         val currentMode = mode
         val currentStrength = strength.coerceIn(0.1f, 1.0f)
 
-        // ITD: ~0.28ms at ±30 degrees azimuth
-        // In samples: 0.00028 * sampleRate (~13 samples at 48kHz, ~12 samples at 44.1kHz)
-        val delaySamples = when (currentMode) {
-            Mode.STEAM_AUDIO_HRTF -> ((0.00028f * sampleRate).toInt()).coerceIn(6, 48)
-            Mode.WIDE_SOUNDSTAGE -> ((0.00038f * sampleRate).toInt()).coerceIn(8, 64)
-            Mode.STUDIO_MONITORS -> ((0.00024f * sampleRate).toInt()).coerceIn(5, 40)
+        // Update cached coefficients only when parameters change
+        if (sampleRate != lastSampleRate || currentMode != lastMode || currentStrength != lastStrength) {
+            lastSampleRate = sampleRate
+            lastMode = currentMode
+            lastStrength = currentStrength
+
+            cachedDelaySamples = when (currentMode) {
+                Mode.STEAM_AUDIO_HRTF -> ((0.00028f * sampleRate).toInt()).coerceIn(6, 48)
+                Mode.WIDE_SOUNDSTAGE -> ((0.00038f * sampleRate).toInt()).coerceIn(8, 64)
+                Mode.STUDIO_MONITORS -> ((0.00024f * sampleRate).toInt()).coerceIn(5, 40)
+            }
+
+            val cutoffHz = when (currentMode) {
+                Mode.STEAM_AUDIO_HRTF -> 1100f
+                Mode.WIDE_SOUNDSTAGE -> 1600f
+                Mode.STUDIO_MONITORS -> 950f
+            }
+            val rc = 1f / (2f * Math.PI.toFloat() * cutoffHz)
+            val dt = 1f / sampleRate
+            cachedAlphaFilter = (dt / (rc + dt)).coerceIn(0.01f, 0.99f)
+
+            cachedCrossGain = when (currentMode) {
+                Mode.STEAM_AUDIO_HRTF -> 0.38f * currentStrength
+                Mode.WIDE_SOUNDSTAGE -> 0.26f * currentStrength
+                Mode.STUDIO_MONITORS -> 0.44f * currentStrength
+            }
+            cachedDirectGain = 1f - (cachedCrossGain * 0.42f)
+
+            cachedSideBoost = when (currentMode) {
+                Mode.STEAM_AUDIO_HRTF -> 1.08f + (0.15f * currentStrength)
+                Mode.WIDE_SOUNDSTAGE -> 1.18f + (0.28f * currentStrength)
+                Mode.STUDIO_MONITORS -> 1.02f
+            }
         }
 
-        // Head shadow low-pass cutoff: ~1200 Hz
-        // alpha = dt / (RC + dt)
-        val cutoffHz = when (currentMode) {
-            Mode.STEAM_AUDIO_HRTF -> 1100f
-            Mode.WIDE_SOUNDSTAGE -> 1600f
-            Mode.STUDIO_MONITORS -> 950f
-        }
-        val rc = 1f / (2f * Math.PI.toFloat() * cutoffHz)
-        val dt = 1f / sampleRate
-        val alphaFilter = (dt / (rc + dt)).coerceIn(0.01f, 0.99f)
-
-        // Crossfeed mix gain (amount of opposite channel blended into ear)
-        val crossGain = when (currentMode) {
-            Mode.STEAM_AUDIO_HRTF -> 0.38f * currentStrength
-            Mode.WIDE_SOUNDSTAGE -> 0.26f * currentStrength
-            Mode.STUDIO_MONITORS -> 0.44f * currentStrength
-        }
-        val directGain = 1f - (crossGain * 0.42f)
-
-        // Side widening factor for soundstage expansion
-        val sideBoost = when (currentMode) {
-            Mode.STEAM_AUDIO_HRTF -> 1.08f + (0.15f * currentStrength)
-            Mode.WIDE_SOUNDSTAGE -> 1.18f + (0.28f * currentStrength)
-            Mode.STUDIO_MONITORS -> 1.02f
-        }
+        val delaySamples = cachedDelaySamples
+        val alphaFilter = cachedAlphaFilter
+        val crossGain = cachedCrossGain
+        val directGain = cachedDirectGain
+        val sideBoost = cachedSideBoost
+        val pinnaScale = 0.12f * currentStrength
 
         when (inputAudioFormat.encoding) {
             C.ENCODING_PCM_16BIT -> {
@@ -131,8 +149,8 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
                 val out = replaceOutputBuffer(frames * 4)
 
                 for (i in 0 until frames) {
-                    val rawL = inputBuffer.short.toFloat() / 32768.0f
-                    val rawR = inputBuffer.short.toFloat() / 32768.0f
+                    val rawL = inputBuffer.short * INV_SHORT_MAX
+                    val rawR = inputBuffer.short * INV_SHORT_MAX
 
                     // Write to delay ring buffer
                     delayBufferL[delayWriteIndex] = rawL
@@ -150,8 +168,8 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
                     filterStateR += alphaFilter * (delayedR - filterStateR)
 
                     // Pinna spectral subtle reflection (simulating outer ear height/depth)
-                    val pinnaL = rawL - (filterStateR * 0.12f * currentStrength)
-                    val pinnaR = rawR - (filterStateL * 0.12f * currentStrength)
+                    val pinnaL = rawL - (filterStateR * pinnaScale)
+                    val pinnaR = rawR - (filterStateL * pinnaScale)
 
                     // Binaural mix: Direct sound + Delayed & Filtered contralateral sound
                     var binauralL = (directGain * pinnaL) + (crossGain * filterStateR)
@@ -197,8 +215,8 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
                     filterStateL += alphaFilter * (delayedL - filterStateL)
                     filterStateR += alphaFilter * (delayedR - filterStateR)
 
-                    val pinnaL = rawL - (filterStateR * 0.12f * currentStrength)
-                    val pinnaR = rawR - (filterStateL * 0.12f * currentStrength)
+                    val pinnaL = rawL - (filterStateR * pinnaScale)
+                    val pinnaR = rawR - (filterStateL * pinnaScale)
 
                     var binauralL = (directGain * pinnaL) + (crossGain * filterStateR)
                     var binauralR = (directGain * pinnaR) + (crossGain * filterStateL)

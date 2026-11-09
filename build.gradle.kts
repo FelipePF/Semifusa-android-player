@@ -48,6 +48,11 @@ android {
             excludes += "/META-INF/DEPENDENCIES"
             excludes += "/META-INF/LICENSE*"
             excludes += "/META-INF/NOTICE*"
+            excludes += "/META-INF/*.version"
+            excludes += "/DebugProbesKt.bin"
+            excludes += "/kotlin-tooling-metadata.json"
+            excludes += "tinylog.properties"
+            excludes += "**/*.kotlin_builtins"
         }
     }
 }

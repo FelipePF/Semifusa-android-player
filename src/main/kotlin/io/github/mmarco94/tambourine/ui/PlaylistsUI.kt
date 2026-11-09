@@ -170,12 +170,22 @@ fun PlaylistsUI(
         } else {
             // Detailed Playlist View
             val currentSelected = selectedPlaylist!!
-            val playlistSongs = remember(currentSelected, library) {
-                if (library == null) emptyList()
-                else {
-                    val pathMap = library.songs.associateBy { it.file.toString() }
-                    currentSelected.songFilePaths.mapNotNull { pathMap[it] }
-                }
+            val pathMap = remember(library) {
+                library?.songs?.associateBy { it.file.toString() } ?: emptyMap()
+            }
+            val playlistSongs = remember(currentSelected, pathMap) {
+                currentSelected.songFilePaths.mapNotNull { pathMap[it] }
+            }
+
+            val controller = remember(library, playlistSongs) {
+                if (library != null) {
+                    SongQueueController(
+                        cs = cs,
+                        sortedLibrary = library,
+                        defaultSongQueue = playlistSongs.map { it.uniqueKey },
+                        player = player
+                    )
+                } else null
             }
 
             Column(
@@ -221,15 +231,7 @@ fun PlaylistsUI(
                     if (playlistSongs.isNotEmpty()) {
                         IconButton(
                             onClick = {
-                                if (library != null) {
-                                    val controller = SongQueueController(
-                                        cs = cs,
-                                        sortedLibrary = library,
-                                        defaultSongQueue = playlistSongs.map { it.uniqueKey },
-                                        player = player
-                                    )
-                                    controller.playSongs(playlistSongs, playlistSongs.first(), shuffle = false)
-                                }
+                                controller?.playSongs(playlistSongs, playlistSongs.first(), shuffle = false)
                             },
                             modifier = Modifier
                                 .size(44.dp)
@@ -258,17 +260,6 @@ fun PlaylistsUI(
                         )
                     }
                 } else {
-                    val controller = remember(library) {
-                        if (library != null) {
-                            SongQueueController(
-                                cs = cs,
-                                sortedLibrary = library,
-                                defaultSongQueue = playlistSongs.map { it.uniqueKey },
-                                player = player
-                            )
-                        } else null
-                    }
-
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()

@@ -17,6 +17,7 @@ private val logger = KotlinLogging.logger {}
 object WaveformCache {
     private const val MAGIC = 0x54425746 // "TBWF"
     private const val VERSION = 1
+    private val HEX_CHARS = "0123456789abcdef".toCharArray()
 
     private fun getCacheDir(): File? {
         val ctx = AppContextHolder.appContext ?: return null
@@ -40,7 +41,13 @@ object WaveformCache {
         }
         val md = MessageDigest.getInstance("SHA-256")
         val digest = md.digest(rawKey.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { "%02x".format(it) }
+        val chars = CharArray(digest.size * 2)
+        for (i in digest.indices) {
+            val b = digest[i].toInt() and 0xFF
+            chars[i * 2] = HEX_CHARS[b ushr 4]
+            chars[i * 2 + 1] = HEX_CHARS[b and 0x0F]
+        }
+        return String(chars)
     }
 
     fun has(song: Song): Boolean {

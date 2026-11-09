@@ -125,11 +125,11 @@ private fun BaseSongRow(
     val showTrackNumberPref by Preferences.showTrackNumber.state
     val showTrackDurationPref by Preferences.showTrackDuration.state
     val context = LocalContext.current
-    val userPlaylists by PlaylistManager.playlists.collectAsState()
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showSelectPlaylistDialog by remember { mutableStateOf(false) }
 
     if (showSelectPlaylistDialog) {
+        val userPlaylists by PlaylistManager.playlists.collectAsState()
         AlertDialog(
             onDismissRequest = { showSelectPlaylistDialog = false },
             title = { Text(stringResource(Res.string.action_add_to_playlist)) },

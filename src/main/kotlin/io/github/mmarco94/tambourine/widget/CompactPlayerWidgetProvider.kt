@@ -65,6 +65,9 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        private var lastCoverSource: Bitmap? = null
+        private var lastRoundedCover: Bitmap? = null
+
         private fun updateWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -104,10 +107,19 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
                 context.getString(if (isPlaying) R.string.action_pause else R.string.action_play)
             )
 
-            // Album Cover with Rounded Corners
+            // Album Cover with Rounded Corners (cached to avoid redundant allocations)
             val coverBitmap = song?.cover?.previewImage?.let { img ->
                 try {
-                    getRoundedCornerBitmap(img.asAndroidBitmap(), 24f)
+                    val rawBitmap = img.asAndroidBitmap()
+                    val cached = lastRoundedCover
+                    if (lastCoverSource === rawBitmap && cached != null && !cached.isRecycled) {
+                        cached
+                    } else {
+                        val newRounded = getRoundedCornerBitmap(rawBitmap, 24f)
+                        lastCoverSource = rawBitmap
+                        lastRoundedCover = newRounded
+                        newRounded
+                    }
                 } catch (_: Exception) {
                     null
                 }
@@ -116,6 +128,8 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
             if (coverBitmap != null) {
                 views.setImageViewBitmap(R.id.widget_album_art, coverBitmap)
             } else {
+                lastCoverSource = null
+                lastRoundedCover = null
                 views.setImageViewResource(R.id.widget_album_art, R.drawable.ic_widget_default_cover)
             }
 

@@ -39,20 +39,22 @@ fun ContextMenuArea(
     var expanded by remember { mutableStateOf(false) }
     Box {
         content { expanded = true }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            items().forEach { item ->
-                val title = item.labelText ?: item.labelRes?.let { stringResource(it) }.orEmpty()
-                DropdownMenuItem(
-                    text = { SingleLineText(title, style = LocalTextStyle.current) },
-                    leadingIcon = { Icon(item.icon, null) },
-                    onClick = {
-                        item.onClick()
-                        expanded = false
-                    },
-                )
+        if (expanded) {
+            DropdownMenu(
+                expanded = true,
+                onDismissRequest = { expanded = false },
+            ) {
+                items().forEach { item ->
+                    val title = item.labelText ?: item.labelRes?.let { stringResource(it) }.orEmpty()
+                    DropdownMenuItem(
+                        text = { SingleLineText(title, style = LocalTextStyle.current) },
+                        leadingIcon = { Icon(item.icon, null) },
+                        onClick = {
+                            item.onClick()
+                            expanded = false
+                        },
+                    )
+                }
             }
         }
     }

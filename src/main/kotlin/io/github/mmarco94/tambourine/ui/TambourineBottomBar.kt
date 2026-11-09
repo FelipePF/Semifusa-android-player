@@ -33,6 +33,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
+private val CENTRAL_PANELS = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE)
+
 @Composable
 fun TambourineBottomBar(
     selectedPanel: Panel,
@@ -266,9 +268,7 @@ fun TambourineBottomBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                val orderedPanels = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE)
-
-                orderedPanels.forEach { panel ->
+                CENTRAL_PANELS.forEach { panel ->
                     val isSelected = panel == selectedPanel
                     val indicatorWidth by animateDpAsState(
                         targetValue = if (isSelected) indicatorWidthTarget else 0.dp,

@@ -55,6 +55,15 @@ object AudioOutputMonitor {
     private var isListening = false
     private var cachedCodecResult: CodecResult? = null
 
+    // Cached reflection Method references to avoid repetitive method table lookups
+    private var getActiveDeviceMethod: java.lang.reflect.Method? = null
+    private var getCodecStatusMethod: java.lang.reflect.Method? = null
+    private var getCodecConfigMethod: java.lang.reflect.Method? = null
+    private var getCodecTypeMethod: java.lang.reflect.Method? = null
+    private var getSampleRateMethod: java.lang.reflect.Method? = null
+    private var getBitsPerSampleMethod: java.lang.reflect.Method? = null
+    private var getCodecNameMethod: java.lang.reflect.Method? = null
+
     private val bluetoothReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val action = intent?.action ?: return
@@ -63,7 +72,7 @@ object AudioOutputMonitor {
                     @Suppress("DEPRECATION")
                     val codecStatus = intent.getParcelableExtra<Parcelable>("android.bluetooth.extra.CODEC_STATUS")
                     if (codecStatus != null) {
-                        val configMethod = codecStatus.javaClass.getMethod("getCodecConfig")
+                        val configMethod = getCodecConfigMethod ?: codecStatus.javaClass.getMethod("getCodecConfig").also { getCodecConfigMethod = it }
                         val result = parseCodecConfig(configMethod.invoke(codecStatus))
                         if (result != null) {
                             cachedCodecResult = result
@@ -230,11 +239,16 @@ object AudioOutputMonitor {
     private fun parseCodecConfig(config: Any?): CodecResult? {
         if (config == null) return null
         return try {
-            val type = config.javaClass.getMethod("getCodecType").invoke(config) as? Int ?: 0
-            val rateRaw = config.javaClass.getMethod("getSampleRate").invoke(config) as? Int ?: 0
-            val bitsRaw = config.javaClass.getMethod("getBitsPerSample").invoke(config) as? Int ?: 0
+            val typeMethod = getCodecTypeMethod ?: config.javaClass.getMethod("getCodecType").also { getCodecTypeMethod = it }
+            val rateMethod = getSampleRateMethod ?: config.javaClass.getMethod("getSampleRate").also { getSampleRateMethod = it }
+            val bitsMethod = getBitsPerSampleMethod ?: config.javaClass.getMethod("getBitsPerSample").also { getBitsPerSampleMethod = it }
+
+            val type = typeMethod.invoke(config) as? Int ?: 0
+            val rateRaw = rateMethod.invoke(config) as? Int ?: 0
+            val bitsRaw = bitsMethod.invoke(config) as? Int ?: 0
             val nameRaw = try {
-                config.javaClass.getMethod("getCodecName").invoke(config) as? String
+                val nameMethod = getCodecNameMethod ?: config.javaClass.getMethod("getCodecName").also { getCodecNameMethod = it }
+                nameMethod.invoke(config) as? String
             } catch (_: Throwable) {
                 null
             }
@@ -283,7 +297,7 @@ object AudioOutputMonitor {
         if (proxy != null) {
             try {
                 val activeDevice: BluetoothDevice? = try {
-                    val method = proxy.javaClass.getMethod("getActiveDevice")
+                    val method = getActiveDeviceMethod ?: proxy.javaClass.getMethod("getActiveDevice").also { getActiveDeviceMethod = it }
                     method.invoke(proxy) as? BluetoothDevice
                 } catch (_: Throwable) {
                     null
@@ -297,14 +311,14 @@ object AudioOutputMonitor {
 
                 if (activeDevice != null) {
                     val codecStatus = try {
-                        val method = proxy.javaClass.getMethod("getCodecStatus", BluetoothDevice::class.java)
+                        val method = getCodecStatusMethod ?: proxy.javaClass.getMethod("getCodecStatus", BluetoothDevice::class.java).also { getCodecStatusMethod = it }
                         method.invoke(proxy, activeDevice)
                     } catch (_: Throwable) {
                         null
                     }
 
                     if (codecStatus != null) {
-                        val configMethod = codecStatus.javaClass.getMethod("getCodecConfig")
+                        val configMethod = getCodecConfigMethod ?: codecStatus.javaClass.getMethod("getCodecConfig").also { getCodecConfigMethod = it }
                         val result = parseCodecConfig(configMethod.invoke(codecStatus))
                         if (result != null) {
                             cachedCodecResult = result
