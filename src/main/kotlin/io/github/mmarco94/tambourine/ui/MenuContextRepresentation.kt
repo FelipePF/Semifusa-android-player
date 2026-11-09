@@ -12,9 +12,24 @@ import org.jetbrains.compose.resources.stringResource
 
 class ContextMenuItemWithIcon(
     val icon: ImageVector,
-    val labelRes: StringResource,
+    val labelRes: StringResource? = null,
+    val labelText: String? = null,
     val onClick: () -> Unit,
-)
+) {
+    constructor(icon: ImageVector, labelRes: StringResource, onClick: () -> Unit) : this(
+        icon = icon,
+        labelRes = labelRes,
+        labelText = null,
+        onClick = onClick
+    )
+
+    constructor(icon: ImageVector, labelText: String, onClick: () -> Unit) : this(
+        icon = icon,
+        labelRes = null,
+        labelText = labelText,
+        onClick = onClick
+    )
+}
 
 @Composable
 fun ContextMenuArea(
@@ -29,8 +44,9 @@ fun ContextMenuArea(
             onDismissRequest = { expanded = false },
         ) {
             items().forEach { item ->
+                val title = item.labelText ?: item.labelRes?.let { stringResource(it) }.orEmpty()
                 DropdownMenuItem(
-                    text = { SingleLineText(stringResource(item.labelRes), style = LocalTextStyle.current) },
+                    text = { SingleLineText(title, style = LocalTextStyle.current) },
                     leadingIcon = { Icon(item.icon, null) },
                     onClick = {
                         item.onClick()

@@ -184,4 +184,18 @@
     <string name="settings_spatial_strength">Интенсивность сцены</string>
     <string name="settings_open_bluetooth">Открыть настройки Bluetooth Android</string>
     <string name="widget_player_description">Компактный контроллер воспроизведения музыки</string>
+
+    <string name="main_menu_playlists">Плейлисты</string>
+    <string name="action_add_to_playlist">Добавить в плейлист</string>
+    <string name="create_playlist">Создать плейлист</string>
+    <string name="playlist_name">Название плейлиста</string>
+    <string name="empty_playlists">Пока нет плейлистов</string>
+    <string name="empty_playlists_desc">Нажмите кнопку выше, чтобы создать свой первый плейлист</string>
+    <string name="playlist_songs_count">%1$d треков</string>
+    <string name="delete_playlist">Удалить плейлист</string>
+    <string name="cancel">Отмена</string>
+    <string name="create">Создать</string>
+
+    <string name="toast_added_to_playlist">Добавлено в %1$s</string>
+    <string name="playlist_new_short">+ Новый плейлист</string>
 </resources>

@@ -10,6 +10,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
@@ -48,8 +49,9 @@ enum class Panel(
     val label: StringResource,
 ) {
     LIBRARY(Icons.Filled.Home, Res.string.main_menu_library),
-    QUEUE(Icons.AutoMirrored.Default.QueueMusic, Res.string.main_menu_queue),
+    PLAYLISTS(Icons.AutoMirrored.Default.PlaylistAdd, Res.string.main_menu_playlists),
     PLAYER(Icons.Filled.PlayCircleFilled, Res.string.main_menu_player),
+    QUEUE(Icons.AutoMirrored.Default.QueueMusic, Res.string.main_menu_queue),
     ;
 
     companion object {
@@ -110,7 +112,7 @@ fun App(
                         } else {
                             listOf(selectedPanel)
                         }
-                        val pagerPanels = remember { listOf(LIBRARY, PLAYER, QUEUE) }
+                        val pagerPanels = remember { listOf(LIBRARY, PLAYLISTS, PLAYER, QUEUE) }
                         val pagerState = rememberPagerState(
                             initialPage = pagerPanels.indexOf(selectedPanel).coerceAtLeast(0)
                         ) { pagerPanels.size }
@@ -371,6 +373,36 @@ private fun PanelContent(
                         player = player,
                         modifier = Modifier.align(Alignment.BottomCenter),
                         panels = listOf(Panel.LIBRARY, Panel.QUEUE),
+                    )
+                }
+            }
+        }
+
+        PLAYLISTS -> {
+            Box(Modifier.fillMaxSize()) {
+                LibraryContainer(
+                    state = libraryExtended?.library.toUIState(false),
+                    library = libraryExtended,
+                    openSettings = openSettings,
+                    closeApp = closeApp,
+                ) { libraryExtended ->
+                    PlaylistsUI(
+                        library = libraryExtended?.library,
+                        player = player,
+                        openSettings = openSettings,
+                        closeApp = closeApp,
+                        modifier = Modifier.statusBarsPadding(),
+                    )
+                }
+                if (large && isLandscape) {
+                    TambourineBottomBar(
+                        selectedPanel = selectedPanel,
+                        selectPanel = selectPanel,
+                        openSettings = openSettings,
+                        closeApp = closeApp,
+                        player = player,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        panels = listOf(Panel.LIBRARY, Panel.PLAYLISTS, Panel.QUEUE),
                     )
                 }
             }

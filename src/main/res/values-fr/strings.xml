@@ -181,4 +181,18 @@
     <string name="settings_spatial_strength">Intensité de la scène sonore</string>
     <string name="settings_open_bluetooth">Ouvrir les paramètres Bluetooth Android</string>
     <string name="widget_player_description">Contrôleur de lecteur de musique compact</string>
+
+    <string name="main_menu_playlists">Playlists</string>
+    <string name="action_add_to_playlist">Ajouter à la playlist</string>
+    <string name="create_playlist">Créer une playlist</string>
+    <string name="playlist_name">Nom de la playlist</string>
+    <string name="empty_playlists">Aucune playlist</string>
+    <string name="empty_playlists_desc">Appuyez sur le bouton ci-dessus pour créer votre première playlist</string>
+    <string name="playlist_songs_count">%1$d morceaux</string>
+    <string name="delete_playlist">Supprimer la playlist</string>
+    <string name="cancel">Annuler</string>
+    <string name="create">Créer</string>
+
+    <string name="toast_added_to_playlist">Ajouté à %1$s</string>
+    <string name="playlist_new_short">+ Nouvelle playlist</string>
 </resources>

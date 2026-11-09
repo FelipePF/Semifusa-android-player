@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
@@ -44,19 +41,12 @@ fun TambourineBottomBar(
     closeApp: () -> Unit,
     player: PlayerController,
     modifier: Modifier = Modifier,
-    panels: List<Panel> = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE),
+    panels: List<Panel> = listOf(Panel.LIBRARY, Panel.PLAYLISTS, Panel.PLAYER, Panel.QUEUE),
 ) {
     val useSystemDecorations by Preferences.useSystemDecorations.state
     val theme by Preferences.theme.state
     val isAmoled = theme == TambourineTheme.UserPreference.AMOLED
     val cs = rememberCoroutineScope()
-    var showVolumePopup by remember { mutableStateOf(false) }
-    val level = player.level
-    val volumeIcon = when {
-        level == 0f -> Icons.AutoMirrored.Filled.VolumeOff
-        level < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown
-        else -> Icons.AutoMirrored.Filled.VolumeUp
-    }
 
     val currentSong = player.queue?.currentSong
     val hasPlayerPanel = panels.contains(Panel.PLAYER)
@@ -216,64 +206,14 @@ fun TambourineBottomBar(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
-        // 1. Left side: Volume Button with popup
-        Box(modifier = Modifier.align(Alignment.CenterStart)) {
-            val volumeBgColor by animateColorAsState(
-                targetValue = if (showVolumePopup) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-                label = "volumeBgColor"
-            )
-            val volumeIconTint by animateColorAsState(
-                targetValue = if (showVolumePopup) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
-                label = "volumeIconTint"
-            )
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                IconButton(
-                    onClick = { showVolumePopup = !showVolumePopup },
-                    modifier = Modifier
-                        .size(buttonSize)
-                        .background(color = volumeBgColor, shape = CircleShape)
-                ) {
-                    Icon(
-                        imageVector = volumeIcon,
-                        contentDescription = stringResource(Res.string.settings_audio),
-                        modifier = Modifier.size(iconSize),
-                        tint = volumeIconTint
-                    )
-                }
-                Spacer(Modifier.height(indicatorSpacing))
-                Spacer(Modifier.height(indicatorHeight))
-            }
-
-            DropdownMenu(
-                expanded = showVolumePopup,
-                onDismissRequest = { showVolumePopup = false },
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = "${(level * 100).roundToInt()}%",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    VolumeSlider(player)
-                }
-            }
-        }
-
-        // 2. Center: Library, Player, Queue (with Player dead-center)
+        // Center Navigation Panels: Library, Playlists, Player, Queue
         Row(
             modifier = Modifier.align(Alignment.Center),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             val orderedPanels = if (panels.contains(Panel.PLAYER)) {
-                listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE).filter { panels.contains(it) }
+                listOf(Panel.LIBRARY, Panel.PLAYLISTS, Panel.PLAYER, Panel.QUEUE).filter { panels.contains(it) }
             } else {
                 panels
             }

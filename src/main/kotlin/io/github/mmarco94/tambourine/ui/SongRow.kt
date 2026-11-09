@@ -1,5 +1,7 @@
 package io.github.mmarco94.tambourine.ui
 
+import android.widget.Toast
+import io.github.mmarco94.tambourine.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -7,24 +9,24 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.ReadMore
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.mmarco94.tambourine.data.PlaylistManager
 import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.data.SongListItem
 import io.github.mmarco94.tambourine.data.SongQueueController
@@ -32,6 +34,7 @@ import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.playerController
 import io.github.mmarco94.tambourine.utils.Preferences
 import io.github.mmarco94.tambourine.utils.digits
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SongRow(
@@ -120,27 +123,107 @@ private fun BaseSongRow(
     val player = playerController.current
     val showTrackNumberPref by Preferences.showTrackNumber.state
     val showTrackDurationPref by Preferences.showTrackDuration.state
-    ContextMenuArea(items = {
-        listOf(
-            ContextMenuItemWithIcon(Icons.Default.PlayCircle, Res.string.action_play) {
-                play(false)
+    val context = LocalContext.current
+    val userPlaylists by PlaylistManager.playlists.collectAsState()
+    var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+
+    if (showCreatePlaylistDialog) {
+        var newPlaylistName by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showCreatePlaylistDialog = false },
+            title = { Text(stringResource(Res.string.create_playlist)) },
+            text = {
+                OutlinedTextField(
+                    value = newPlaylistName,
+                    onValueChange = { newPlaylistName = it },
+                    label = { Text(stringResource(Res.string.playlist_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
             },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (newPlaylistName.isNotBlank()) {
+                            val created = PlaylistManager.createPlaylist(newPlaylistName.trim())
+                            if (created != null) {
+                                PlaylistManager.addSongToPlaylist(created, song)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.toast_added_to_playlist, created.name),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                        showCreatePlaylistDialog = false
+                    }
+                ) {
+                    Text(stringResource(Res.string.create))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreatePlaylistDialog = false }) {
+                    Text(stringResource(Res.string.cancel))
+                }
+            }
+        )
+    }
+
+    ContextMenuArea(items = {
+        val list = mutableListOf<ContextMenuItemWithIcon>()
+        list.add(
             ContextMenuItemWithIcon(Icons.Default.Shuffle, Res.string.action_shuffle_from_here) {
                 play(true)
-            },
+            }
+        )
+        list.add(
             ContextMenuItemWithIcon(Icons.AutoMirrored.Default.ReadMore, Res.string.action_play_next) {
                 controller.playNext(song)
-            },
+            }
+        )
+        list.add(
             ContextMenuItemWithIcon(Icons.AutoMirrored.Default.PlaylistAdd, Res.string.action_add_to_queue) {
                 controller.addToQueue(song)
-            },
+            }
+        )
+
+        // Opções de adicionar às playlists existentes
+        if (userPlaylists.isNotEmpty()) {
+            userPlaylists.forEach { pl ->
+                list.add(
+                    ContextMenuItemWithIcon(
+                        icon = Icons.AutoMirrored.Filled.QueueMusic,
+                        labelText = "+ ${pl.name}",
+                        onClick = {
+                            PlaylistManager.addSongToPlaylist(pl, song)
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.toast_added_to_playlist, pl.name),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    )
+                )
+            }
+        }
+        // Opção para criar nova playlist diretamente
+        list.add(
+            ContextMenuItemWithIcon(Icons.Default.Add, Res.string.action_add_to_playlist) {
+                showCreatePlaylistDialog = true
+            }
+        )
+
+        list.add(
             ContextMenuItemWithIcon(Icons.Default.Album, Res.string.action_play_album) {
                 controller.playAlbum(song)
-            },
+            }
+        )
+        list.add(
             ContextMenuItemWithIcon(Icons.Default.Groups, Res.string.action_play_artist) {
                 controller.playArtist(song)
-            },
+            }
         )
+        list
     }) { openMenu ->
         Surface(
             modifier = modifier,

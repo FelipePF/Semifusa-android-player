@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity() {
         AppContextHolder.appContext = applicationContext
         AppState.activeActivity = this
         AudioOutputMonitor.start()
+        io.github.mmarco94.tambourine.data.PlaylistManager.loadPlaylists()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 

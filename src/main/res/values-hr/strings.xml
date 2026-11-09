@@ -184,4 +184,18 @@
     <string name="settings_spatial_strength">Intenzitet zvučne pozornice</string>
     <string name="settings_open_bluetooth">Otvori Bluetooth postavke Androida</string>
     <string name="widget_player_description">Kompaktni upravljač reprodukcijom glazbe</string>
+
+    <string name="main_menu_playlists">Playliste</string>
+    <string name="action_add_to_playlist">Dodaj na playlistu</string>
+    <string name="create_playlist">Stvori playlistu</string>
+    <string name="playlist_name">Naziv playliste</string>
+    <string name="empty_playlists">Nema playlista</string>
+    <string name="empty_playlists_desc">Dodirnite gumb iznad za stvaranje svoje prve playliste</string>
+    <string name="playlist_songs_count">%1$d pjesama</string>
+    <string name="delete_playlist">Obriši playlistu</string>
+    <string name="cancel">Odustani</string>
+    <string name="create">Stvori</string>
+
+    <string name="toast_added_to_playlist">Dodano na %1$s</string>
+    <string name="playlist_new_short">+ Nova playlista</string>
 </resources>

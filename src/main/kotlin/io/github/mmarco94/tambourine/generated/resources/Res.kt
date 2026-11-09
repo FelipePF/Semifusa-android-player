@@ -178,6 +178,19 @@ val Res.string.font_inter_desc get() = R.string.font_inter_desc
 val Res.string.about_font_inter_title get() = R.string.about_font_inter_title
 val Res.string.about_font_inter_desc get() = R.string.about_font_inter_desc
 
+val Res.string.main_menu_playlists get() = R.string.main_menu_playlists
+val Res.string.action_add_to_playlist get() = R.string.action_add_to_playlist
+val Res.string.create_playlist get() = R.string.create_playlist
+val Res.string.playlist_name get() = R.string.playlist_name
+val Res.string.empty_playlists get() = R.string.empty_playlists
+val Res.string.empty_playlists_desc get() = R.string.empty_playlists_desc
+val Res.string.playlist_songs_count get() = R.string.playlist_songs_count
+val Res.string.delete_playlist get() = R.string.delete_playlist
+val Res.string.cancel get() = R.string.cancel
+val Res.string.create get() = R.string.create
+val Res.string.toast_added_to_playlist get() = R.string.toast_added_to_playlist
+val Res.string.playlist_new_short get() = R.string.playlist_new_short
+
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue
 val Res.plurals.n_songs_remaining get() = R.plurals.n_songs_remaining

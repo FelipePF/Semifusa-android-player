@@ -181,4 +181,18 @@
     <string name="settings_spatial_strength">Klangbühnen-Intensität</string>
     <string name="settings_open_bluetooth">Android-Bluetooth-Einstellungen öffnen</string>
     <string name="widget_player_description">Kompakter Musik-Player-Controller</string>
+
+    <string name="main_menu_playlists">Playlists</string>
+    <string name="action_add_to_playlist">Zur Playlist hinzufügen</string>
+    <string name="create_playlist">Playlist erstellen</string>
+    <string name="playlist_name">Playlist-Name</string>
+    <string name="empty_playlists">Noch keine Playlists</string>
+    <string name="empty_playlists_desc">Tippen Sie auf die Schaltfläche oben, um Ihre erste Playlist zu erstellen</string>
+    <string name="playlist_songs_count">%1$d Titel</string>
+    <string name="delete_playlist">Playlist löschen</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="create">Erstellen</string>
+
+    <string name="toast_added_to_playlist">Zu %1$s hinzugefügt</string>
+    <string name="playlist_new_short">+ Neue Playlist</string>
 </resources>

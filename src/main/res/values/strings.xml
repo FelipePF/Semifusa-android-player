@@ -183,4 +183,18 @@
     <string name="settings_in_ear_bt_permission_needed">Grant nearby devices permission to accurately detect Bluetooth model and audio codec.</string>
     <string name="settings_in_ear_bt_permission_grant">Grant Permission</string>
     <string name="widget_player_description">Compact music player controller</string>
+
+    <string name="main_menu_playlists">Playlists</string>
+    <string name="action_add_to_playlist">Add to playlist</string>
+    <string name="create_playlist">Create playlist</string>
+    <string name="playlist_name">Playlist name</string>
+    <string name="empty_playlists">No playlists yet</string>
+    <string name="empty_playlists_desc">Tap the button above to create your first playlist</string>
+    <string name="playlist_songs_count">%1$d songs</string>
+    <string name="delete_playlist">Delete playlist</string>
+    <string name="cancel">Cancel</string>
+    <string name="create">Create</string>
+
+    <string name="toast_added_to_playlist">Added to %1$s</string>
+    <string name="playlist_new_short">+ New Playlist</string>
 </resources>
