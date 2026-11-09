@@ -146,6 +146,10 @@ class PlayerController(
         isMonoEnabled = Preferences.monoAudio.get()
     }
 
+    private val audioLabAudioProcessor = AudioLabAudioProcessor().apply {
+        AudioLabManager.attachProcessor(this)
+    }
+
     private val exoPlayer: ExoPlayer by lazy {
         val ctx = AppContextHolder.appContext ?: throw IllegalStateException("AppContext is null")
         val renderersFactory = object : DefaultRenderersFactory(ctx) {
@@ -157,7 +161,14 @@ class PlayerController(
                 return DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(arrayOf(parametricEqAudioProcessor, spatialAudioProcessor, monoAudioProcessor))
+                    .setAudioProcessors(
+                        arrayOf(
+                            parametricEqAudioProcessor,
+                            spatialAudioProcessor,
+                            monoAudioProcessor,
+                            audioLabAudioProcessor,
+                        )
+                    )
                     .build()
             }
         }

@@ -267,6 +267,24 @@ val Res.string.connection_internal_device get() = R.string.connection_internal_d
 val Res.string.codec_system_mixer get() = R.string.codec_system_mixer
 val Res.string.audio_specs_format get() = R.string.audio_specs_format
 
+val Res.string.audio_lab get() = R.string.audio_lab
+val Res.string.audio_lab_desc get() = R.string.audio_lab_desc
+val Res.string.audio_lab_tab_all get() = R.string.audio_lab_tab_all
+val Res.string.audio_lab_tab_oscilloscope get() = R.string.audio_lab_tab_oscilloscope
+val Res.string.audio_lab_tab_spectrogram get() = R.string.audio_lab_tab_spectrogram
+val Res.string.audio_lab_tab_waveform get() = R.string.audio_lab_tab_waveform
+val Res.string.audio_lab_tab_goniometer get() = R.string.audio_lab_tab_goniometer
+val Res.string.audio_lab_main get() = R.string.audio_lab_main
+val Res.string.audio_lab_low get() = R.string.audio_lab_low
+val Res.string.audio_lab_mid get() = R.string.audio_lab_mid
+val Res.string.audio_lab_high get() = R.string.audio_lab_high
+val Res.string.audio_lab_stereo_correlation get() = R.string.audio_lab_stereo_correlation
+val Res.string.audio_lab_peak get() = R.string.audio_lab_peak
+val Res.string.audio_lab_no_audio get() = R.string.audio_lab_no_audio
+val Res.string.audio_lab_phase_mono get() = R.string.audio_lab_phase_mono
+val Res.string.audio_lab_phase_stereo get() = R.string.audio_lab_phase_stereo
+val Res.string.audio_lab_phase_antiphase get() = R.string.audio_lab_phase_antiphase
+
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue
 val Res.plurals.n_songs_remaining get() = R.plurals.n_songs_remaining

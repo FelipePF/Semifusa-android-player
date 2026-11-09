@@ -274,4 +274,22 @@
     <string name="connection_internal_device">Внутреннее устройство</string>
     <string name="codec_system_mixer">Системный аудиомикшер</string>
     <string name="audio_specs_format">%1$s кГц • %2$d бит</string>
+
+    <string name="audio_lab">Аудиолаборатория</string>
+    <string name="audio_lab_desc">Осциллограф, спектр, разделение формы волны и гониометр в реальном времени</string>
+    <string name="audio_lab_tab_all">Обзор</string>
+    <string name="audio_lab_tab_oscilloscope">Осциллограф</string>
+    <string name="audio_lab_tab_spectrogram">Спектрограмма</string>
+    <string name="audio_lab_tab_waveform">Разделение волны</string>
+    <string name="audio_lab_tab_goniometer">Гониометр</string>
+    <string name="audio_lab_main">Мастер (Полный диапазон)</string>
+    <string name="audio_lab_low">НЧ (&lt; 250 Гц)</string>
+    <string name="audio_lab_mid">СЧ (250 Гц - 4 кГц)</string>
+    <string name="audio_lab_high">ВЧ (&gt; 4 кГц)</string>
+    <string name="audio_lab_stereo_correlation">Фазовая корреляция</string>
+    <string name="audio_lab_peak">Пик: %1$d Гц (%2$.1f дБ)</string>
+    <string name="audio_lab_no_audio">Ожидание воспроизведения звука…</string>
+    <string name="audio_lab_phase_mono">Моно (+1.0)</string>
+    <string name="audio_lab_phase_stereo">Стерео (0.0)</string>
+    <string name="audio_lab_phase_antiphase">Противофаза (-1.0)</string>
 </resources>

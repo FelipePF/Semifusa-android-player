@@ -271,4 +271,22 @@
     <string name="connection_internal_device">Dispositivo interno</string>
     <string name="codec_system_mixer">Mixer audio di sistema</string>
     <string name="audio_specs_format">%1$s kHz • %2$d bit</string>
+
+    <string name="audio_lab">Laboratorio audio</string>
+    <string name="audio_lab_desc">Oscilloscopio, spettro, split della forma d\'onda e goniometro in tempo reale</string>
+    <string name="audio_lab_tab_all">Panoramica</string>
+    <string name="audio_lab_tab_oscilloscope">Oscilloscopio</string>
+    <string name="audio_lab_tab_spectrogram">Spettrogramma</string>
+    <string name="audio_lab_tab_waveform">Split forma d\'onda</string>
+    <string name="audio_lab_tab_goniometer">Goniometro</string>
+    <string name="audio_lab_main">Master (Banda intera)</string>
+    <string name="audio_lab_low">Bassi (&lt; 250 Hz)</string>
+    <string name="audio_lab_mid">Medi (250 Hz - 4 kHz)</string>
+    <string name="audio_lab_high">Alti (&gt; 4 kHz)</string>
+    <string name="audio_lab_stereo_correlation">Correlazione di fase</string>
+    <string name="audio_lab_peak">Picco: %1$d Hz (%2$.1f dB)</string>
+    <string name="audio_lab_no_audio">In attesa della riproduzione audio…</string>
+    <string name="audio_lab_phase_mono">Mono (+1.0)</string>
+    <string name="audio_lab_phase_stereo">Stereo (0.0)</string>
+    <string name="audio_lab_phase_antiphase">Controfase (-1.0)</string>
 </resources>

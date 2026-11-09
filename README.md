@@ -69,6 +69,15 @@ Esta versão para Android foi projetada e otimizada especialmente tanto para **s
     - **Eletrônica & Hip-Hop:** Sub-graves viscerais e agudos cristalinos.
     - **Personalizado (Custom):** Memorização automática das suas preferências com salvamento persistente.
   - **Pass-through Bit-Perfect:** Quando desativado ou zerado, o processamento é ignorado a nível de bit sem alterar as amostras de áudio.
+- **"Lab de áudio" — Visualizadores de Sinal em Tempo Real (Escovado no Bit):**
+  - Acessível diretamente pelo menu de opções (junto com Configurações, Recarregar biblioteca e Sleep timer).
+  - **4 Instrumentos de Análise em Tempo Real:**
+    1. **Osciloscópio (Oscilloscope):** Traço duplo estéreo tempo-domínio (Canal L em Ciano e Canal R em Magenta) com estabilização por detecção de cruzamento por zero (*zero-crossing trigger*) e retículo de tensão em dB.
+    2. **Espectrograma / Analisador de Espectro (Spectrogram):** 64 bandas logarítmicas calculadas via transformada rápida de Fourier (**FFT Radix-2 Cooley-Tukey de 1024 pontos**) com janelamento Hanning, balística analógica de queda suave, escala de 30 Hz a 20 kHz e rastreador contínuo de frequência de pico dominante (Hz e dB).
+    3. **Waveform Split (Separação Multibanda):** 4 faixas oscilográficas empilhadas em tempo real através de filtros digitais IIR Butterworth de 2ª ordem: **Master (Banda Total)**, **Low (< 250 Hz - Graves/Sub-graves)**, **Mid (250 Hz a 4 kHz - Médios/Vozes)** e **High (> 4 kHz - Agudos/Ar)**.
+    4. **Goniômetro & Medidor de Correlação de Fase (Goniometer):** Vetorscópio Lissajous Mid/Side (polar scope) que projeta a largura estéreo espacial e o campo de fase, acompanhado de barra analógica linear de **Correlação de Fase** (-1.0 em contra-fase a +1.0 em mono puro).
+  - **Visualização Quádrupla (Quad View):** Painel multi-monitor 2x2 com todos os 4 visualizadores rodando simultaneamente a 60 FPS, permitindo tocar em qualquer um deles para expandir em tela cheia com detalhes avançados.
+  - **Zero Consumo em Segundo Plano (Escovado no Bit):** Ciclo de vida estrito via `AudioLabAudioProcessor` e `DisposableEffect`. Quando a tela do Lab de áudio é fechada, a derivação de áudio (*audio tap*) e os cálculos matemáticos param imediatamente (0% de CPU, 0% de bateria consumida em segundo plano e *pass-through bit-perfect* O(1)).
 - **Sleep Timer (Temporizador de Sono com Cronômetro):**
   - Acessível diretamente pelo botão de configurações (menu de 3 pontos).
   - **Temporizador Preciso sem Desvio:** Construído sobre `SystemClock.elapsedRealtime()`, pausando a música com exatidão ao término, mesmo com o dispositivo em repouso profundo (*doze mode*) e tela desligada.

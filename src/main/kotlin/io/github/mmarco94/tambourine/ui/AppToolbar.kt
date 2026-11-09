@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
@@ -68,10 +69,15 @@ fun AppSettingsButton(
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
+    var showAudioLabDialog by remember { mutableStateOf(false) }
     val timerState by SleepTimer.state.collectAsState()
 
     if (showSleepTimerDialog) {
         SleepTimerDialog(onDismissRequest = { showSleepTimerDialog = false })
+    }
+
+    if (showAudioLabDialog) {
+        AudioLabDialog(onDismissRequest = { showAudioLabDialog = false })
     }
 
     Box(modifier) {
@@ -123,6 +129,14 @@ fun AppSettingsButton(
                     onClick = {
                         openSettings()
                         showMenu = false
+                    },
+                )
+                DropdownMenuItem(
+                    text = { SingleLineText(stringResource(Res.string.audio_lab), style = LocalTextStyle.current) },
+                    leadingIcon = { Icon(Icons.Default.GraphicEq, null) },
+                    onClick = {
+                        showMenu = false
+                        showAudioLabDialog = true
                     },
                 )
                 DropdownMenuItem(

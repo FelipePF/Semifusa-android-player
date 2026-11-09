@@ -274,4 +274,22 @@
     <string name="connection_internal_device">Interni uređaj</string>
     <string name="codec_system_mixer">Sistemski audio mikser</string>
     <string name="audio_specs_format">%1$s kHz • %2$d bita</string>
+
+    <string name="audio_lab">Audio laboratorij</string>
+    <string name="audio_lab_desc">Osciloskop, spektar, podjela valnog oblika i goniometar u stvarnom vremenu</string>
+    <string name="audio_lab_tab_all">Pregled</string>
+    <string name="audio_lab_tab_oscilloscope">Osciloskop</string>
+    <string name="audio_lab_tab_spectrogram">Spektrogram</string>
+    <string name="audio_lab_tab_waveform">Podjela vala</string>
+    <string name="audio_lab_tab_goniometer">Goniometar</string>
+    <string name="audio_lab_main">Master (Puni opseg)</string>
+    <string name="audio_lab_low">Niski (&lt; 250 Hz)</string>
+    <string name="audio_lab_mid">Srednji (250 Hz - 4 kHz)</string>
+    <string name="audio_lab_high">Visoki (&gt; 4 kHz)</string>
+    <string name="audio_lab_stereo_correlation">Korelacija faze</string>
+    <string name="audio_lab_peak">Vrh: %1$d Hz (%2$.1f dB)</string>
+    <string name="audio_lab_no_audio">Čekanje reprodukcije zvuka…</string>
+    <string name="audio_lab_phase_mono">Mono (+1.0)</string>
+    <string name="audio_lab_phase_stereo">Stereo (0.0)</string>
+    <string name="audio_lab_phase_antiphase">Kontrafaza (-1.0)</string>
 </resources>

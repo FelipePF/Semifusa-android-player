@@ -273,4 +273,22 @@
     <string name="connection_internal_device">Internal Device</string>
     <string name="codec_system_mixer">System Audio Mixer</string>
     <string name="audio_specs_format">%1$s kHz • %2$d-bit</string>
+
+    <string name="audio_lab">Audio Lab</string>
+    <string name="audio_lab_desc">Real-time oscilloscope, spectrum, waveform split, and goniometer</string>
+    <string name="audio_lab_tab_all">Quad View</string>
+    <string name="audio_lab_tab_oscilloscope">Oscilloscope</string>
+    <string name="audio_lab_tab_spectrogram">Spectrum</string>
+    <string name="audio_lab_tab_waveform">Waveform Split</string>
+    <string name="audio_lab_tab_goniometer">Goniometer</string>
+    <string name="audio_lab_main">Master (Full Band)</string>
+    <string name="audio_lab_low">Low (&lt; 250 Hz)</string>
+    <string name="audio_lab_mid">Mid (250 Hz - 4 kHz)</string>
+    <string name="audio_lab_high">High (&gt; 4 kHz)</string>
+    <string name="audio_lab_stereo_correlation">Phase Correlation</string>
+    <string name="audio_lab_peak">Peak: %1$d Hz (%2$.1f dB)</string>
+    <string name="audio_lab_no_audio">Waiting for audio playback…</string>
+    <string name="audio_lab_phase_mono">Mono (+1.0)</string>
+    <string name="audio_lab_phase_stereo">Stereo (0.0)</string>
+    <string name="audio_lab_phase_antiphase">Anti-phase (-1.0)</string>
 </resources>
