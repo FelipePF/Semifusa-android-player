@@ -24,6 +24,7 @@ val Res.string.action_mute_volume get() = R.string.action_mute_volume
 val Res.string.action_max_volume get() = R.string.action_max_volume
 val Res.string.action_play_next get() = R.string.action_play_next
 val Res.string.action_add_to_queue get() = R.string.action_add_to_queue
+val Res.string.action_remove_from_queue get() = R.string.action_remove_from_queue
 val Res.string.action_play_album get() = R.string.action_play_album
 val Res.string.action_play_artist get() = R.string.action_play_artist
 val Res.string.action_go_to_previous_song get() = R.string.action_go_to_previous_song
@@ -197,6 +198,9 @@ val Res.string.sleep_timer_cancel get() = R.string.sleep_timer_cancel
 val Res.string.sleep_timer_active get() = R.string.sleep_timer_active
 val Res.string.toast_sleep_timer_set get() = R.string.toast_sleep_timer_set
 val Res.string.toast_sleep_timer_canceled get() = R.string.toast_sleep_timer_canceled
+val Res.string.sleep_timer_presets get() = R.string.sleep_timer_presets
+val Res.string.sleep_timer_custom_slider get() = R.string.sleep_timer_custom_slider
+val Res.string.sleep_timer_start get() = R.string.sleep_timer_start
 
 val Res.string.settings_parametric_eq get() = R.string.settings_parametric_eq
 val Res.string.settings_peq_tab_desc get() = R.string.settings_peq_tab_desc

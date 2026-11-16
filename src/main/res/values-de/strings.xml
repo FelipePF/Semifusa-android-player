@@ -15,6 +15,7 @@
     <string name="action_max_volume">Maximale Lautstärke</string>
     <string name="action_play_next">Als nächstes abspielen</string>
     <string name="action_add_to_queue">Zur Warteschlange hinzufügen</string>
+    <string name="action_remove_from_queue">Aus der Warteschlange entfernen</string>
     <string name="action_play_album">Album abspielen</string>
     <string name="action_play_artist">Künstler abspielen</string>
     <string name="action_go_to_previous_song">Vorherigen Song abspielen</string>
@@ -202,6 +203,9 @@
     <string name="sleep_timer_active">Aktiv: %1$s verbleibend</string>
     <string name="toast_sleep_timer_set">Sleep-Timer auf %1$d Minuten eingestellt</string>
     <string name="toast_sleep_timer_canceled">Sleep-Timer deaktiviert</string>
+    <string name="sleep_timer_presets">Voreinstellungen</string>
+    <string name="sleep_timer_custom_slider">Zeit manuell einstellen</string>
+    <string name="sleep_timer_start">Timer starten (%1$d Min.)</string>
 
     <string name="settings_parametric_eq">Parametrischer Equalizer</string>
     <string name="settings_peq_tab_desc">Audiophile 8-Band-RBJ-Biquad-Filter mit interaktiver Kurve</string>

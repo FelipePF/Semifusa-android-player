@@ -16,6 +16,7 @@
     <string name="action_max_volume">Max volume</string>
     <string name="action_play_next">Play next</string>
     <string name="action_add_to_queue">Add to queue</string>
+    <string name="action_remove_from_queue">Remove from queue</string>
     <string name="action_play_album">Play album</string>
     <string name="action_play_artist">Play artist</string>
     <string name="action_go_to_previous_song">Play next song</string>
@@ -204,6 +205,9 @@
     <string name="sleep_timer_active">Active: %1$s remaining</string>
     <string name="toast_sleep_timer_set">Sleep timer set for %1$d minutes</string>
     <string name="toast_sleep_timer_canceled">Sleep timer turned off</string>
+    <string name="sleep_timer_presets">Presets</string>
+    <string name="sleep_timer_custom_slider">Set time manually</string>
+    <string name="sleep_timer_start">Start timer (%1$d min)</string>
 
     <string name="settings_parametric_eq">Parametric equalizer</string>
     <string name="settings_peq_tab_desc">Audiophile-grade 8-band RBJ biquad filters with interactive curve</string>

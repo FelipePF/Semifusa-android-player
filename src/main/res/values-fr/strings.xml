@@ -15,6 +15,7 @@
     <string name="action_max_volume">Volume maximum</string>
     <string name="action_play_next">Jouer suivant</string>
     <string name="action_add_to_queue">Ajouter à la file</string>
+    <string name="action_remove_from_queue">Retirer de la file d\'attente</string>
     <string name="action_play_album">Jouer l\'album</string>
     <string name="action_play_artist">Jouer l\'artiste</string>
     <string name="action_go_to_previous_song">Jouer le morceau suivant</string>
@@ -202,6 +203,9 @@
     <string name="sleep_timer_active">Actif : %1$s restant</string>
     <string name="toast_sleep_timer_set">Minuteur défini sur %1$d minutes</string>
     <string name="toast_sleep_timer_canceled">Minuteur désactivé</string>
+    <string name="sleep_timer_presets">Préréglages</string>
+    <string name="sleep_timer_custom_slider">Définir l\'heure manuellement</string>
+    <string name="sleep_timer_start">Démarrer le minuteur (%1$d min)</string>
 
     <string name="settings_parametric_eq">Égaliseur paramétrique</string>
     <string name="settings_peq_tab_desc">Filtres biquad RBJ à 8 bandes de qualité audiophile avec courbe interactive</string>
