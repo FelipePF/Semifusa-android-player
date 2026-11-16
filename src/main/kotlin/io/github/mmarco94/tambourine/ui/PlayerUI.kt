@@ -11,7 +11,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
@@ -29,17 +28,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -102,7 +98,6 @@ fun PlayerUI(
     val player = playerController.current
     val queue = player.queue
     val song = queue?.currentSong
-    val theme by Preferences.theme.state
     val albumCoverStyle by Preferences.albumCoverStyle.state
     val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
     val shouldMoveControlsToBottom = selectedPanel != null && selectPanel != null
@@ -123,70 +118,16 @@ fun PlayerUI(
                 )
             }
         } else {
-            val maxCoverHeight = (totalHeight - 290.dp).coerceAtLeast(180.dp)
-            val coverHeight = if (totalHeight > ALBUM_COVER_MIN_TOTAL_HEIGHT) {
-                totalWidth.coerceAtMost(maxCoverHeight)
-            } else 0.dp
-
-            // Seamless blurred album cover reflection (Apple Music style)
-            // Active for all themes with blur (AUTO, LIGHT, DARK, WINE — all except AMOLED)
-            // when album cover style is set to Full.
-            // Vertically mirrors the cover beneath coverHeight, aligning its top pixels with the
-            // bottom-most pixels of the album cover for an organic, uninterrupted visual bleed.
-            if (isFullCover && theme != TambourineTheme.UserPreference.AMOLED && song.cover != null && coverHeight > 0.dp) {
-                val extensionHeight = totalHeight - coverHeight
-                if (extensionHeight > 0.dp) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(extensionHeight)
-                            .offset(y = coverHeight)
-                            .clipToBounds()
-                    ) {
-                        FadeIn(
-                            targetState = song.cover,
-                            duration = 300.milliseconds,
-                        ) { currentCover ->
-                            Image(
-                                bitmap = currentCover.previewImage,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        scaleY = -1f // Inverts vertically: bottom pixel row is now top pixel row!
-                                    }
-                                    .blur(48.dp),
-                                contentScale = ContentScale.Crop,
-                                alignment = Alignment.BottomCenter,
-                                filterQuality = FilterQuality.Medium,
-                            )
-                        }
-
-                        // Gradient tint matching the theme background to preserve sharp control text contrast
-                        val bgTheme = MaterialTheme.colorScheme.background
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            bgTheme.copy(alpha = 0.25f),
-                                            bgTheme.copy(alpha = 0.60f),
-                                            bgTheme.copy(alpha = 0.85f),
-                                        )
-                                    )
-                                )
-                        )
-                    }
-                }
-            }
-
             Column(
                 if (isFullCover) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Top,
             ) {
-                if (coverHeight > 0.dp) {
+                if (totalHeight > ALBUM_COVER_MIN_TOTAL_HEIGHT) {
+                    // Universal 1:1 square cover sizing (both folded and unfolded)
+                    // Capped by remaining space so it never clips or pushes controls
+                    val maxCoverHeight = (totalHeight - 290.dp).coerceAtLeast(180.dp)
+                    val coverHeight = totalWidth.coerceAtMost(maxCoverHeight)
                     Box(
                         Modifier.fillMaxWidth().height(coverHeight),
                         contentAlignment = if (isFullCover) Alignment.BottomCenter else Alignment.Center
@@ -406,7 +347,6 @@ private fun CoverOrLyrics(
     isFull: Boolean = false,
 ) {
     val cs = rememberCoroutineScope()
-    val theme by Preferences.theme.state
     Box(
         modifier = modifier,
         contentAlignment = if (isFull) Alignment.BottomCenter else Alignment.Center
@@ -481,24 +421,6 @@ private fun CoverOrLyrics(
                                 )
                             }
                         }
-                    }
-
-                    // Apple Music-style soft dissolve at bottom seam of full album cover
-                    if (isFull && theme != TambourineTheme.UserPreference.AMOLED) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(24.dp)
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            MaterialTheme.colorScheme.background.copy(alpha = 0.25f)
-                                        )
-                                    )
-                                )
-                        )
                     }
                 }
             }
