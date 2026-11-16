@@ -396,7 +396,40 @@ private fun QuadVisualizerView(
                             .fillMaxHeight(),
                         onClick = { onSelectTab(AudioLabTab.WAVEFORM_SPLIT) }
                     ) {
-                        WaveformSplitCanvas(snapshot = snapshot, isCompact = true)
+                        Box(Modifier.fillMaxSize()) {
+                            WaveformSplitCanvas(snapshot = snapshot, isCompact = true)
+                            // Compact color indicators (M, L, M, H) in the top-right
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                listOf(
+                                    "M" to Color.White,
+                                    "L" to ColorViolet,
+                                    "M" to ColorAmber,
+                                    "H" to ColorCyan
+                                ).forEach { (label, col) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(11.dp)
+                                            .background(DarkStudioBg.copy(alpha = 0.85f), CircleShape)
+                                            .border(0.6.dp, col, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 6.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = col
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -794,15 +827,64 @@ private fun DetailedWaveformSplitView(snapshot: AudioLabSnapshot) {
                 .fillMaxSize()
                 .padding(10.dp)
         ) {
-            Text(
-                text = stringResource(Res.string.audio_lab_tab_waveform),
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                ),
-                modifier = Modifier.padding(bottom = 6.dp)
-            )
+            // Header with title and descriptive subtitle
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+            ) {
+                Text(
+                    text = stringResource(Res.string.audio_lab_tab_waveform),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(Res.string.audio_lab_waveform_desc),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = TextMutedColor,
+                        fontSize = 11.sp,
+                        lineHeight = 14.sp
+                    )
+                )
+            }
 
+            // Legend header cards displaying all 4 spectral bands
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                WaveformLegendPill(
+                    name = "Master",
+                    freq = "20Hz - 20kHz",
+                    color = Color.White,
+                    modifier = Modifier.weight(1f)
+                )
+                WaveformLegendPill(
+                    name = "Low",
+                    freq = "< 250Hz",
+                    color = ColorViolet,
+                    modifier = Modifier.weight(1f)
+                )
+                WaveformLegendPill(
+                    name = "Mid",
+                    freq = "250Hz - 4k",
+                    color = ColorAmber,
+                    modifier = Modifier.weight(1f)
+                )
+                WaveformLegendPill(
+                    name = "High",
+                    freq = "> 4kHz",
+                    color = ColorCyan,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Canvas container with overlaid band badges on each strip
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -811,6 +893,106 @@ private fun DetailedWaveformSplitView(snapshot: AudioLabSnapshot) {
                     .background(DarkStudioBg)
             ) {
                 WaveformSplitCanvas(snapshot = snapshot, isCompact = false)
+
+                // 4 Overlay studio badges anchored to each strip
+                Column(modifier = Modifier.fillMaxSize()) {
+                    val bandInfos = listOf(
+                        Triple(stringResource(Res.string.audio_lab_main), stringResource(Res.string.audio_lab_band_master_desc), Color.White),
+                        Triple(stringResource(Res.string.audio_lab_low), stringResource(Res.string.audio_lab_band_low_desc), ColorViolet),
+                        Triple(stringResource(Res.string.audio_lab_mid), stringResource(Res.string.audio_lab_band_mid_desc), ColorAmber),
+                        Triple(stringResource(Res.string.audio_lab_high), stringResource(Res.string.audio_lab_band_high_desc), ColorCyan),
+                    )
+
+                    for (band in bandInfos) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.TopStart
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = DarkStudioBg.copy(alpha = 0.82f),
+                                border = BorderStroke(0.8.dp, band.third.copy(alpha = 0.35f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .background(band.third, CircleShape)
+                                    )
+                                    Text(
+                                        text = band.first,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.sp,
+                                            color = band.third
+                                        )
+                                    )
+                                    Text(
+                                        text = "• ${band.second}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 8.5.sp,
+                                            color = TextMutedColor
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaveformLegendPill(
+    name: String,
+    freq: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = DarkStudioBg,
+        border = BorderStroke(1.dp, color.copy(alpha = 0.3f)),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(color, CircleShape)
+            )
+            Spacer(Modifier.width(4.dp))
+            Column {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 9.sp,
+                        color = color
+                    ),
+                    maxLines = 1
+                )
+                Text(
+                    text = freq,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 7.5.sp,
+                        color = TextMutedColor
+                    ),
+                    maxLines = 1
+                )
             }
         }
     }

@@ -292,4 +292,9 @@
     <string name="audio_lab_phase_mono">Mono (+1.0)</string>
     <string name="audio_lab_phase_stereo">Stereo (0.0)</string>
     <string name="audio_lab_phase_antiphase">Kontrafaza (-1.0)</string>
+    <string name="audio_lab_waveform_desc">Analiza spektralnog valnog oblika u stvarnom vremenu podijeljena u 4 frekvencijska pojasa</string>
+    <string name="audio_lab_band_master_desc">Puni opseg (20 Hz - 20 kHz)</string>
+    <string name="audio_lab_band_low_desc">Podbas i bas (&lt; 250 Hz)</string>
+    <string name="audio_lab_band_mid_desc">Srednji tonovi i vokali (250 Hz - 4 kHz)</string>
+    <string name="audio_lab_band_high_desc">Visoki tonovi i zrak (&gt; 4 kHz)</string>
 </resources>

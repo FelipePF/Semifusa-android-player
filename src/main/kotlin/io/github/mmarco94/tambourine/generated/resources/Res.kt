@@ -284,6 +284,11 @@ val Res.string.audio_lab_no_audio get() = R.string.audio_lab_no_audio
 val Res.string.audio_lab_phase_mono get() = R.string.audio_lab_phase_mono
 val Res.string.audio_lab_phase_stereo get() = R.string.audio_lab_phase_stereo
 val Res.string.audio_lab_phase_antiphase get() = R.string.audio_lab_phase_antiphase
+val Res.string.audio_lab_waveform_desc get() = R.string.audio_lab_waveform_desc
+val Res.string.audio_lab_band_master_desc get() = R.string.audio_lab_band_master_desc
+val Res.string.audio_lab_band_low_desc get() = R.string.audio_lab_band_low_desc
+val Res.string.audio_lab_band_mid_desc get() = R.string.audio_lab_band_mid_desc
+val Res.string.audio_lab_band_high_desc get() = R.string.audio_lab_band_high_desc
 
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue

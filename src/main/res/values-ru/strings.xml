@@ -292,4 +292,9 @@
     <string name="audio_lab_phase_mono">Моно (+1.0)</string>
     <string name="audio_lab_phase_stereo">Стерео (0.0)</string>
     <string name="audio_lab_phase_antiphase">Противофаза (-1.0)</string>
+    <string name="audio_lab_waveform_desc">Анализ спектральной формы волны в реальном времени, разделенный на 4 частотных диапазона</string>
+    <string name="audio_lab_band_master_desc">Полный диапазон (20 Гц - 20 кГц)</string>
+    <string name="audio_lab_band_low_desc">Саб-бас и басы (&lt; 250 Гц)</string>
+    <string name="audio_lab_band_mid_desc">Средние частоты и вокал (250 Гц - 4 кГц)</string>
+    <string name="audio_lab_band_high_desc">Высокие частоты и блеск (&gt; 4 кГц)</string>
 </resources>

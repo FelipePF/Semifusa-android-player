@@ -289,4 +289,9 @@
     <string name="audio_lab_phase_mono">Mono (+1.0)</string>
     <string name="audio_lab_phase_stereo">Stéréo (0.0)</string>
     <string name="audio_lab_phase_antiphase">Anti-phase (-1.0)</string>
+    <string name="audio_lab_waveform_desc">Analyse de forme d\'onde spectrale en temps réel divisée en 4 bandes de fréquences</string>
+    <string name="audio_lab_band_master_desc">Bande totale (20 Hz - 20 kHz)</string>
+    <string name="audio_lab_band_low_desc">Sub-basses &amp; Basses (&lt; 250 Hz)</string>
+    <string name="audio_lab_band_mid_desc">Médiums &amp; Voix (250 Hz - 4 kHz)</string>
+    <string name="audio_lab_band_high_desc">Aigus &amp; Brillance (&gt; 4 kHz)</string>
 </resources>

@@ -291,4 +291,9 @@
     <string name="audio_lab_phase_mono">Mono (+1.0)</string>
     <string name="audio_lab_phase_stereo">Stereo (0.0)</string>
     <string name="audio_lab_phase_antiphase">Anti-phase (-1.0)</string>
+    <string name="audio_lab_waveform_desc">Real-time 4-band spectral waveform analysis across individual frequency ranges</string>
+    <string name="audio_lab_band_master_desc">Full Band (20 Hz - 20 kHz)</string>
+    <string name="audio_lab_band_low_desc">Sub-bass &amp; Bass (&lt; 250 Hz)</string>
+    <string name="audio_lab_band_mid_desc">Midrange &amp; Vocals (250 Hz - 4 kHz)</string>
+    <string name="audio_lab_band_high_desc">Treble &amp; Air (&gt; 4 kHz)</string>
 </resources>

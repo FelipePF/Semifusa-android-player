@@ -291,4 +291,9 @@
     <string name="audio_lab_phase_mono">Mono (+1.0)</string>
     <string name="audio_lab_phase_stereo">Estéreo (0.0)</string>
     <string name="audio_lab_phase_antiphase">Anti-fase (-1.0)</string>
+    <string name="audio_lab_waveform_desc">Análisis de forma de onda espectral en tiempo real dividido en 4 rangos de frecuencia</string>
+    <string name="audio_lab_band_master_desc">Banda completa (20 Hz - 20 kHz)</string>
+    <string name="audio_lab_band_low_desc">Subgraves y Graves (&lt; 250 Hz)</string>
+    <string name="audio_lab_band_mid_desc">Medios y Voces (250 Hz - 4 kHz)</string>
+    <string name="audio_lab_band_high_desc">Agudos y Brillo (&gt; 4 kHz)</string>
 </resources>
