@@ -133,20 +133,11 @@ class PlayerController(
     val position by derivedStateOf { observableState.position }
 
     private val parametricEqAudioProcessor = ParametricEqAudioProcessor().apply {
-        ParametricEqManager.attachProcessor(this)
-    }
-
-    private val spatialAudioProcessor = SpatialAudioProcessor().apply {
-        isEnabled = Preferences.spatialAudioEnabled.get()
-        mode = SpatialAudioProcessor.Mode.fromId(Preferences.spatialAudioMode.get())
-        strength = Preferences.spatialAudioStrength.get()
-    }
-
-    private val monoAudioProcessor = MonoAudioProcessor().apply {
+        isSpatialEnabled = Preferences.spatialAudioEnabled.get()
+        spatialMode = SpatialAudioMode.fromId(Preferences.spatialAudioMode.get())
+        spatialStrength = Preferences.spatialAudioStrength.get()
         isMonoEnabled = Preferences.monoAudio.get()
-    }
-
-    private val audioLabAudioProcessor = AudioLabAudioProcessor().apply {
+        ParametricEqManager.attachProcessor(this)
         AudioLabManager.attachProcessor(this)
     }
 
@@ -161,14 +152,7 @@ class PlayerController(
                 return DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(
-                        arrayOf(
-                            parametricEqAudioProcessor,
-                            spatialAudioProcessor,
-                            monoAudioProcessor,
-                            audioLabAudioProcessor,
-                        )
-                    )
+                    .setAudioProcessors(arrayOf(parametricEqAudioProcessor))
                     .build()
             }
         }
@@ -526,25 +510,25 @@ class PlayerController(
 
         coroutineScope.launch {
             Preferences.monoAudio.flow.collect { isMono ->
-                monoAudioProcessor.isMonoEnabled = isMono
+                parametricEqAudioProcessor.isMonoEnabled = isMono
             }
         }
 
         coroutineScope.launch {
             Preferences.spatialAudioEnabled.flow.collect { enabled ->
-                spatialAudioProcessor.isEnabled = enabled
+                parametricEqAudioProcessor.isSpatialEnabled = enabled
             }
         }
 
         coroutineScope.launch {
             Preferences.spatialAudioMode.flow.collect { modeId ->
-                spatialAudioProcessor.mode = SpatialAudioProcessor.Mode.fromId(modeId)
+                parametricEqAudioProcessor.spatialMode = SpatialAudioMode.fromId(modeId)
             }
         }
 
         coroutineScope.launch {
             Preferences.spatialAudioStrength.flow.collect { str ->
-                spatialAudioProcessor.strength = str
+                parametricEqAudioProcessor.spatialStrength = str
             }
         }
 

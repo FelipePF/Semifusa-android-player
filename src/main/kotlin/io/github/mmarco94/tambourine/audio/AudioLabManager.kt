@@ -41,7 +41,7 @@ object AudioLabManager {
     private const val LISSAJOUS_POINTS = 256
     private const val SPECTRUM_BANDS = 64
 
-    private var audioProcessor: AudioLabAudioProcessor? = null
+    private var audioProcessor: ParametricEqAudioProcessor? = null
 
     @Volatile
     private var isActive: Boolean = false
@@ -53,7 +53,9 @@ object AudioLabManager {
     // Pre-allocated circular sample buffers
     private val ringLeft = FloatArray(RING_SIZE)
     private val ringRight = FloatArray(RING_SIZE)
+    @Volatile
     private var writeHead = 0
+    @Volatile
     private var currentSampleRate = 48000
 
     // FFT pre-allocated buffers and lookup tables
@@ -118,16 +120,16 @@ object AudioLabManager {
         }
     }
 
-    fun attachProcessor(processor: AudioLabAudioProcessor) {
+    fun attachProcessor(processor: ParametricEqAudioProcessor) {
         audioProcessor = processor
-        processor.isCapturing = isActive
+        processor.isLabCapturing = isActive
     }
 
     @Synchronized
     fun setActive(active: Boolean) {
         if (isActive == active) return
         isActive = active
-        audioProcessor?.isCapturing = active
+        audioProcessor?.isLabCapturing = active
 
         if (active) {
             startAnalysisLoop()
@@ -217,6 +219,22 @@ object AudioLabManager {
             }
         }
 
+        writeHead = head
+    }
+
+    /**
+     * Zero-copy tap directly from the unified 64-bit DSP block buffers when DSP is active.
+     */
+    fun feedAudioBlock(left: DoubleArray, right: DoubleArray, frames: Int, sampleRate: Int) {
+        if (!isActive) return
+        if (sampleRate > 0) currentSampleRate = sampleRate
+        var head = writeHead
+        val mask = RING_SIZE - 1
+        for (i in 0 until frames) {
+            ringLeft[head] = left[i].toFloat().coerceIn(-1.0f, 1.0f)
+            ringRight[head] = right[i].toFloat().coerceIn(-1.0f, 1.0f)
+            head = (head + 1) and mask
+        }
         writeHead = head
     }
 

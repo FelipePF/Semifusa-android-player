@@ -42,7 +42,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import io.github.mmarco94.tambourine.audio.AudioOutputMonitor
-import io.github.mmarco94.tambourine.audio.SpatialAudioProcessor
 import io.github.mmarco94.tambourine.audio.WaveformPreloader
 import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.generated.resources.*
