@@ -130,7 +130,14 @@ data class SongQueue(
 
     fun updateLibrary(library: Library): SongQueue {
         // Note: by design, this doesn't remove the song that is currently playing
-        val newMap: Map<SongKey, Song> = mapOf(currentSongKey to currentSong) + library.songsByKey
+        val newMap: Map<SongKey, Song> = if (library.songsByKey[currentSongKey] == currentSong) {
+            library.songsByKey
+        } else {
+            HashMap<SongKey, Song>(library.songsByKey.size + 1).apply {
+                putAll(library.songsByKey)
+                put(currentSongKey, currentSong)
+            }
+        }
 
         // This is complicated because I need to maintain the position
         var newPosition = position

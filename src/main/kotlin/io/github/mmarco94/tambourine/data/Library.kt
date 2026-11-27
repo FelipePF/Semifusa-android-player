@@ -10,11 +10,50 @@ import net.bjoernpetersen.m3u.model.M3uEntry
 import net.bjoernpetersen.m3u.model.MediaPath
 import net.bjoernpetersen.m3u.model.MediaUrl
 import java.nio.file.Path
+import java.text.Normalizer
 import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 import kotlin.time.Duration
 
 private val logger = KotlinLogging.logger {}
+
+/**
+ * Fast allocation-light lowercase + diacritic stripping for search indexing and query tokens.
+ * Pure ASCII strings take a fast path without invoking Unicode NFD decomposition.
+ */
+internal fun normalizeForSearch(input: String): String {
+    if (input.isEmpty()) return ""
+    var hasNonAscii = false
+    var hasUpperAscii = false
+    for (i in 0 until input.length) {
+        val c = input[i].code
+        if (c > 0x7F) {
+            hasNonAscii = true
+            break
+        } else if (c in 0x41..0x5A) {
+            hasUpperAscii = true
+        }
+    }
+    if (!hasNonAscii) {
+        if (!hasUpperAscii) return input
+        val chars = CharArray(input.length)
+        for (i in 0 until input.length) {
+            val c = input[i].code
+            chars[i] = if (c in 0x41..0x5A) (c + 32).toChar() else c.toChar()
+        }
+        return String(chars)
+    }
+    val decomposed = Normalizer.normalize(input, Normalizer.Form.NFD)
+    val sb = StringBuilder(decomposed.length)
+    for (i in 0 until decomposed.length) {
+        val ch = decomposed[i]
+        val type = Character.getType(ch).toByte()
+        if (type != Character.NON_SPACING_MARK && type != Character.COMBINING_SPACING_MARK) {
+            sb.append(ch.lowercaseChar())
+        }
+    }
+    return sb.toString()
+}
 
 private val IMAGES_HIGH_PRIORITY = listOf("cover", "folder", "album", "front")
 private val IMAGES_LOW_PRIORITY = listOf("back", "disc", "artist")
@@ -85,17 +124,19 @@ data class Song(
         return other is Song && hashCode == other.hashCode && super.equals(other)
     }
 
-    private fun matches(queryFilter: String): Boolean {
-        return title.contains(queryFilter, ignoreCase = true) ||
-                this.album.title.contains(queryFilter, ignoreCase = true) ||
-                this.artist.name.contains(queryFilter, ignoreCase = true)
+    // Precomputed single search hay-stack (title + album + artist, lowercase & accent-stripped)
+    private val normalizedSearchText: String =
+        "${normalizeForSearch(title)}\n${normalizeForSearch(album.title)}\n${normalizeForSearch(artist.name)}"
+
+    private fun matchesNormalized(normalizedToken: String): Boolean {
+        return normalizedSearchText.indexOf(normalizedToken) >= 0
     }
 
-    fun matches(artist: ArtistKey?, album: AlbumKey?, playlist: Playlist?, queryFilter: List<String>): Boolean {
+    fun matches(artist: ArtistKey?, album: AlbumKey?, playlist: Playlist?, normalizedQueryTokens: List<String>): Boolean {
         return (artist == null || this.artist.uniqueKey == artist) &&
                 (album == null || this.album.uniqueKey == album) &&
                 (playlist == null || this.uniqueKey in playlist.songSet) &&
-                (queryFilter.all { matches(it) })
+                (normalizedQueryTokens.all { matchesNormalized(it) })
     }
 }
 
@@ -124,9 +165,15 @@ data class Library(
         if (artist == null && album == null && playlist == null && query.isEmpty()) {
             return this
         }
-        val playlist = playlists.singleOrNull { it.uniqueKey == playlist }
-        val queryFilter = query.split(queryStringDelimiters)
-        val songs = songs.filter { it.matches(artist, album, playlist, queryFilter) }
+        val targetPlaylist = if (playlist != null) playlists.singleOrNull { it.uniqueKey == playlist } else null
+        val queryFilter = if (query.isEmpty()) {
+            emptyList()
+        } else {
+            query.split(queryStringDelimiters).mapNotNull { token ->
+                normalizeForSearch(token).takeIf { it.isNotEmpty() }
+            }
+        }
+        val songs = songs.filter { it.matches(artist, album, targetPlaylist, queryFilter) }
         val songsByAlbum = songs.groupBy { it.album }
         val songsByArtist = songs.groupBy { it.artist }
         return Library(

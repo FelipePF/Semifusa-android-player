@@ -12,6 +12,16 @@ data class SongQueueController(
     val player: PlayerController,
     val onAction: () -> Unit = {},
 ) {
+    private fun mergeSongsByKey(base: Map<SongKey, Song>, extra: List<Song>): Map<SongKey, Song> {
+        if (extra.all { it.uniqueKey in base }) return base
+        val copy = HashMap<SongKey, Song>(base.size + extra.size)
+        copy.putAll(base)
+        for (s in extra) {
+            copy[s.uniqueKey] = s
+        }
+        return copy
+    }
+
     fun play(song: Song, shuffle: Boolean? = null) {
         val albumSongs = sortedLibrary.songsByAlbum[song.album]
             ?: sortedLibrary.songsByAlbum.entries.firstOrNull { it.key.uniqueKey == song.album.uniqueKey }?.value
@@ -25,7 +35,7 @@ data class SongQueueController(
                     SongQueue(
                         originalSongs = targetSongs,
                         songs = targetSongs,
-                        songsByKey = sortedLibrary.songsByKey + albumSongs.associateBy { it.uniqueKey },
+                        songsByKey = mergeSongsByKey(sortedLibrary.songsByKey, albumSongs),
                         position = targetSongs.indexOf(song.uniqueKey).takeIf { it >= 0 } ?: 0,
                         repeatMode = queue?.repeatMode ?: RepeatMode.DEFAULT,
                     )
@@ -59,9 +69,9 @@ data class SongQueueController(
             player.transformQueue { queue ->
                 val songKeys = songs.map { it.uniqueKey }
                 val queue = SongQueue(
-                    originalSongs = songs.map { it.uniqueKey },
+                    originalSongs = songKeys,
                     songs = songKeys,
-                    songsByKey = sortedLibrary.songsByKey + songs.associateBy { it.uniqueKey },
+                    songsByKey = mergeSongsByKey(sortedLibrary.songsByKey, songs),
                     position = if (song == null) if (shuffle) songs.indices.random() else 0 else songs.indexOf(song),
                     repeatMode = queue?.repeatMode ?: RepeatMode.DEFAULT,
                 ).maybeShuffled(shuffle)

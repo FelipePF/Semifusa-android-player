@@ -79,7 +79,19 @@ fun SongQueueUI(
             }
         }
     } else {
-        val controller = SongQueueController(cs, sortedLibrary, queue.originalSongs, player)
+        val controller = remember(cs, sortedLibrary, queue.originalSongs, player) {
+            SongQueueController(cs, sortedLibrary, queue.originalSongs, player)
+        }
+        val totalLength = remember(queue.songs, queue.songsByKey) {
+            queue.songs.sumOfDuration { queue.songsByKey[it]?.length ?: kotlin.time.Duration.ZERO }
+        }.format()
+        val remaining = queue.remainingSongs
+        val remainingLength = remember(remaining, queue.songsByKey) {
+            remaining.sumOfDuration { queue.songsByKey[it]?.length ?: kotlin.time.Duration.ZERO }
+        }.format()
+        val resolveSong = remember(queue.songsByKey, sortedLibrary.songsByKey) {
+            { key: SongKey -> queue.songsByKey[key] ?: sortedLibrary.songsByKey[key] }
+        }
 
         Column(modifier.fillMaxSize()) {
             WindowDraggableArea {
@@ -97,13 +109,10 @@ fun SongQueueUI(
                     Column(Modifier.weight(1f)) {
                         val songsInQueueStr =
                             pluralStringResource(Res.plurals.n_songs_in_queue, queue.songs.size, queue.songs.size)
-                        val totalLength = queue.songs.sumOfDuration { queue.songsByKey.getValue(it).length }.format()
                         SingleLineText("$songsInQueueStr • $totalLength", style = MaterialTheme.typography.bodyMedium)
 
-                        val remaining = queue.remainingSongs
                         val songsRemainingStr =
                             pluralStringResource(Res.plurals.n_songs_remaining, remaining.size, remaining.size)
-                        val remainingLength = remaining.sumOfDuration { queue.songsByKey.getValue(it).length }.format()
                         SingleLineText(
                             "$songsRemainingStr • $remainingLength", style = MaterialTheme.typography.bodyMedium
                         )
@@ -127,7 +136,7 @@ fun SongQueueUI(
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 ReorderableQueueList(
                     queueSongs = queue.songs,
-                    songsByKey = queue.songsByKey + sortedLibrary.songsByKey,
+                    resolveSong = resolveSong,
                     currentSongKey = queue.currentSongKey,
                     currentQueuePosition = queue.position,
                     controller = controller,
@@ -175,7 +184,7 @@ fun SongQueueUI(
 @Composable
 private fun ReorderableQueueList(
     queueSongs: List<SongKey>,
-    songsByKey: Map<SongKey, Song>,
+    resolveSong: (SongKey) -> Song?,
     currentSongKey: SongKey,
     currentQueuePosition: Int,
     controller: SongQueueController,
@@ -305,7 +314,7 @@ private fun ReorderableQueueList(
             items = queueEntries,
             key = { _, item -> item.id }
         ) { index, item ->
-            val song = songsByKey[item.songKey]
+            val song = resolveSong(item.songKey)
             val isBeingDragged = index == draggedIndex
             val isCurrentSong = item.songKey == currentSongKey && index == currentQueuePosition
 

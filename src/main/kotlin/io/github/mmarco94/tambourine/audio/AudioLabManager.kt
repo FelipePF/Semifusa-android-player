@@ -12,6 +12,7 @@ import kotlin.math.*
 
 /**
  * Snapshot containing all real-time analysis data for Audio Lab visualizers.
+ * Instances are pooled in a triple-buffered ring to eliminate GC allocations at 60 FPS.
  */
 class AudioLabSnapshot(
     val leftWaveform: FloatArray = FloatArray(512),
@@ -21,23 +22,25 @@ class AudioLabSnapshot(
     val midWaveform: FloatArray = FloatArray(512),
     val highWaveform: FloatArray = FloatArray(512),
     val spectrumBands: FloatArray = FloatArray(64),
-    val peakFreqHz: Float = 0f,
-    val peakDb: Float = -100f,
-    val phaseCorrelation: Float = 1f,
+    var peakFreqHz: Float = 0f,
+    var peakDb: Float = -100f,
+    var phaseCorrelation: Float = 1f,
     val lissajousX: FloatArray = FloatArray(256),
     val lissajousY: FloatArray = FloatArray(256),
-    val hasAudio: Boolean = false,
+    var hasAudio: Boolean = false,
+    var frameSeq: Long = 0L,
 )
 
 /**
  * High-performance, bit-scrubbed Audio Lab manager.
- * Completely ceases computation and detaches memory when Audio Lab is not active.
+ * Completely ceases computation and detaches active loops when Audio Lab is closed.
  */
 object AudioLabManager {
 
     private const val RING_SIZE = 4096
     private const val FFT_SIZE = 1024
     private const val WAVE_POINTS = 512
+    private const val WARMUP_POINTS = 512
     private const val LISSAJOUS_POINTS = 256
     private const val SPECTRUM_BANDS = 64
 
@@ -47,6 +50,11 @@ object AudioLabManager {
     private var isActive: Boolean = false
 
     private val emptySnapshot = AudioLabSnapshot()
+    // Triple-buffered snapshot pool: 3 distinct object references rotated per frame -> 0 allocations at 60 FPS
+    private val snapshotPool = Array(3) { AudioLabSnapshot() }
+    private var poolIndex = 0
+    private var frameCounter = 0L
+
     private val _snapshotFlow = MutableStateFlow(emptySnapshot)
     val snapshotFlow: StateFlow<AudioLabSnapshot> = _snapshotFlow.asStateFlow()
 
@@ -69,17 +77,31 @@ object AudioLabManager {
     // Spectrum decay buffer for smooth analog ballistics
     private val decayedBands = FloatArray(SPECTRUM_BANDS)
 
-    // Precomputed log band boundaries
+    // Dynamic log band boundaries (recomputed whenever sampleRate changes)
     private val bandBinIndices = IntArray(SPECTRUM_BANDS + 1)
+    private var lastBinSampleRate = -1
+
+    // Cached pre-normalized biquad coefficients for 3-band Waveform Split
+    private var lastFilterSampleRate = -1
+    private var b0Low = 0f
+    private var b1Low = 0f
+    private var b2Low = 0f
+    private var a1Low = 0f
+    private var a2Low = 0f
+    private var b0High = 0f
+    private var b1High = 0f
+    private var b2High = 0f
+    private var a1High = 0f
+    private var a2High = 0f
 
     // Dedicated single-threaded dispatcher for analysis when active
-    @OptIn(DelicateCoroutinesApi::class)
     private val analysisScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     private var analysisJob: Job? = null
 
     // Pre-allocated scratch analysis buffers (eliminates GC churn at 60 FPS)
     private val rawL = FloatArray(FFT_SIZE)
     private val rawR = FloatArray(FFT_SIZE)
+    private val warmupMono = FloatArray(WARMUP_POINTS)
 
     init {
         // 1. Precompute Hanning window
@@ -109,15 +131,54 @@ object AudioLabManager {
             sinTable[i] = sin(angle).toFloat()
         }
 
-        // 4. Precompute logarithmic band index mapping (20 Hz - 20,000 Hz)
+        // 4. Initialize log band index mapping & waveform split filter coeffs for default 48 kHz
+        ensureBandBinIndices(48000)
+        ensureWaveformFilterCoeffs(48000)
+    }
+
+    private fun ensureBandBinIndices(sampleRate: Int) {
+        val sr = if (sampleRate > 0) sampleRate else 48000
+        if (sr == lastBinSampleRate) return
+        lastBinSampleRate = sr
+
         val minFreq = 20.0
-        val maxFreq = 20000.0
+        val maxFreq = min(20000.0, sr * 0.49)
+        val maxBin = FFT_SIZE / 2 - 1
         for (b in 0..SPECTRUM_BANDS) {
             val freq = minFreq * (maxFreq / minFreq).pow(b.toDouble() / SPECTRUM_BANDS)
-            // bin index for 48kHz and 1024 FFT: bin = freq * 1024 / 48000
-            val bin = (freq * FFT_SIZE / 48000.0).roundToInt().coerceIn(1, FFT_SIZE / 2 - 1)
+            val bin = (freq * FFT_SIZE / sr.toDouble()).roundToInt().coerceIn(1, maxBin)
             bandBinIndices[b] = bin
         }
+    }
+
+    private fun ensureWaveformFilterCoeffs(sampleRate: Int) {
+        val sr = sampleRate.coerceAtLeast(8000)
+        if (sr == lastFilterSampleRate) return
+        lastFilterSampleRate = sr
+        val fs = sr.toDouble()
+
+        // 1. 2nd-order Butterworth Low-Pass @ 250 Hz (pre-normalized by 1/a0)
+        val w0Low = 2.0 * Math.PI * 250.0 / fs
+        val alphaLow = sin(w0Low) / (2.0 * 0.70710678)
+        val cosW0Low = cos(w0Low)
+        val invA0Low = 1.0 / (1.0 + alphaLow)
+        b0Low = (((1.0 - cosW0Low) * 0.5) * invA0Low).toFloat()
+        b1Low = ((1.0 - cosW0Low) * invA0Low).toFloat()
+        b2Low = b0Low
+        a1Low = ((-2.0 * cosW0Low) * invA0Low).toFloat()
+        a2Low = ((1.0 - alphaLow) * invA0Low).toFloat()
+
+        // 2. 2nd-order Butterworth High-Pass @ 4000 Hz (pre-normalized by 1/a0)
+        val cutoffHigh = min(4000.0, fs * 0.45)
+        val w0High = 2.0 * Math.PI * cutoffHigh / fs
+        val alphaHigh = sin(w0High) / (2.0 * 0.70710678)
+        val cosW0High = cos(w0High)
+        val invA0High = 1.0 / (1.0 + alphaHigh)
+        b0High = (((1.0 + cosW0High) * 0.5) * invA0High).toFloat()
+        b1High = (-(1.0 + cosW0High) * invA0High).toFloat()
+        b2High = b0High
+        a1High = ((-2.0 * cosW0High) * invA0High).toFloat()
+        a2High = ((1.0 - alphaHigh) * invA0High).toFloat()
     }
 
     fun attachProcessor(processor: ParametricEqAudioProcessor) {
@@ -169,7 +230,7 @@ object AudioLabManager {
     }
 
     /**
-     * Taps audio samples directly from ExoPlayer's pipeline when active.
+     * Taps audio samples directly from ExoPlayer's pipeline when DSP is in bypass.
      */
     fun feedAudio(buffer: ByteBuffer, format: AudioFormat) {
         if (!isActive) return
@@ -180,6 +241,7 @@ object AudioLabManager {
         buffer.order(ByteOrder.nativeOrder())
 
         var head = writeHead
+        val mask = RING_SIZE - 1
 
         if (encoding == C.ENCODING_PCM_16BIT) {
             val shortBuffer = buffer.asShortBuffer()
@@ -191,14 +253,13 @@ object AudioLabManager {
                 if (channels >= 2) {
                     ringLeft[head] = shortBuffer.get() * scale
                     ringRight[head] = shortBuffer.get() * scale
-                    // Skip extra surround channels if any
                     for (c in 2 until channels) shortBuffer.get()
                 } else {
                     val s = shortBuffer.get() * scale
                     ringLeft[head] = s
                     ringRight[head] = s
                 }
-                head = (head + 1) and (RING_SIZE - 1)
+                head = (head + 1) and mask
             }
         } else if (encoding == C.ENCODING_PCM_FLOAT) {
             val floatBuffer = buffer.asFloatBuffer()
@@ -215,7 +276,7 @@ object AudioLabManager {
                     ringLeft[head] = s
                     ringRight[head] = s
                 }
-                head = (head + 1) and (RING_SIZE - 1)
+                head = (head + 1) and mask
             }
         }
 
@@ -239,24 +300,37 @@ object AudioLabManager {
     }
 
     /**
-     * Bit-scrubbed real-time snapshot extraction and DSP calculations.
+     * Zero-allocation real-time snapshot extraction and DSP calculations.
      */
     private fun computeSnapshot(): AudioLabSnapshot {
         val head = writeHead
-        val fs = currentSampleRate.toFloat()
+        val sr = currentSampleRate
+        val fs = sr.toFloat()
 
-        // 1. Copy raw samples from ring buffer into linear analysis buffer (reusing static arrays)
-        val start = (head - FFT_SIZE + RING_SIZE) and (RING_SIZE - 1)
+        ensureBandBinIndices(sr)
+        ensureWaveformFilterCoeffs(sr)
 
+        // Acquire next pre-allocated snapshot from triple-buffered pool (0 heap allocations)
+        poolIndex = (poolIndex + 1) % snapshotPool.size
+        val target = snapshotPool[poolIndex]
+        target.frameSeq = ++frameCounter
+
+        // 1. Copy raw samples from ring buffer into linear analysis buffer + 512-sample filter warmup prefix
+        val ringMask = RING_SIZE - 1
+        val warmupStart = (head - FFT_SIZE - WARMUP_POINTS + RING_SIZE) and ringMask
+        for (i in 0 until WARMUP_POINTS) {
+            val idx = (warmupStart + i) and ringMask
+            warmupMono[i] = (ringLeft[idx] + ringRight[idx]) * 0.5f
+        }
+
+        val start = (head - FFT_SIZE + RING_SIZE) and ringMask
         var hasEnergy = false
-        var sumL = 0f
-        var sumR = 0f
         var sumLR = 0f
         var sumL2 = 0f
         var sumR2 = 0f
 
         for (i in 0 until FFT_SIZE) {
-            val idx = (start + i) and (RING_SIZE - 1)
+            val idx = (start + i) and ringMask
             val l = ringLeft[idx]
             val r = ringRight[idx]
             rawL[i] = l
@@ -266,22 +340,34 @@ object AudioLabManager {
                 hasEnergy = true
             }
 
-            sumL += l
-            sumR += r
             sumLR += l * r
             sumL2 += l * l
             sumR2 += r * r
         }
 
+        val spectrum = target.spectrumBands
         if (!hasEnergy) {
-            // Decay spectrum smoothly when silent
             for (b in 0 until SPECTRUM_BANDS) {
-                decayedBands[b] *= 0.85f
+                val d = decayedBands[b] * 0.85f
+                decayedBands[b] = d
+                spectrum[b] = d
             }
-            return AudioLabSnapshot(spectrumBands = decayedBands.copyOf(), hasAudio = false)
+            target.leftWaveform.fill(0f)
+            target.rightWaveform.fill(0f)
+            target.mainWaveform.fill(0f)
+            target.lowWaveform.fill(0f)
+            target.midWaveform.fill(0f)
+            target.highWaveform.fill(0f)
+            target.lissajousX.fill(0f)
+            target.lissajousY.fill(0f)
+            target.peakFreqHz = 0f
+            target.peakDb = -100f
+            target.phaseCorrelation = 1f
+            target.hasAudio = false
+            return target
         }
 
-        // 2. Oscilloscope: zero-crossing trigger stabilization
+        // 2. Oscilloscope: zero-crossing trigger stabilization within [0, 256)
         var triggerOffset = 0
         for (i in 0 until 256) {
             if (rawL[i] <= 0f && rawL[i + 1] > 0f) {
@@ -290,12 +376,13 @@ object AudioLabManager {
             }
         }
 
-        val leftWave = FloatArray(WAVE_POINTS)
-        val rightWave = FloatArray(WAVE_POINTS)
-        val mainWave = FloatArray(WAVE_POINTS)
+        val leftWave = target.leftWaveform
+        val rightWave = target.rightWaveform
+        val mainWave = target.mainWaveform
+        val fftMask = FFT_SIZE - 1
 
         for (i in 0 until WAVE_POINTS) {
-            val idx = (triggerOffset + i) % FFT_SIZE
+            val idx = (triggerOffset + i) and fftMask
             val l = rawL[idx]
             val r = rawR[idx]
             leftWave[i] = l
@@ -303,11 +390,14 @@ object AudioLabManager {
             mainWave[i] = (l + r) * 0.5f
         }
 
-        // 3. Three-Band Waveform Split (Low < 250Hz, Mid 250Hz-4kHz, High > 4kHz)
-        val lowWave = FloatArray(WAVE_POINTS)
-        val midWave = FloatArray(WAVE_POINTS)
-        val highWave = FloatArray(WAVE_POINTS)
-        splitWaveformBands(mainWave, lowWave, midWave, highWave, fs)
+        // 3. Three-Band Waveform Split with 512+ sample warmup (eliminates left-edge filter startup transient)
+        splitWaveformBandsWithWarmup(
+            triggerOffset = triggerOffset,
+            mainWave = mainWave,
+            lowOut = target.lowWaveform,
+            midOut = target.midWaveform,
+            highOut = target.highWaveform,
+        )
 
         // 4. In-place 1024-point Radix-2 FFT
         for (i in 0 until FFT_SIZE) {
@@ -317,10 +407,9 @@ object AudioLabManager {
         runInPlaceFFT(fftReal, fftImag)
 
         // 5. Compute Log Spectrum Bands & Dominant Peak Frequency
-        var maxMag = 0f
+        var maxMagSq = 0f
         var maxBin = 0
-        val halfN = FFT_SIZE / 2
-        val spectrum = FloatArray(SPECTRUM_BANDS)
+        val halfN = FFT_SIZE shr 1
 
         for (b in 0 until SPECTRUM_BANDS) {
             val bStart = bandBinIndices[b]
@@ -328,73 +417,59 @@ object AudioLabManager {
             var bandSum = 0f
             var binCount = 0
 
-            for (bin in bStart until min(bEnd, halfN)) {
-                val mag = sqrt(fftReal[bin] * fftReal[bin] + fftImag[bin] * fftImag[bin])
+            val limit = min(bEnd, halfN)
+            for (bin in bStart until limit) {
+                val re = fftReal[bin]
+                val im = fftImag[bin]
+                val magSq = re * re + im * im
+                val mag = sqrt(magSq)
                 bandSum += mag
                 binCount++
 
-                if (mag > maxMag && bin > 1) {
-                    maxMag = mag
+                if (magSq > maxMagSq && bin > 1) {
+                    maxMagSq = magSq
                     maxBin = bin
                 }
             }
 
             val avgMag = if (binCount > 0) bandSum / binCount else 0f
-            // Normalization curve with gentle high-frequency compensation (+3dB/octave)
             val tiltCompensation = 1.0f + (b.toFloat() / SPECTRUM_BANDS) * 1.5f
             val normMag = (avgMag * 4.0f * tiltCompensation).coerceIn(0f, 1f)
 
-            // Analog meter decay ballistics: fast attack, smooth release
             val prev = decayedBands[b]
             val decayed = if (normMag > prev) normMag else prev * 0.86f
             decayedBands[b] = decayed
             spectrum[b] = decayed
         }
 
-        val peakFreq = maxBin * fs / FFT_SIZE
-        val peakDb = if (maxMag > 1e-5f) 20f * log10(maxMag) else -100f
+        val maxMag = sqrt(maxMagSq)
+        target.peakFreqHz = maxBin * fs / FFT_SIZE
+        target.peakDb = if (maxMag > 1e-5f) 20f * log10(maxMag) else -100f
 
         // 6. Goniometer & Phase Correlation (Mid/Side Vector Scope)
-        val lissajousX = FloatArray(LISSAJOUS_POINTS)
-        val lissajousY = FloatArray(LISSAJOUS_POINTS)
+        val lissajousX = target.lissajousX
+        val lissajousY = target.lissajousY
         val step = FFT_SIZE / LISSAJOUS_POINTS
 
         for (i in 0 until LISSAJOUS_POINTS) {
-            val idx = (i * step) % FFT_SIZE
+            val idx = (i * step) and fftMask
             val l = rawL[idx]
             val r = rawR[idx]
-            // Standard 45-degree rotation for stereo goniometer:
-            // X = Side (stereo width: L - R)
-            // Y = Mid (mono sum: L + R)
             lissajousX[i] = (l - r) * 0.7071f
             lissajousY[i] = (l + r) * 0.7071f
         }
 
         val denom = sqrt(sumL2 * sumR2)
-        val correlation = if (denom > 1e-6f) (sumLR / denom).coerceIn(-1.0f, 1.0f) else 1.0f
+        target.phaseCorrelation = if (denom > 1e-6f) (sumLR / denom).coerceIn(-1.0f, 1.0f) else 1.0f
+        target.hasAudio = true
 
-        return AudioLabSnapshot(
-            leftWaveform = leftWave,
-            rightWaveform = rightWave,
-            mainWaveform = mainWave,
-            lowWaveform = lowWave,
-            midWaveform = midWave,
-            highWaveform = highWave,
-            spectrumBands = spectrum,
-            peakFreqHz = peakFreq,
-            peakDb = peakDb,
-            phaseCorrelation = correlation,
-            lissajousX = lissajousX,
-            lissajousY = lissajousY,
-            hasAudio = true
-        )
+        return target
     }
 
     /**
      * Ultra-fast in-place radix-2 Cooley-Tukey FFT with precomputed tables.
      */
     private fun runInPlaceFFT(real: FloatArray, imag: FloatArray) {
-        // Bit-reversal permutation
         for (i in 0 until FFT_SIZE) {
             val j = bitRev[i]
             if (i < j) {
@@ -407,7 +482,6 @@ object AudioLabManager {
             }
         }
 
-        // Butterfly stages
         var len = 2
         while (len <= FFT_SIZE) {
             val halfLen = len shr 1
@@ -420,13 +494,16 @@ object AudioLabManager {
                     val s = sinTable[twiddleIdx]
                     val uR = real[i + k]
                     val uI = imag[i + k]
-                    val vR = real[i + k + halfLen] * c - imag[i + k + halfLen] * s
-                    val vI = real[i + k + halfLen] * s + imag[i + k + halfLen] * c
+                    val idx2 = i + k + halfLen
+                    val r2 = real[idx2]
+                    val i2 = imag[idx2]
+                    val vR = r2 * c - i2 * s
+                    val vI = r2 * s + i2 * c
 
                     real[i + k] = uR + vR
                     imag[i + k] = uI + vI
-                    real[i + k + halfLen] = uR - vR
-                    imag[i + k + halfLen] = uI - vI
+                    real[idx2] = uR - vR
+                    imag[idx2] = uI - vI
 
                     twiddleIdx += step
                 }
@@ -436,64 +513,66 @@ object AudioLabManager {
     }
 
     /**
-     * Splits master waveform into Low (< 250 Hz), Mid (250 Hz - 4 kHz), and High (> 4 kHz)
-     * using ultra-lightweight 2nd order Butterworth digital filters.
+     * Warms up the 250 Hz Low-Pass and 4 kHz High-Pass biquads over the 512+ samples preceding
+     * [triggerOffset] so the filter states are 100% settled, then outputs the 512 triggered points
+     * using cached pre-normalized coefficients (0 divisions in the sample loop).
      */
-    private fun splitWaveformBands(
-        input: FloatArray,
+    private fun splitWaveformBandsWithWarmup(
+        triggerOffset: Int,
+        mainWave: FloatArray,
         lowOut: FloatArray,
         midOut: FloatArray,
         highOut: FloatArray,
-        sampleRate: Float
     ) {
-        val fs = sampleRate.coerceAtLeast(44100f)
-
-        // 1. Low-Pass Filter @ 250 Hz
-        val w0Low = 2.0 * Math.PI * 250.0 / fs
-        val alphaLow = sin(w0Low) / (2.0 * 0.7071)
-        val cosW0Low = cos(w0Low)
-        val b0Low = ((1.0 - cosW0Low) / 2.0).toFloat()
-        val b1Low = (1.0 - cosW0Low).toFloat()
-        val b2Low = b0Low
-        val a0Low = (1.0 + alphaLow).toFloat()
-        val a1Low = (-2.0 * cosW0Low).toFloat()
-        val a2Low = (1.0 - alphaLow).toFloat()
+        val lb0 = b0Low; val lb1 = b1Low; val lb2 = b2Low; val la1 = a1Low; val la2 = a2Low
+        val hb0 = b0High; val hb1 = b1High; val hb2 = b2High; val ha1 = a1High; val ha2 = a2High
 
         var s1Low = 0f
         var s2Low = 0f
-
-        // 2. High-Pass Filter @ 4000 Hz
-        val w0High = 2.0 * Math.PI * 4000.0 / fs
-        val alphaHigh = sin(w0High) / (2.0 * 0.7071)
-        val cosW0High = cos(w0High)
-        val b0High = ((1.0 + cosW0High) / 2.0).toFloat()
-        val b1High = (-(1.0 + cosW0High)).toFloat()
-        val b2High = b0High
-        val a0High = (1.0 + alphaHigh).toFloat()
-        val a1High = (-2.0 * cosW0High).toFloat()
-        val a2High = (1.0 - alphaHigh).toFloat()
-
         var s1High = 0f
         var s2High = 0f
 
-        for (i in input.indices) {
-            val x = input[i]
+        // Phase 1: Warm up filter states across the 512 historical samples before rawL[0]
+        val wMono = warmupMono
+        for (i in 0 until WARMUP_POINTS) {
+            val x = wMono[i]
+            val yLow = lb0 * x + s1Low
+            s1Low = lb1 * x - la1 * yLow + s2Low
+            s2Low = lb2 * x - la2 * yLow
 
-            // Filter Low
-            val yLow = (b0Low * x + s1Low) / a0Low
-            s1Low = b1Low * x - a1Low * yLow + s2Low
-            s2Low = b2Low * x - a2Low * yLow
+            val yHigh = hb0 * x + s1High
+            s1High = hb1 * x - ha1 * yHigh + s2High
+            s2High = hb2 * x - ha2 * yHigh
+        }
+
+        // Phase 2: Continue warming up from rawL[0] up to triggerOffset
+        for (i in 0 until triggerOffset) {
+            val x = (rawL[i] + rawR[i]) * 0.5f
+            val yLow = lb0 * x + s1Low
+            s1Low = lb1 * x - la1 * yLow + s2Low
+            s2Low = lb2 * x - la2 * yLow
+
+            val yHigh = hb0 * x + s1High
+            s1High = hb1 * x - ha1 * yHigh + s2High
+            s2High = hb2 * x - ha2 * yHigh
+        }
+
+        // Phase 3: Filter the 512 triggered display points with fully settled filter states
+        for (i in 0 until WAVE_POINTS) {
+            val x = mainWave[i]
+
+            val yLow = lb0 * x + s1Low
+            s1Low = lb1 * x - la1 * yLow + s2Low
+            s2Low = lb2 * x - la2 * yLow
             val lowSample = yLow.coerceIn(-1.5f, 1.5f)
             lowOut[i] = lowSample
 
-            // Filter High
-            val yHigh = (b0High * x + s1High) / a0High
-            s1High = b1High * x - a1High * yHigh + s2High
-            s2High = b2High * x - a2High * yHigh
+            val yHigh = hb0 * x + s1High
+            s1High = hb1 * x - ha1 * yHigh + s2High
+            s2High = hb2 * x - ha2 * yHigh
             val highSample = yHigh.coerceIn(-1.5f, 1.5f)
             highOut[i] = highSample
 
-            // Mid is the phase-complement: Mid = Input - Low - High
             midOut[i] = (x - lowSample - highSample).coerceIn(-1.5f, 1.5f)
         }
     }
