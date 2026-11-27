@@ -42,6 +42,12 @@ android {
         compose = true
     }
 
+    // Keep only the locales the app actually ships. AndroidX/Material bundle translations for ~70
+    // extra languages that only bloat resources.arsc; those fall back to English strings instead.
+    androidResources {
+        localeFilters += listOf("en", "pt-rBR", "es", "de", "fr", "it", "hr", "ru")
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
