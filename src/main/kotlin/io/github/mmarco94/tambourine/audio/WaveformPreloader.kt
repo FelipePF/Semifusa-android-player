@@ -1,5 +1,7 @@
 package io.github.mmarco94.tambourine.audio
 
+import android.content.Context
+import android.os.PowerManager
 import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.utils.Preferences
@@ -45,8 +47,9 @@ object WaveformPreloader {
                 var done = 0
                 progressFlow.value = PreloadProgress(total = total, processed = 0, isRunning = true)
 
-                // Decode up to 2 tracks concurrently to balance multi-core performance and thermal/battery usage
-                val parallelism = 2
+                // Decode up to 2 tracks concurrently (or 1 when Battery Saver is active)
+                val powerManager = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                val parallelism = if (powerManager?.isPowerSaveMode == true) 1 else 2
                 val dispatcher = Dispatchers.Default.limitedParallelism(parallelism)
 
                 coroutineScope {

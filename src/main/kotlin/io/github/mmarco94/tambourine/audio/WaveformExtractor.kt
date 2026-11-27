@@ -7,6 +7,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import android.os.Process
 import android.provider.MediaStore
 import io.github.mmarco94.tambourine.data.Song
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -17,15 +18,21 @@ import kotlin.math.sqrt
 private val logger = KotlinLogging.logger {}
 
 object WaveformExtractor {
-
-    private const val TIMEOUT_US = 2500L
-    private const val MAX_DURATION_US = 30L * 60 * 1_000_000L // Cap at 30 minutes to prevent excessive CPU
+    private const val TIMEOUT_US = 5_000L
+    private const val MAX_DURATION_US = 3_600_000_000L // 1 hour cap
 
     fun extract(
         context: Context,
         song: Song,
-        isCancelled: () -> Boolean,
+        isCancelled: () -> Boolean = { false },
     ): SongDecoder.DecodedSongData? {
+        val prevPriority = try {
+            val p = Process.getThreadPriority(Process.myTid())
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            p
+        } catch (_: Throwable) {
+            null
+        }
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
 
@@ -73,11 +80,20 @@ object WaveformExtractor {
             }
             val durationUs = rawDurationUs.coerceIn(1_000_000L, MAX_DURATION_US)
 
-            val leftPeaks = DoubleArray(SongDecoder.WAVEFORM_SIZE)
-            val rightPeaks = DoubleArray(SongDecoder.WAVEFORM_SIZE)
-            val leftSumSq = DoubleArray(SongDecoder.WAVEFORM_SIZE)
-            val rightSumSq = DoubleArray(SongDecoder.WAVEFORM_SIZE)
-            val sampleCounts = IntArray(SongDecoder.WAVEFORM_SIZE)
+            val numBins = SongDecoder.WAVEFORM_SIZE
+            // Integer accumulators for 16-bit PCM (eliminates per-sample Double divisions & conversions)
+            val leftPeaksInt = IntArray(numBins)
+            val rightPeaksInt = IntArray(numBins)
+            val leftSumSqInt = LongArray(numBins)
+            val rightSumSqInt = LongArray(numBins)
+
+            // Floating-point accumulators used only if decoder outputs ENCODING_PCM_FLOAT
+            var leftPeaksFloat: DoubleArray? = null
+            var rightPeaksFloat: DoubleArray? = null
+            var leftSumSqFloat: DoubleArray? = null
+            var rightSumSqFloat: DoubleArray? = null
+
+            val sampleCounts = IntArray(numBins)
 
             var channelCount = if (audioFormat.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
                 audioFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
@@ -92,6 +108,7 @@ object WaveformExtractor {
             var sawInputEOS = false
             var sawOutputEOS = false
             var triesWithoutOutput = 0
+            val step = 4
 
             while (!sawOutputEOS && !isCancelled() && triesWithoutOutput < 100) {
                 if (!sawInputEOS) {
@@ -126,61 +143,130 @@ object WaveformExtractor {
                                 outputBuffer.limit(bufferInfo.offset + bufferInfo.size)
                                 outputBuffer.order(ByteOrder.LITTLE_ENDIAN)
 
-                                val timePerFrameUs = 1_000_000.0 / sampleRate.toDouble()
-                                val step = 4
+                                val ptsUs = bufferInfo.presentationTimeUs.coerceAtLeast(0L)
 
                                 if (pcmEncoding == AudioFormat.ENCODING_PCM_FLOAT) {
+                                    if (leftPeaksFloat == null) {
+                                        leftPeaksFloat = DoubleArray(numBins)
+                                        rightPeaksFloat = DoubleArray(numBins)
+                                        leftSumSqFloat = DoubleArray(numBins)
+                                        rightSumSqFloat = DoubleArray(numBins)
+                                    }
+                                    val lPeaks = leftPeaksFloat
+                                    val rPeaks = rightPeaksFloat!!
+                                    val lSumSq = leftSumSqFloat!!
+                                    val rSumSq = rightSumSqFloat!!
+
                                     val floatBuf = outputBuffer.asFloatBuffer()
                                     val totalFrames = floatBuf.remaining() / channelCount
+                                    val endPtsUs = ptsUs + (totalFrames.toLong() * 1_000_000L) / sampleRate
+                                    val startBin = ((ptsUs * numBins) / durationUs).toInt().coerceIn(0, numBins - 1)
+                                    val endBin = ((endPtsUs * numBins) / durationUs).toInt().coerceIn(0, numBins - 1)
+
                                     var f = 0
                                     while (f < totalFrames) {
-                                        val frameTimeUs = bufferInfo.presentationTimeUs + (f * timePerFrameUs).toLong()
-                                        val bin = ((frameTimeUs * SongDecoder.WAVEFORM_SIZE) / durationUs).toInt().coerceIn(0, SongDecoder.WAVEFORM_SIZE - 1)
+                                        val bin = if (startBin == endBin) {
+                                            startBin
+                                        } else {
+                                            val frameTimeUs = ptsUs + (f.toLong() * 1_000_000L) / sampleRate
+                                            ((frameTimeUs * numBins) / durationUs).toInt().coerceIn(0, numBins - 1)
+                                        }
                                         val idx = f * channelCount
                                         if (channelCount >= 2) {
                                             val l = abs(floatBuf.get(idx)).toDouble().coerceIn(0.0, 1.0)
                                             val r = abs(floatBuf.get(idx + 1)).toDouble().coerceIn(0.0, 1.0)
-                                            leftSumSq[bin] += l * l
-                                            rightSumSq[bin] += r * r
+                                            lSumSq[bin] += l * l
+                                            rSumSq[bin] += r * r
                                             sampleCounts[bin]++
-                                            if (l > leftPeaks[bin]) leftPeaks[bin] = l
-                                            if (r > rightPeaks[bin]) rightPeaks[bin] = r
+                                            if (l > lPeaks[bin]) lPeaks[bin] = l
+                                            if (r > rPeaks[bin]) rPeaks[bin] = r
                                         } else {
                                             val m = abs(floatBuf.get(idx)).toDouble().coerceIn(0.0, 1.0)
-                                            leftSumSq[bin] += m * m
-                                            rightSumSq[bin] += m * m
+                                            lSumSq[bin] += m * m
+                                            rSumSq[bin] += m * m
                                             sampleCounts[bin]++
-                                            if (m > leftPeaks[bin]) leftPeaks[bin] = m
-                                            if (m > rightPeaks[bin]) rightPeaks[bin] = m
+                                            if (m > lPeaks[bin]) lPeaks[bin] = m
+                                            if (m > rPeaks[bin]) rPeaks[bin] = m
                                         }
                                         f += step
                                     }
                                 } else {
-                                    // Standard 16-bit PCM
+                                    // Fast 16-bit PCM integer path: zero float divisions, local register accumulation when buffer falls in a single bin
                                     val shortBuf = outputBuffer.asShortBuffer()
                                     val totalFrames = shortBuf.remaining() / channelCount
-                                    var f = 0
-                                    while (f < totalFrames) {
-                                        val frameTimeUs = bufferInfo.presentationTimeUs + (f * timePerFrameUs).toLong()
-                                        val bin = ((frameTimeUs * SongDecoder.WAVEFORM_SIZE) / durationUs).toInt().coerceIn(0, SongDecoder.WAVEFORM_SIZE - 1)
-                                        val idx = f * channelCount
+                                    val endPtsUs = ptsUs + (totalFrames.toLong() * 1_000_000L) / sampleRate
+                                    val startBin = ((ptsUs * numBins) / durationUs).toInt().coerceIn(0, numBins - 1)
+                                    val endBin = ((endPtsUs * numBins) / durationUs).toInt().coerceIn(0, numBins - 1)
+
+                                    if (startBin == endBin) {
+                                        var sumSqL = leftSumSqInt[startBin]
+                                        var sumSqR = rightSumSqInt[startBin]
+                                        var peakL = leftPeaksInt[startBin]
+                                        var peakR = rightPeaksInt[startBin]
+                                        var count = sampleCounts[startBin]
+                                        var f = 0
+
                                         if (channelCount >= 2) {
-                                            val l = abs(shortBuf.get(idx).toInt()) / 32768.0
-                                            val r = abs(shortBuf.get(idx + 1).toInt()) / 32768.0
-                                            leftSumSq[bin] += l * l
-                                            rightSumSq[bin] += r * r
-                                            sampleCounts[bin]++
-                                            if (l > leftPeaks[bin]) leftPeaks[bin] = l
-                                            if (r > rightPeaks[bin]) rightPeaks[bin] = r
+                                            while (f < totalFrames) {
+                                                val idx = f * channelCount
+                                                val sL = shortBuf.get(idx).toInt()
+                                                val sR = shortBuf.get(idx + 1).toInt()
+                                                val l = if (sL == -32768) 32768 else if (sL < 0) -sL else sL
+                                                val r = if (sR == -32768) 32768 else if (sR < 0) -sR else sR
+                                                sumSqL += l.toLong() * l.toLong()
+                                                sumSqR += r.toLong() * r.toLong()
+                                                if (l > peakL) peakL = l
+                                                if (r > peakR) peakR = r
+                                                count++
+                                                f += step
+                                            }
                                         } else {
-                                            val m = abs(shortBuf.get(idx).toInt()) / 32768.0
-                                            leftSumSq[bin] += m * m
-                                            rightSumSq[bin] += m * m
-                                            sampleCounts[bin]++
-                                            if (m > leftPeaks[bin]) leftPeaks[bin] = m
-                                            if (m > rightPeaks[bin]) rightPeaks[bin] = m
+                                            while (f < totalFrames) {
+                                                val sM = shortBuf.get(f).toInt()
+                                                val m = if (sM == -32768) 32768 else if (sM < 0) -sM else sM
+                                                val sq = m.toLong() * m.toLong()
+                                                sumSqL += sq
+                                                sumSqR += sq
+                                                if (m > peakL) peakL = m
+                                                if (m > peakR) peakR = m
+                                                count++
+                                                f += step
+                                            }
                                         }
-                                        f += step
+
+                                        leftSumSqInt[startBin] = sumSqL
+                                        rightSumSqInt[startBin] = sumSqR
+                                        leftPeaksInt[startBin] = peakL
+                                        rightPeaksInt[startBin] = peakR
+                                        sampleCounts[startBin] = count
+                                    } else {
+                                        var f = 0
+                                        while (f < totalFrames) {
+                                            val frameTimeUs = ptsUs + (f.toLong() * 1_000_000L) / sampleRate
+                                            val bin = ((frameTimeUs * numBins) / durationUs).toInt().coerceIn(0, numBins - 1)
+                                            val idx = f * channelCount
+                                            if (channelCount >= 2) {
+                                                val sL = shortBuf.get(idx).toInt()
+                                                val sR = shortBuf.get(idx + 1).toInt()
+                                                val l = if (sL == -32768) 32768 else if (sL < 0) -sL else sL
+                                                val r = if (sR == -32768) 32768 else if (sR < 0) -sR else sR
+                                                leftSumSqInt[bin] += l.toLong() * l.toLong()
+                                                rightSumSqInt[bin] += r.toLong() * r.toLong()
+                                                sampleCounts[bin]++
+                                                if (l > leftPeaksInt[bin]) leftPeaksInt[bin] = l
+                                                if (r > rightPeaksInt[bin]) rightPeaksInt[bin] = r
+                                            } else {
+                                                val sM = shortBuf.get(idx).toInt()
+                                                val m = if (sM == -32768) 32768 else if (sM < 0) -sM else sM
+                                                val sq = m.toLong() * m.toLong()
+                                                leftSumSqInt[bin] += sq
+                                                rightSumSqInt[bin] += sq
+                                                sampleCounts[bin]++
+                                                if (m > leftPeaksInt[bin]) leftPeaksInt[bin] = m
+                                                if (m > rightPeaksInt[bin]) rightPeaksInt[bin] = m
+                                            }
+                                            f += step
+                                        }
                                     }
                                 }
                             }
@@ -209,30 +295,48 @@ object WaveformExtractor {
 
             if (isCancelled()) return null
 
-            // Mescla picos de transientes com energia RMS para obter dinâmica musical real (evitando platô plano / efeito cano)
-            for (i in 0 until SongDecoder.WAVEFORM_SIZE) {
+            val leftPeaks = DoubleArray(numBins)
+            val rightPeaks = DoubleArray(numBins)
+            val invShortMax = 1.0 / 32768.0
+            val lPeaksF = leftPeaksFloat
+            val rPeaksF = rightPeaksFloat
+            val lSumSqF = leftSumSqFloat
+            val rSumSqF = rightSumSqFloat
+
+            // Merge transient peaks (40%) with RMS energy (60%) once per bin (240 bins total)
+            for (i in 0 until numBins) {
                 val c = sampleCounts[i]
                 if (c > 0) {
-                    val lRms = sqrt(leftSumSq[i] / c)
-                    val rRms = sqrt(rightSumSq[i] / c)
-                    // 40% pico (transientes de bateria/ataques) + 60% RMS (densidade harmônica percebida)
-                    val lCombined = 0.40 * leftPeaks[i] + 0.60 * (lRms * 2.2).coerceIn(0.0, 1.0)
-                    val rCombined = 0.40 * rightPeaks[i] + 0.60 * (rRms * 2.2).coerceIn(0.0, 1.0)
-                    leftPeaks[i] = lCombined
-                    rightPeaks[i] = rCombined
+                    val lPeak: Double
+                    val rPeak: Double
+                    val lRms: Double
+                    val rRms: Double
+                    if (lPeaksF != null && rPeaksF != null && lSumSqF != null && rSumSqF != null) {
+                        lPeak = lPeaksF[i]
+                        rPeak = rPeaksF[i]
+                        lRms = sqrt(lSumSqF[i] / c)
+                        rRms = sqrt(rSumSqF[i] / c)
+                    } else {
+                        lPeak = leftPeaksInt[i] * invShortMax
+                        rPeak = rightPeaksInt[i] * invShortMax
+                        lRms = sqrt(leftSumSqInt[i].toDouble() / c) * invShortMax
+                        rRms = sqrt(rightSumSqInt[i].toDouble() / c) * invShortMax
+                    }
+                    leftPeaks[i] = 0.40 * lPeak + 0.60 * (lRms * 2.2).coerceIn(0.0, 1.0)
+                    rightPeaks[i] = 0.40 * rPeak + 0.60 * (rRms * 2.2).coerceIn(0.0, 1.0)
                 }
             }
 
             // Smooth gaps/silence floors
-            for (i in 0 until SongDecoder.WAVEFORM_SIZE) {
+            for (i in 0 until numBins) {
                 if (leftPeaks[i] <= 0.0) {
                     val prev = if (i > 0) leftPeaks[i - 1] else 0.05
-                    val next = if (i + 1 < SongDecoder.WAVEFORM_SIZE) leftPeaks[i + 1] else prev
+                    val next = if (i + 1 < numBins) leftPeaks[i + 1] else prev
                     leftPeaks[i] = ((prev + next) / 2.0).coerceAtLeast(0.02)
                 }
                 if (rightPeaks[i] <= 0.0) {
                     val prev = if (i > 0) rightPeaks[i - 1] else 0.05
-                    val next = if (i + 1 < SongDecoder.WAVEFORM_SIZE) rightPeaks[i + 1] else prev
+                    val next = if (i + 1 < numBins) rightPeaks[i + 1] else prev
                     rightPeaks[i] = ((prev + next) / 2.0).coerceAtLeast(0.02)
                 }
             }
@@ -257,6 +361,11 @@ object WaveformExtractor {
             try {
                 extractor.release()
             } catch (_: Exception) {}
+            if (prevPriority != null) {
+                try {
+                    Process.setThreadPriority(prevPriority)
+                } catch (_: Throwable) {}
+            }
         }
     }
 }
