@@ -25,6 +25,18 @@ import kotlin.time.Duration.Companion.milliseconds
 private val DEFAULT_BACKGROUND_FADE_IN_DURATION = 300.milliseconds
 private val DEFAULT_FULL_RESOLUTION_FADE_IN_DURATION = 500.milliseconds
 
+private data class ScreenCoverCacheKey(
+    val cover: AlbumCover,
+    val width: Int,
+    val height: Int,
+)
+
+private val screenCoverCache = object : android.util.LruCache<ScreenCoverCacheKey, ImageBitmap>(32 * 1024) {
+    override fun sizeOf(key: ScreenCoverCacheKey, value: ImageBitmap): Int {
+        return ((value.width * value.height * 4L) / 1024L).toInt().coerceAtLeast(1)
+    }
+}
+
 
 @Composable
 fun AlbumContainer(
@@ -62,26 +74,41 @@ fun AlbumCoverContent(
     colorFilter: ColorFilter? = null,
     /** pass this if you want a full-resolution image. Null to get just the preview */
     fullResolutionSource: Song? = null,
+    matchScreenPixels: Boolean = false,
     alignment: Alignment = Alignment.Center,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        // 2x supersampled resolution target (minimum 2048px, capped at 3072px) to preserve full native sharpness
-        // and avoid CPU+GPU double-resizing blur while keeping the exact same visual box size on screen
-        val targetW = (((constraints.maxWidth * 2) / 128f + 1).toInt() * 128).coerceIn(2048, 3072)
-        val targetH = (((constraints.maxHeight * 2) / 128f + 1).toInt() * 128).coerceIn(2048, 3072)
+        val targetW = if (matchScreenPixels) {
+            constraints.maxWidth.coerceAtLeast(1)
+        } else {
+            (((constraints.maxWidth * 2) / 128f + 1).toInt() * 128).coerceIn(2048, 3072)
+        }
+        val targetH = if (matchScreenPixels) {
+            constraints.maxHeight.coerceAtLeast(1)
+        } else {
+            (((constraints.maxHeight * 2) / 128f + 1).toInt() * 128).coerceIn(2048, 3072)
+        }
         if (cover != null) {
             key(cover) {
-                var fullRes: ImageBitmap? by remember { mutableStateOf(null) }
-                var decodedTargetW by remember { mutableIntStateOf(0) }
-                var decodedTargetH by remember { mutableIntStateOf(0) }
-                LaunchedEffect(cover, fullResolutionSource, targetW, targetH) {
+                val cacheKey = if (matchScreenPixels && fullResolutionSource != null && constraints.maxWidth > 0 && constraints.maxHeight > 0) {
+                    ScreenCoverCacheKey(cover, targetW, targetH)
+                } else null
+                var fullRes: ImageBitmap? by remember { mutableStateOf(cacheKey?.let { screenCoverCache.get(it) }) }
+                var decodedTargetW by remember { mutableIntStateOf(if (fullRes != null) targetW else 0) }
+                var decodedTargetH by remember { mutableIntStateOf(if (fullRes != null) targetH else 0) }
+                LaunchedEffect(cover, fullResolutionSource, targetW, targetH, matchScreenPixels) {
                     val currentFullRes = fullRes
                     if (fullResolutionSource != null &&
+                        (!matchScreenPixels || (constraints.maxWidth > 0 && constraints.maxHeight > 0)) &&
                         (currentFullRes == null || targetW > decodedTargetW || targetH > decodedTargetH)
                     ) {
-                        val fullImage = cover.decodeFullImage(fullResolutionSource, targetW, targetH, currentFullRes)
+                        val cached = cacheKey?.let { screenCoverCache.get(it) }
+                        val fullImage = cached ?: cover.decodeFullImage(fullResolutionSource, targetW, targetH, currentFullRes)
                         if (fullImage != null) {
+                            if (cacheKey != null && cached == null) {
+                                screenCoverCache.put(cacheKey, fullImage)
+                            }
                             fullRes = fullImage
                             decodedTargetW = targetW
                             decodedTargetH = targetH
@@ -114,10 +141,16 @@ fun AlbumCover(
     shape: Shape = RectangleShape,
     elevation: Dp = 0.dp,
     onClick: (() -> Unit)? = null,
+    fullResolutionSource: Song? = null,
+    matchScreenPixels: Boolean = false,
     overlay: @Composable () -> Unit = {},
 ) {
     AlbumContainer(modifier, shape, elevation, onClick = onClick) {
-        AlbumCoverContent(cover)
+        AlbumCoverContent(
+            cover = cover,
+            fullResolutionSource = fullResolutionSource,
+            matchScreenPixels = matchScreenPixels,
+        )
         overlay()
     }
 }

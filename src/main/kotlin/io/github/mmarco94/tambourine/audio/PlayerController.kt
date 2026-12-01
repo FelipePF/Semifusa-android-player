@@ -67,6 +67,9 @@ class PlayerController(
 ) {
     private val commandChannel: Channel<PlayerCommand> = Channel(Channel.UNLIMITED)
     private var gapJob: Job? = null
+    private var fadeInJob: Job? = null
+    private var transitionMonitorJob: Job? = null
+    private var fadeFactor: Float = 1f
 
     data class CurrentlyPlaying(
         val jobsScope: CoroutineScope,
@@ -412,10 +415,106 @@ class PlayerController(
         cp.jobsScope.cancel()
     }
 
+    private fun cancelFadesAndRestoreVolume(level: Float) {
+        fadeInJob?.cancel()
+        fadeInJob = null
+        fadeFactor = 1f
+        try {
+            exoPlayer.volume = level.coerceIn(0f, 1f)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun startFadeIn(durationMs: Long) {
+        fadeInJob?.cancel()
+        fadeFactor = 0f
+        try {
+            exoPlayer.volume = 0f
+        } catch (_: Exception) {
+        }
+        fadeInJob = coroutineScope.launch(Dispatchers.Main.immediate) {
+            val startTime = System.currentTimeMillis()
+            while (isActive) {
+                val elapsed = System.currentTimeMillis() - startTime
+                val progress = (elapsed.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+                fadeFactor = kotlin.math.sin(progress * (Math.PI / 2.0)).toFloat().coerceIn(0f, 1f)
+                try {
+                    exoPlayer.volume = (observableState.level * fadeFactor).coerceIn(0f, 1f)
+                } catch (_: Exception) {
+                }
+                if (progress >= 1f) break
+                delay(20L)
+            }
+            fadeFactor = 1f
+            fadeInJob = null
+        }
+    }
+
+    private fun updateTransitionMonitor(state: State) {
+        val enabled = Preferences.trackTransitionEnabled.get()
+        val shouldMonitor = enabled && !state.pause && !state.seeking && state.currentlyPlaying != null
+        if (!shouldMonitor) {
+            transitionMonitorJob?.cancel()
+            transitionMonitorJob = null
+            return
+        }
+        if (transitionMonitorJob?.isActive == true) return
+        transitionMonitorJob = coroutineScope.launch(Dispatchers.Main.immediate) {
+            while (isActive) {
+                val cp = observableState.currentlyPlaying
+                if (cp == null || observableState.pause || observableState.seeking || !Preferences.trackTransitionEnabled.get()) {
+                    break
+                }
+                val durationMs = try {
+                    val d = exoPlayer.duration
+                    if (d > 0) d else cp.queue.currentSong.length.inWholeMilliseconds
+                } catch (_: Exception) {
+                    cp.queue.currentSong.length.inWholeMilliseconds
+                }
+                val posMs = try {
+                    exoPlayer.currentPosition.coerceAtLeast(0L)
+                } catch (_: Exception) {
+                    0L
+                }
+                val transitionMs = (Preferences.trackTransitionSeconds.get().coerceIn(1, 5) * 1000L)
+                    .coerceAtMost((durationMs / 2L).coerceAtLeast(200L))
+                val remainingMs = durationMs - posMs
+
+                if (durationMs > 0 && remainingMs in 1..transitionMs) {
+                    fadeInJob?.cancel()
+                    fadeInJob = null
+                    val progress = (1f - remainingMs.toFloat() / transitionMs.toFloat()).coerceIn(0f, 1f)
+                    fadeFactor = kotlin.math.cos(progress * (Math.PI / 2.0)).toFloat().coerceIn(0f, 1f)
+                    try {
+                        exoPlayer.volume = (observableState.level * fadeFactor).coerceIn(0f, 1f)
+                    } catch (_: Exception) {
+                    }
+                    delay(20L)
+                } else {
+                    if (fadeInJob == null && fadeFactor < 1f) {
+                        fadeFactor = 1f
+                        try {
+                            exoPlayer.volume = observableState.level.coerceIn(0f, 1f)
+                        } catch (_: Exception) {
+                        }
+                    }
+                    val waitMs = if (durationMs > 0 && remainingMs > transitionMs + 250L) {
+                        (remainingMs - transitionMs - 100L).coerceIn(50L, 250L)
+                    } else {
+                        50L
+                    }
+                    delay(waitMs)
+                }
+            }
+            transitionMonitorJob = null
+        }
+    }
+
     private fun applyQueueChange(
         currentState: State,
         newQueue: SongQueue?,
         position: Position,
+        fadeIn: Boolean = false,
     ): State {
         if (newQueue == null) {
             releaseCurrent(currentState.currentlyPlaying)
@@ -439,12 +538,28 @@ class PlayerController(
                 Position.Beginning, Position.Current -> ZERO
                 is Position.Specific -> position.time
             }
+            val shouldFadeIn = fadeIn && !currentState.pause && Preferences.trackTransitionEnabled.get()
+            if (shouldFadeIn) {
+                fadeInJob?.cancel()
+                fadeFactor = 0f
+                try {
+                    exoPlayer.volume = 0f
+                } catch (_: Exception) {
+                }
+            } else {
+                cancelFadesAndRestoreVolume(currentState.level)
+            }
             val prepared = playSong(newSong, targetPos, !currentState.pause)
                 ?: return currentState.copy(
                     currentlyPlaying = null,
                     position = PositionState(ZERO),
                     pause = true,
                 )
+            if (shouldFadeIn) {
+                val fadeMs = (Preferences.trackTransitionSeconds.get().coerceIn(1, 5) * 1000L)
+                    .coerceAtMost((newSong.length.inWholeMilliseconds / 2L).coerceAtLeast(200L))
+                startFadeIn(fadeMs)
+            }
             val withQueue = prepared.copy(queue = newQueue)
             return currentState.copy(
                 currentlyPlaying = withQueue,
@@ -532,6 +647,18 @@ class PlayerController(
             }
         }
 
+        coroutineScope.launch(Dispatchers.Main.immediate) {
+            Preferences.trackTransitionEnabled.flow.collect { enabled ->
+                if (!enabled) {
+                    transitionMonitorJob?.cancel()
+                    transitionMonitorJob = null
+                    cancelFadesAndRestoreVolume(observableState.level)
+                } else {
+                    updateTransitionMonitor(observableState)
+                }
+            }
+        }
+
         // Run ExoPlayer commands on Dispatchers.Main.immediate so audio playback and UI states are strictly synchronized
         coroutineScope.launch(Dispatchers.Main.immediate) {
             var state = State.initial
@@ -561,6 +688,7 @@ class PlayerController(
                         state.copy(pause = false, position = PositionState(pos))
                     }
                     is PlayerCommand.Pause -> {
+                        cancelFadesAndRestoreVolume(state.level)
                         val pos = state.queryPosition(exoPlayer, Clock.System.now())
                         try {
                             exoPlayer.pause()
@@ -569,7 +697,10 @@ class PlayerController(
                         }
                         state.copy(pause = true, position = PositionState(pos))
                     }
-                    is PlayerCommand.SeekingStart -> state.copy(seeking = true)
+                    is PlayerCommand.SeekingStart -> {
+                        cancelFadesAndRestoreVolume(state.level)
+                        state.copy(seeking = true)
+                    }
                     is PlayerCommand.SeekDone -> {
                         val pos = state.queryPosition(exoPlayer, Clock.System.now())
                         state.copy(seeking = false, position = PositionState(pos))
@@ -579,7 +710,7 @@ class PlayerController(
                     is PlayerCommand.SetLevel -> {
                         val lvl = cmd.level.coerceIn(0f, 1f)
                         try {
-                            exoPlayer.volume = lvl
+                            exoPlayer.volume = (lvl * fadeFactor).coerceIn(0f, 1f)
                         } catch (_: Exception) {
                             logger.warn { "ExoPlayer failed to set volume" }
                         }
@@ -593,6 +724,7 @@ class PlayerController(
                         if (cp != null && !state.seeking) {
                             val (nextQueue, keepPlaying) = cp.queue.nextInQueue()
                             if (!keepPlaying) {
+                                cancelFadesAndRestoreVolume(state.level)
                                 applyQueueChange(
                                     state.copy(pause = true),
                                     nextQueue,
@@ -600,7 +732,7 @@ class PlayerController(
                                 )
                             } else {
                                 val gapSec = if (Preferences.trackGapEnabled.get()) {
-                                    Preferences.trackGapSeconds.get().coerceIn(1, 5)
+                                    Preferences.trackGapSeconds.get().coerceIn(1, 15)
                                 } else 0
                                 if (gapSec > 0 && !state.pause) {
                                     gapJob = coroutineScope.launch {
@@ -612,7 +744,8 @@ class PlayerController(
                                     applyQueueChange(
                                         state.copy(pause = state.pause),
                                         nextQueue,
-                                        Position.Beginning
+                                        Position.Beginning,
+                                        fadeIn = Preferences.trackTransitionEnabled.get(),
                                     )
                                 }
                             }
@@ -627,7 +760,8 @@ class PlayerController(
                             applyQueueChange(
                                 state,
                                 cmd.nextQueue,
-                                Position.Beginning
+                                Position.Beginning,
+                                fadeIn = Preferences.trackTransitionEnabled.get(),
                             )
                         } else {
                             state
@@ -635,6 +769,7 @@ class PlayerController(
                     }
                 }
                 observableState = state
+                updateTransitionMonitor(state)
                 val newSongKey = state.currentlyPlaying?.queue?.currentSongKey
                 if (prevSongKey != newSongKey || prevPause != state.pause || cmd is PlayerCommand.SeekDone) {
                     updateMediaSessionAndService(state)

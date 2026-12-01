@@ -6,12 +6,20 @@ import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.copy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.mmarco94.tambourine.data.Album
+import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.data.SongListItem
 import io.github.mmarco94.tambourine.data.SongQueueController
 import io.github.mmarco94.tambourine.playerController
@@ -81,6 +89,57 @@ fun SongListUI(
                             controller = controller,
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AlbumGridUI(
+    albums: List<Album>,
+    songsByAlbum: Map<Album, List<Song>>,
+    state: LazyGridState,
+    onAlbumClick: (Album) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 128.dp),
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(150.dp),
+        state = state,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+    ) {
+        val counter = mutableMapOf<String, Int>()
+        val keys = albums.map { album ->
+            val baseKey = "album:${album.artist.name}:${album.title}"
+            val count = counter.compute(baseKey) { _, oldV -> (oldV ?: 0) + 1 }
+            "$baseKey#$count"
+        }
+        itemsIndexed(albums, key = { index, _ -> keys[index] }) { _, album ->
+            Surface(
+                onClick = { onAlbumClick(album) },
+                color = Color.Transparent,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.padding(4.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    AlbumCover(
+                        album.cover,
+                        Modifier.fillMaxWidth(),
+                        MaterialTheme.shapes.medium,
+                        elevation = 8.dp,
+                        fullResolutionSource = songsByAlbum[album]?.firstOrNull(),
+                        matchScreenPixels = true,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SingleLineText(
+                        album.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }

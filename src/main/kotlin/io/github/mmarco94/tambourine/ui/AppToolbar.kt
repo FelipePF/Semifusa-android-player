@@ -67,6 +67,7 @@ fun AppSettingsButton(
     openSettings: () -> Unit,
     size: androidx.compose.ui.unit.Dp = 54.dp,
     iconSize: androidx.compose.ui.unit.Dp = 28.dp,
+    containerColor: androidx.compose.ui.graphics.Color? = null,
 ) {
     var showMenu by remember { mutableStateOf(false) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
@@ -82,7 +83,11 @@ fun AppSettingsButton(
             modifier = Modifier
                 .size(size)
                 .background(
-                    color = if (timerState.isRunning) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
+                    color = if (timerState.isRunning) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                    } else {
+                        containerColor ?: MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
+                    },
                     shape = CircleShape
                 )
         ) {

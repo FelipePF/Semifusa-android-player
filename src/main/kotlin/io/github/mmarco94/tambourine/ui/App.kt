@@ -1,11 +1,14 @@
 package io.github.mmarco94.tambourine.ui
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -72,6 +75,18 @@ fun App(
 ) {
     var rawListOptions by remember { mutableStateOf(SongListOptions()) }
     val listOptions = rawListOptions.adjust(library)
+    val isAlbumGridMode by Preferences.libraryAlbumGridMode.state
+    var gridAlbumEntryArtistFilter by remember { mutableStateOf<ArtistKey?>(null) }
+
+    BackHandler(
+        enabled = selectedPanel == LIBRARY && libraryTab == null && isAlbumGridMode && listOptions.albumFilter != null
+    ) {
+        rawListOptions = rawListOptions.copy(
+            albumFilter = null,
+            artistFilter = gridAlbumEntryArtistFilter,
+        )
+        gridAlbumEntryArtistFilter = null
+    }
     val player = playerController.current
     val accentColor = LocalAppearanceSettings.current.accentColor
     val mainImage by remember(library, accentColor) {
@@ -156,6 +171,13 @@ fun App(
                                     closeApp = closeApp,
                                     libraryTab = libraryTab,
                                     selectLibraryTab = selectLibraryTab,
+                                    isAlbumGridMode = isAlbumGridMode,
+                                    setAlbumGridMode = { Preferences.libraryAlbumGridMode.set(it) },
+                                    onAlbumClickFromGrid = { album ->
+                                        gridAlbumEntryArtistFilter = rawListOptions.artistFilter
+                                        rawListOptions = rawListOptions.withAlbumFilter(album.uniqueKey)
+                                    },
+                                    onClearGridEntryArtistFilter = { gridAlbumEntryArtistFilter = null },
                                     pagerState = pagerState,
                                     pagerPanels = pagerPanels,
                                 )
@@ -219,6 +241,10 @@ private fun MainContent(
     closeApp: () -> Unit,
     libraryTab: LibraryHeaderTab?,
     selectLibraryTab: (LibraryHeaderTab?) -> Unit,
+    isAlbumGridMode: Boolean,
+    setAlbumGridMode: (Boolean) -> Unit,
+    onAlbumClickFromGrid: (Album) -> Unit,
+    onClearGridEntryArtistFilter: () -> Unit,
     pagerState: PagerState,
     pagerPanels: List<Panel>,
 ) {
@@ -240,6 +266,7 @@ private fun MainContent(
 
     // This is done like this to avoid recompositions when the song changes
     val libraryScrollState = remember { mutableStateOf<LazyListState?>(null) }
+    val albumGridState = rememberLazyGridState()
     rememberInjectedLazySongListState(
         height = height,
         items = libraryExtended?.listItems.orEmpty(),
@@ -261,7 +288,12 @@ private fun MainContent(
                 closeApp = closeApp,
                 libraryTab = libraryTab,
                 selectLibraryTab = selectLibraryTab,
+                isAlbumGridMode = isAlbumGridMode,
+                setAlbumGridMode = setAlbumGridMode,
+                onAlbumClickFromGrid = onAlbumClickFromGrid,
+                onClearGridEntryArtistFilter = onClearGridEntryArtistFilter,
                 libraryScrollState = libraryScrollState,
+                albumGridState = albumGridState,
                 cs = cs,
                 player = player,
                 large = true,
@@ -288,7 +320,12 @@ private fun MainContent(
                 closeApp = closeApp,
                 libraryTab = libraryTab,
                 selectLibraryTab = selectLibraryTab,
+                isAlbumGridMode = isAlbumGridMode,
+                setAlbumGridMode = setAlbumGridMode,
+                onAlbumClickFromGrid = onAlbumClickFromGrid,
+                onClearGridEntryArtistFilter = onClearGridEntryArtistFilter,
                 libraryScrollState = libraryScrollState,
+                albumGridState = albumGridState,
                 cs = cs,
                 player = player,
                 large = false,
@@ -312,7 +349,12 @@ private fun PanelContent(
     closeApp: () -> Unit,
     libraryTab: LibraryHeaderTab?,
     selectLibraryTab: (LibraryHeaderTab?) -> Unit,
+    isAlbumGridMode: Boolean,
+    setAlbumGridMode: (Boolean) -> Unit,
+    onAlbumClickFromGrid: (Album) -> Unit,
+    onClearGridEntryArtistFilter: () -> Unit,
     libraryScrollState: State<LazyListState?>,
+    albumGridState: LazyGridState,
     cs: CoroutineScope,
     player: PlayerController,
     large: Boolean,
@@ -346,15 +388,41 @@ private fun PanelContent(
                         setOptions = setListOptions,
                         tab = libraryTab,
                         setTab = selectLibraryTab,
+                        isAlbumGridMode = isAlbumGridMode,
+                        onToggleAlbumGridMode = {
+                            selectLibraryTab(null)
+                            if (!isAlbumGridMode) {
+                                onClearGridEntryArtistFilter()
+                                if (listOptions.albumFilter != null) {
+                                    setListOptions(listOptions.withAlbumFilter(null))
+                                }
+                                setAlbumGridMode(true)
+                            } else {
+                                setAlbumGridMode(false)
+                            }
+                        },
                         showToolbar = showToolbar,
                         openSettings = openSettings,
                         closeApp = closeApp,
                     ) {
-                        Crossfade(listOptions.queryFilter.isNotEmpty() && libraryExtended.filteredLib.songs.isEmpty()) {
-                            if (it) {
-                                LibraryNoSearchResultsComposable { setListOptions(listOptions.removeSearch()) }
-                            } else {
-                                SongListUI(
+                        val showNoResults = listOptions.queryFilter.isNotEmpty() && libraryExtended.filteredLib.songs.isEmpty()
+                        val showAlbumGrid = isAlbumGridMode && listOptions.albumFilter == null
+                        Crossfade(
+                            targetState = when {
+                                showNoResults -> 0
+                                showAlbumGrid -> 1
+                                else -> 2
+                            }
+                        ) { mode ->
+                            when (mode) {
+                                0 -> LibraryNoSearchResultsComposable { setListOptions(listOptions.removeSearch()) }
+                                1 -> AlbumGridUI(
+                                    albums = libraryExtended.filteredLib.albums,
+                                    songsByAlbum = libraryExtended.filteredLib.songsByAlbum,
+                                    state = albumGridState,
+                                    onAlbumClick = onAlbumClickFromGrid,
+                                )
+                                else -> SongListUI(
                                     libraryExtended.filteredLib.stats.maxTrackNumber,
                                     libraryExtended.listItems,
                                     { checkNotNull(libraryScrollState.value) },

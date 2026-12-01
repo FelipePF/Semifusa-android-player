@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -149,6 +150,8 @@ fun LibraryHeader(
     setOptions: (SongListOptions) -> Unit,
     tab: LibraryHeaderTab?,
     setTab: (LibraryHeaderTab?) -> Unit,
+    isAlbumGridMode: Boolean,
+    onToggleAlbumGridMode: () -> Unit,
     showToolbar: Boolean,
     openSettings: () -> Unit,
     closeApp: () -> Unit,
@@ -231,6 +234,15 @@ fun LibraryHeader(
                                 }
                             }
                         }
+                    }
+                    IconButton(onClick = onToggleAlbumGridMode) {
+                        Icon(
+                            imageVector = if (isAlbumGridMode) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList,
+                            contentDescription = stringResource(
+                                if (isAlbumGridMode) Res.string.action_list_view else Res.string.action_album_grid_view
+                            ),
+                            tint = if (isAlbumGridMode) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                        )
                     }
                     Box(Modifier.onGloballyPositioned {
                         searchIconPos = it.localToWindow(Offset.Zero)

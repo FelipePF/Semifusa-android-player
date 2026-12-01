@@ -172,9 +172,30 @@ object Preferences {
     )
 
     val trackGapSeconds = PreferenceContainer(
-        read = { (sharedPrefs?.getInt("track_gap_seconds", 2) ?: 2).coerceIn(1, 5) },
+        read = { (sharedPrefs?.getInt("track_gap_seconds", 2) ?: 2).coerceIn(1, 15) },
         write = { value ->
-            sharedPrefs?.edit()?.putInt("track_gap_seconds", value.coerceIn(1, 5))?.apply()
+            sharedPrefs?.edit()?.putInt("track_gap_seconds", value.coerceIn(1, 15))?.apply()
+        }
+    )
+
+    val trackTransitionEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("track_transition_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("track_transition_enabled", value)?.apply()
+        }
+    )
+
+    val trackTransitionSeconds = PreferenceContainer(
+        read = { (sharedPrefs?.getInt("track_transition_seconds", 2) ?: 2).coerceIn(1, 5) },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("track_transition_seconds", value.coerceIn(1, 5))?.apply()
+        }
+    )
+
+    val libraryAlbumGridMode = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("library_album_grid_mode", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("library_album_grid_mode", value)?.apply()
         }
     )
 

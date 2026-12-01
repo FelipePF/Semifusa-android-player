@@ -23,6 +23,8 @@
     <string name="action_show_lyrics">Mostrar letras</string>
     <string name="action_hide_lyrics">Ocultar letras</string>
     <string name="action_search">Buscar</string>
+    <string name="action_album_grid_view">Grade de álbuns</string>
+    <string name="action_list_view">Visualização em lista</string>
     <string name="action_close">Fechar</string>
     <string name="action_reset">Redefinir</string>
     <string name="action_close_app">Fechar app</string>
@@ -146,6 +148,9 @@
     <string name="settings_track_gap">Intervalo entre faixas</string>
     <string name="settings_track_gap_desc">Adiciona um intervalo de silêncio entre o fim de uma faixa e o início da próxima</string>
     <string name="settings_track_gap_duration">Duração do intervalo</string>
+    <string name="settings_track_transition">Transição gradual</string>
+    <string name="settings_track_transition_desc">Reduz o volume suavemente ao terminar e aumenta gradualmente ao iniciar a próxima faixa</string>
+    <string name="settings_track_transition_duration">Duração da transição</string>
 
     <string name="album_cover_style">Estilo da capa do álbum</string>
     <string name="album_cover_standard">Padrão</string>

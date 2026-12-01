@@ -87,6 +87,8 @@ fun AppSettingsWindow(close: () -> Unit) {
     val showTrackDuration by Preferences.showTrackDuration.state
     val trackGapEnabled by Preferences.trackGapEnabled.state
     val trackGapSeconds by Preferences.trackGapSeconds.state
+    val trackTransitionEnabled by Preferences.trackTransitionEnabled.state
+    val trackTransitionSeconds by Preferences.trackTransitionSeconds.state
     val spatialAudioEnabled by Preferences.spatialAudioEnabled.state
     val spatialAudioMode by Preferences.spatialAudioMode.state
     val spatialAudioStrength by Preferences.spatialAudioStrength.state
@@ -726,13 +728,104 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     Slider(
                                         value = trackGapSeconds.toFloat(),
                                         onValueChange = {
-                                            Preferences.trackGapSeconds.set(it.roundToInt().coerceIn(1, 5))
+                                            Preferences.trackGapSeconds.set(it.roundToInt().coerceIn(1, 15))
                                         },
-                                        valueRange = 1f..5f,
-                                        steps = 3,
+                                        valueRange = 1f..15f,
+                                        steps = 13,
                                         enabled = trackGapEnabled,
                                         colors = SliderDefaults.colors(
                                             thumbColor = if (trackGapEnabled) Color.Gray else Color.Gray.copy(alpha = 0.5f),
+                                            activeTrackColor = Color.Gray,
+                                            inactiveTrackColor = Color.Gray.copy(alpha = 0.3f),
+                                            disabledThumbColor = Color.Gray.copy(alpha = 0.4f),
+                                            disabledActiveTrackColor = Color.Gray.copy(alpha = 0.25f),
+                                            disabledInactiveTrackColor = Color.Gray.copy(alpha = 0.15f),
+                                        ),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+
+                                Surface(
+                                    onClick = { Preferences.trackTransitionEnabled.set(!trackTransitionEnabled) },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.GraphicEq,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_track_transition),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.settings_track_transition_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Switch(
+                                            checked = trackTransitionEnabled,
+                                            onCheckedChange = { Preferences.trackTransitionEnabled.set(it) }
+                                        )
+                                    }
+                                }
+
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 72.dp, end = 24.dp, top = 2.dp, bottom = 12.dp)
+                                        .alpha(if (trackTransitionEnabled) 1f else 0.45f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = stringResource(Res.string.settings_track_transition_duration),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = "${trackTransitionSeconds}s",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (trackTransitionEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Slider(
+                                        value = trackTransitionSeconds.toFloat(),
+                                        onValueChange = {
+                                            Preferences.trackTransitionSeconds.set(it.roundToInt().coerceIn(1, 5))
+                                        },
+                                        valueRange = 1f..5f,
+                                        steps = 3,
+                                        enabled = trackTransitionEnabled,
+                                        colors = SliderDefaults.colors(
+                                            thumbColor = if (trackTransitionEnabled) Color.Gray else Color.Gray.copy(alpha = 0.5f),
                                             activeTrackColor = Color.Gray,
                                             inactiveTrackColor = Color.Gray.copy(alpha = 0.3f),
                                             disabledThumbColor = Color.Gray.copy(alpha = 0.4f),

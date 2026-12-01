@@ -24,6 +24,8 @@
     <string name="action_show_lyrics">Show lyrics</string>
     <string name="action_hide_lyrics">Hide lyrics</string>
     <string name="action_search">Search</string>
+    <string name="action_album_grid_view">Album grid view</string>
+    <string name="action_list_view">List view</string>
     <string name="action_close">Close</string>
     <string name="action_reset">Reset</string>
     <string name="action_close_app">Close app</string>
@@ -147,6 +149,9 @@
     <string name="settings_track_gap">Track gap</string>
     <string name="settings_track_gap_desc">Add a silence gap between the end of a track and the start of the next</string>
     <string name="settings_track_gap_duration">Gap duration</string>
+    <string name="settings_track_transition">Gradual transition</string>
+    <string name="settings_track_transition_desc">Smoothly fade out at the end and fade in at the start of the next track</string>
+    <string name="settings_track_transition_duration">Transition duration</string>
 
     <string name="album_cover_style">Album cover style</string>
     <string name="album_cover_standard">Standard</string>
