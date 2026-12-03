@@ -788,40 +788,205 @@
       flex-shrink: 0;
     }
 
-    /* FOLDABLE 3D UNFOLD SPOTLIGHT */
+    /* FOLDABLE 3D HINGE UNFOLD SPOTLIGHT */
     .foldable-band {
-      padding: 110px 0;
+      padding: 110px 0 80px;
       position: relative;
     }
 
-    .foldable-frame-wrap {
-      max-width: 840px;
-      margin: 0 auto;
-      perspective: 1500px;
-    }
-
-    .foldable-frame {
+    .foldable-runway {
       position: relative;
-      border-radius: 34px;
-      padding: 12px;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.04) 55%, rgba(225, 75, 106, 0.28));
-      box-shadow: 0 55px 130px rgba(0, 0, 0, 0.82);
-      will-change: transform, opacity;
-      transform-style: preserve-3d;
-      overflow: hidden;
+      height: 175vh;
+      margin-top: 12px;
     }
 
-    .foldable-sheen {
+    .foldable-sticky {
+      position: sticky;
+      top: 76px;
+      height: calc(100vh - 96px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .foldable-stage {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 2100px;
+      perspective-origin: 50% 48%;
+    }
+
+    .foldable-floor-glow {
       position: absolute;
-      inset: 0;
-      background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.14) 50%, transparent 70%);
+      width: min(560px, 84vw);
+      height: 90px;
+      bottom: -36px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(225, 75, 106, 0.34), rgba(0, 0, 0, 0.78) 56%, transparent 74%);
+      filter: blur(26px);
       pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .foldable-book {
+      position: relative;
+      width: min(520px, 86vw, calc(64vh * 0.8593));
+      aspect-ratio: 1856 / 2160;
+      display: flex;
+      transform-style: preserve-3d;
       will-change: transform;
     }
 
-    .foldable-frame img {
-      border-radius: 24px;
+    .fold-hinge-spine {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      bottom: 10px;
+      width: 14px;
+      transform: translateX(-50%) translateZ(-4px);
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1b1d24, #5a6070 48%, #22252e 100%);
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    .fold-wing {
+      position: relative;
+      width: 50%;
+      height: 100%;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      will-change: transform;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.24), rgba(28, 30, 38, 0.96) 28%, rgba(16, 17, 22, 0.98) 72%, rgba(225, 75, 106, 0.28));
+      box-shadow: 0 42px 95px rgba(0, 0, 0, 0.72);
+    }
+
+    .fold-wing-left {
+      transform-origin: right center;
+      border-radius: 30px 2px 2px 30px;
+      padding: 10px 0 10px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-right: none;
+    }
+
+    .fold-wing-right {
+      transform-origin: left center;
+      border-radius: 2px 30px 30px 2px;
+      padding: 10px 10px 10px 0;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-left: none;
+    }
+
+    .fold-screen {
+      position: relative;
       width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0b0f;
+    }
+
+    .fold-wing-left .fold-screen {
+      border-radius: 21px 0 0 21px;
+    }
+
+    .fold-wing-right .fold-screen {
+      border-radius: 0 21px 21px 0;
+    }
+
+    .fold-screen img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 200%;
+      height: 100%;
+      max-width: none;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .fold-wing-right .fold-screen img {
+      transform: translateX(-50%);
+    }
+
+    .fold-crease {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    .fold-crease-left {
+      background:
+        linear-gradient(to left, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.24) 24%, transparent 58%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.08), transparent 22%);
+    }
+
+    .fold-crease-right {
+      background:
+        linear-gradient(to right, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.18) 26%, transparent 62%),
+        linear-gradient(to left, rgba(0, 0, 0, 0.22), transparent 30%);
+    }
+
+    .fold-sheen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(112deg, transparent 28%, rgba(255, 255, 255, 0.22) 50%, transparent 72%);
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .fold-telemetry {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(16, 16, 22, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+    }
+
+    .fold-angle-val {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      min-width: 3.1em;
+      text-align: right;
+    }
+
+    .fold-bar-track {
+      width: 96px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .fold-bar-fill {
+      height: 100%;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--gold));
+      will-change: transform;
+    }
+
+    .fold-state-label {
+      font-weight: 600;
+      color: #ffd5df;
+      min-width: 138px;
     }
 
     /* Interactive cursor spotlight card base */
@@ -1110,9 +1275,11 @@
     .dev-head { display: flex; align-items: center; gap: 18px; }
 
     .dev-avatar {
-      width: 64px;
-      height: 64px;
-      border-radius: 19px;
+      position: relative;
+      width: 66px;
+      height: 66px;
+      border-radius: 20px;
+      overflow: hidden;
       display: grid;
       place-items: center;
       font-weight: 800;
@@ -1121,13 +1288,24 @@
       flex-shrink: 0;
       background: linear-gradient(135deg, #ff4d72, #7a1030);
       color: #fff;
+      border: 2px solid rgba(255, 255, 255, 0.16);
       box-shadow: 0 12px 28px rgba(225, 75, 106, 0.36);
-      transition: transform 0.55s var(--ease-apple);
+      transition: transform 0.55s var(--ease-apple), border-color 0.4s ease;
+    }
+
+    .dev-avatar img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .dev-card:hover .dev-avatar,
     .dev-card.expanded .dev-avatar {
       transform: scale(1.08) rotate(-3deg);
+      border-color: rgba(255, 255, 255, 0.34);
     }
 
     .dev-avatar.orig {
@@ -1241,6 +1419,182 @@
       transform: translateY(-2px);
     }
 
+    /* TESTED COMPATIBLE DEVICES */
+    .devices-section {
+      padding: 40px 0 120px;
+      position: relative;
+    }
+
+    .devices-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      margin-bottom: 24px;
+    }
+
+    .brand-card {
+      border-radius: var(--radius-lg);
+      padding: 30px;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.018));
+      border: 1px solid var(--border);
+      transition: transform 0.5s var(--ease-apple), border-color 0.4s ease, box-shadow 0.5s var(--ease-apple);
+    }
+
+    .brand-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.52);
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.1rem;
+      font-weight: 800;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: var(--blue);
+    }
+
+    .brand-icon.moto {
+      background: rgba(225, 75, 106, 0.14);
+      border-color: rgba(225, 75, 106, 0.28);
+      color: #ff8aa3;
+    }
+
+    .brand-name {
+      font-size: 1.28rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-count {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .device-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+    }
+
+    .device-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.032);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .device-row:hover {
+      background: rgba(255, 255, 255, 0.058);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .device-model {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
+    .device-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .device-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .device-tag.fold {
+      background: rgba(225, 75, 106, 0.16);
+      color: #ff9ab0;
+      border: 1px solid rgba(225, 75, 106, 0.28);
+    }
+
+    .compat-notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 22px 26px;
+      border-radius: var(--radius-md);
+      background:
+        radial-gradient(500px 180px at 0% 50%, rgba(56, 189, 248, 0.12), transparent 70%),
+        rgba(255, 255, 255, 0.036);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+    }
+
+    .compat-notice-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--blue);
+      margin-top: 2px;
+    }
+
+    .compat-notice p {
+      font-size: 0.94rem;
+      color: #d4d4d8;
+      line-height: 1.64;
+    }
+
+    .compat-notice strong {
+      color: #fff;
+    }
+
     footer {
       border-top: 1px solid var(--border);
       padding: 44px 24px 60px;
@@ -1257,10 +1611,12 @@
       .sticky-grid { grid-template-columns: 1fr; gap: 36px; }
       .sticky-visual-col { position: relative; top: 0; }
       .story-step { min-height: auto; opacity: 1; transform: none; }
+      .foldable-runway { height: 145vh; }
       .bento-card, .bento-card.wide, .bento-card.narrow, .bento-card.third { grid-column: span 12; }
       .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .opt-grid { grid-template-columns: 1fr; }
       .devs-grid { grid-template-columns: 1fr; }
+      .devices-grid { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 640px) {
@@ -1268,6 +1624,11 @@
       .hero { padding-top: 104px; }
       .section { padding: 84px 0; }
       .bento-card { padding: 24px; }
+      .fold-telemetry { gap: 10px; padding: 9px 14px; font-size: 0.78rem; }
+      .fold-bar-track { width: 64px; }
+      .fold-state-label { min-width: 118px; }
+      .device-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .compat-notice { flex-direction: column; gap: 12px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1277,6 +1638,9 @@
         scroll-behavior: auto !important;
       }
       .reveal, .hero-anim { opacity: 1; transform: none; filter: none; }
+      .foldable-runway { height: auto; }
+      .foldable-sticky { position: relative; top: 0; height: auto; }
+      .fold-crease, .fold-hinge-spine { opacity: 0 !important; }
     }
   </style>
 </head>
@@ -1303,6 +1667,7 @@
         <a href="#recursos">Recursos</a>
         <a href="#otimizacoes">Escovação de Bits</a>
         <a href="#devs">Desenvolvedores</a>
+        <a href="#dispositivos">Dispositivos</a>
       </nav>
       <a href="tambo-android.apk" download class="nav-cta">Baixar APK</a>
     </div>
@@ -1312,7 +1677,7 @@
   <section class="hero" id="topo">
     <div class="hero-eyebrow hero-anim ha-1">
       <span class="eyebrow-pill-dot"></span>
-      <span>Port Nativo Android • API 26+ • ~2,5 MB</span>
+      <span>Port Nativo Android 8–17 • API 26+ • ~2,5 MB</span>
     </div>
 
     <h1 class="hero-anim ha-2">
@@ -1480,14 +1845,43 @@
         <div class="section-kicker">Foldables &amp; Tablets</div>
         <h2 class="section-title">Abra a tela. Dobre a experiência.</h2>
         <p class="section-desc">
-          Em celulares dobráveis e tablets, o Tambo divide a tela automaticamente em 50/50 — grade de álbuns ou fila de um lado e o Player completo do outro, sem pausar a música nem recarregar a biblioteca.
+          Role a página e veja o aparelho se desdobrar: em celulares dobráveis e tablets, o Tambo divide a tela automaticamente em 50/50 — grade de álbuns ou fila de um lado e o Player completo do outro, sem pausar a música nem recarregar a biblioteca.
         </p>
       </div>
 
-      <div class="foldable-frame-wrap">
-        <div class="foldable-frame" id="foldableFrame">
-          <div class="foldable-sheen" id="foldableSheen"></div>
-          <img src="screenshots/celular_dobravel_tela_aberta.jpg" alt="Tambo aberto em celular dobrável com divisão 50/50" />
+      <div class="foldable-runway" id="foldableRunway">
+        <div class="foldable-sticky">
+          <div class="foldable-stage">
+            <div class="foldable-floor-glow" id="foldableGlow" aria-hidden="true"></div>
+            <div class="foldable-book" id="foldableBook" aria-label="Demonstração interativa de celular dobrável se abrindo em 50/50">
+              <div class="fold-hinge-spine" id="foldHingeSpine" aria-hidden="true"></div>
+
+              <div class="fold-wing fold-wing-left" id="foldWingLeft">
+                <div class="fold-screen">
+                  <img src="screenshots/celular_dobravel_tela_aberta.jpg" alt="Metade esquerda do celular dobrável exibindo a grade de álbuns do Tambo" />
+                  <div class="fold-crease fold-crease-left" id="foldCreaseLeft" aria-hidden="true"></div>
+                  <div class="fold-sheen" id="foldSheenLeft" aria-hidden="true"></div>
+                </div>
+              </div>
+
+              <div class="fold-wing fold-wing-right" id="foldWingRight">
+                <div class="fold-screen">
+                  <img src="screenshots/celular_dobravel_tela_aberta.jpg" alt="Metade direita do celular dobrável exibindo o player completo do Tambo" />
+                  <div class="fold-crease fold-crease-right" id="foldCreaseRight" aria-hidden="true"></div>
+                  <div class="fold-sheen" id="foldSheenRight" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fold-telemetry" aria-live="polite">
+            <span>Dobradiça</span>
+            <span class="fold-angle-val" id="foldAngleVal">44°</span>
+            <div class="fold-bar-track" aria-hidden="true">
+              <div class="fold-bar-fill" id="foldBarFill"></div>
+            </div>
+            <span class="fold-state-label" id="foldStateLabel">Role para desdobrar</span>
+          </div>
         </div>
       </div>
     </div>
@@ -1603,7 +1997,7 @@
         <div class="section-kicker">Escovação de Bits</div>
         <h2 class="section-title">Obsessão por cada byte e cada milissegundo.</h2>
         <p class="section-desc">
-          Sem frameworks inchados, sem bibliotecas de rede pesadas e sem desperdício no coletor de lixo. Desempenho cirúrgico pensado para rodar liso do Android 8 ao Android 15.
+          Sem frameworks inchados, sem bibliotecas de rede pesadas e sem desperdício no coletor de lixo. Desempenho cirúrgico pensado para rodar liso do Android 8 ao Android 17.
         </p>
       </div>
 
@@ -1680,7 +2074,10 @@
       <div class="devs-grid">
         <div class="dev-card spotlight-card featured reveal" tabindex="0" role="button" aria-expanded="false">
           <div class="dev-head">
-            <div class="dev-avatar" aria-hidden="true">FP</div>
+            <div class="dev-avatar">
+              <span aria-hidden="true">FP</span>
+              <img src="https://github.com/FelipePF.png?size=240" alt="Foto de perfil do GitHub de FelipePF" loading="lazy" onerror="this.remove()" />
+            </div>
             <div class="dev-meta">
               <span class="dev-role-badge">Port Android &amp; Otimização</span>
               <div class="dev-name">FelipePF</div>
@@ -1703,7 +2100,7 @@
                 <li>Arquitetura Android completa em Kotlin, Jetpack Compose e Media3/ExoPlayer com suporte nativo a foldables (50/50).</li>
                 <li>Motor de DSP unificado em 64 bits (Equalizador Paramétrico RBJ, Áudio Espacial Steam Audio HRTF, Mono e Fade exponencial 60 dB).</li>
                 <li>Lab de Áudio 60 FPS, Estatísticas em tela cheia, Letras sincronizadas via LRCLIB (com Letras em foco), Grade de Álbuns e controles personalizáveis de fone/TWS.</li>
-                <li>Foco constante em escovação de bits, zero telemetria e compatibilidade do Android 8 ao 15.</li>
+                <li>Foco constante em escovação de bits, zero telemetria e compatibilidade do Android 8 ao Android 17.</li>
               </ul>
               <div class="dev-links">
                 <a href="https://github.com/FelipePF" target="_blank" rel="noopener noreferrer" class="dev-link-btn" onclick="event.stopPropagation()">
@@ -1719,7 +2116,10 @@
 
         <div class="dev-card spotlight-card reveal delay-1" tabindex="0" role="button" aria-expanded="false">
           <div class="dev-head">
-            <div class="dev-avatar orig" aria-hidden="true">MM</div>
+            <div class="dev-avatar orig">
+              <span aria-hidden="true">MM</span>
+              <img src="https://github.com/MMarco94.png?size=240" alt="Foto de perfil do GitHub de MMarco94" loading="lazy" onerror="this.remove()" />
+            </div>
             <div class="dev-meta">
               <span class="dev-role-badge orig">Criador Original</span>
               <div class="dev-name">MMarco94</div>
@@ -1753,6 +2153,73 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTED COMPATIBLE DEVICES -->
+  <section class="devices-section" id="dispositivos">
+    <div class="container">
+      <div class="section-header center reveal">
+        <div class="section-kicker">Compatibilidade Verificada</div>
+        <h2 class="section-title">Dispositivos testados em campo.</h2>
+        <p class="section-desc">
+          Validado fisicamente em smartphones tradicionais e celulares dobráveis, com suporte completo do Android 8.0 (API 26) até o Android 17.
+        </p>
+      </div>
+
+      <div class="devices-grid">
+        <div class="brand-card spotlight-card reveal">
+          <div class="brand-header">
+            <div class="brand-title-wrap">
+              <div class="brand-icon" aria-hidden="true">S</div>
+              <div class="brand-name">Samsung</div>
+            </div>
+            <span class="brand-count">2 testados</span>
+          </div>
+          <ul class="device-list">
+            <li class="device-row">
+              <span class="device-model">
+                <span class="device-check" aria-hidden="true">✓</span>
+                Galaxy Z Fold 6
+              </span>
+              <span class="device-tag fold">Dobrável • Tela 50/50</span>
+            </li>
+            <li class="device-row">
+              <span class="device-model">
+                <span class="device-check" aria-hidden="true">✓</span>
+                Galaxy A56
+              </span>
+              <span class="device-tag">Smartphone</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="brand-card spotlight-card reveal delay-1">
+          <div class="brand-header">
+            <div class="brand-title-wrap">
+              <div class="brand-icon moto" aria-hidden="true">M</div>
+              <div class="brand-name">Motorola</div>
+            </div>
+            <span class="brand-count">1 testado</span>
+          </div>
+          <ul class="device-list">
+            <li class="device-row">
+              <span class="device-model">
+                <span class="device-check" aria-hidden="true">✓</span>
+                Moto G7 Plus
+              </span>
+              <span class="device-tag">Smartphone</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="compat-notice reveal delay-1" role="note">
+        <div class="compat-notice-icon" aria-hidden="true">i</div>
+        <p>
+          <strong>O Tambo não roda apenas nesses modelos.</strong> Os dispositivos listados acima são somente os aparelhos nos quais o aplicativo foi testado fisicamente até o momento. Por usar APIs padrão do Android e APK universal leve, ele é compatível com qualquer smartphone, tablet ou dobrável rodando <strong>Android 8.0 (API 26) até o Android 17</strong>, de qualquer fabricante.
+        </p>
       </div>
     </div>
   </section>
@@ -1916,17 +2383,37 @@
       const heroLeft = document.getElementById('heroLeft');
       const heroCenter = document.getElementById('heroCenter');
       const heroRight = document.getElementById('heroRight');
-      const foldableFrame = document.getElementById('foldableFrame');
-      const foldableSheen = document.getElementById('foldableSheen');
+      const foldableRunway = document.getElementById('foldableRunway');
+      const foldableBook = document.getElementById('foldableBook');
+      const foldableGlow = document.getElementById('foldableGlow');
+      const foldHingeSpine = document.getElementById('foldHingeSpine');
+      const foldWingLeft = document.getElementById('foldWingLeft');
+      const foldWingRight = document.getElementById('foldWingRight');
+      const foldCreaseLeft = document.getElementById('foldCreaseLeft');
+      const foldCreaseRight = document.getElementById('foldCreaseRight');
+      const foldSheenLeft = document.getElementById('foldSheenLeft');
+      const foldSheenRight = document.getElementById('foldSheenRight');
+      const foldAngleVal = document.getElementById('foldAngleVal');
+      const foldBarFill = document.getElementById('foldBarFill');
+      const foldStateLabel = document.getElementById('foldStateLabel');
       const eqCanvas = document.getElementById('eqCanvas');
       const labCanvas = document.getElementById('labCanvas');
 
       let targetScroll = window.scrollY;
       let smoothScroll = window.scrollY;
+      let curFold = reducedMotion ? 1 : 0;
+      let lastFoldAngleText = '';
+      let lastFoldStateText = '';
       window.addEventListener('scroll', () => {
         targetScroll = window.scrollY;
         if (topNav) topNav.classList.toggle('scrolled', targetScroll > 24);
       }, { passive: true });
+
+      if (reducedMotion && foldAngleVal && foldBarFill && foldStateLabel) {
+        foldAngleVal.textContent = '180°';
+        foldBarFill.style.transform = 'scaleX(1)';
+        foldStateLabel.textContent = 'Tela Aberta • 50/50';
+      }
 
       function tick(timeMs) {
         const t = timeMs * 0.001;
@@ -1967,20 +2454,70 @@
             heroCenter.style.transform = `translate3d(0, ${cy.toFixed(1)}px, 0) scale(${cs.toFixed(4)})`;
           }
 
-          // Smooth 3D Unfold for Foldable Spotlight
-          if (foldableFrame) {
-            const rect = foldableFrame.getBoundingClientRect();
+          // True 3D Hinge Unfold Animation for Foldable Phone
+          if (foldableRunway && foldableBook && foldWingLeft && foldWingRight) {
+            const rect = foldableRunway.getBoundingClientRect();
             const vh = window.innerHeight;
-            const rawP = Math.min(1, Math.max(0, (vh * 0.96 - rect.top) / (vh * 0.78)));
-            const eased = 1 - Math.pow(1 - rawP, 3);
-            const rotX = (1 - eased) * 22;
-            const scale = 0.86 + eased * 0.14;
-            const ty = (1 - eased) * 48;
-            foldableFrame.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rotX.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-            foldableFrame.style.opacity = (0.35 + eased * 0.65).toFixed(3);
-            if (foldableSheen) {
-              const sx = -100 + rawP * 220;
-              foldableSheen.style.transform = `translateX(${sx.toFixed(1)}%)`;
+            const travel = Math.max(1, rect.height - vh * 0.72);
+            const rawFold = Math.min(1, Math.max(0, (vh * 0.24 - rect.top) / travel));
+            curFold += (rawFold - curFold) * 0.11;
+
+            // Smooth Apple-style ease-out cubic curve
+            const eased = 1 - Math.pow(1 - curFold, 3);
+            const wingAngle = (1 - eased) * 68; // 68deg folded -> 0deg flat
+            const openAngle = Math.round(180 - wingAngle * 2); // 44° -> 180°
+            const bookRotX = (1 - eased) * 14;
+            const bookScale = 0.88 + eased * 0.12;
+            const bookTy = (1 - eased) * 26;
+
+            foldableBook.style.transform =
+              `translate3d(0, ${bookTy.toFixed(1)}px, 0) rotateX(${bookRotX.toFixed(2)}deg) scale(${bookScale.toFixed(4)})`;
+            foldWingLeft.style.transform = `rotateY(${wingAngle.toFixed(2)}deg)`;
+            foldWingRight.style.transform = `rotateY(${(-wingAngle).toFixed(2)}deg)`;
+
+            const creaseOpacity = Math.max(0, Math.pow(1 - eased, 1.35));
+            if (foldCreaseLeft) foldCreaseLeft.style.opacity = creaseOpacity.toFixed(3);
+            if (foldCreaseRight) foldCreaseRight.style.opacity = creaseOpacity.toFixed(3);
+            if (foldHingeSpine) foldHingeSpine.style.opacity = Math.max(0, 1 - eased * 1.15).toFixed(3);
+
+            if (foldableGlow) {
+              const glowScaleX = 0.52 + eased * 0.58;
+              foldableGlow.style.transform = `scaleX(${glowScaleX.toFixed(3)})`;
+              foldableGlow.style.opacity = (0.55 + eased * 0.45).toFixed(3);
+            }
+
+            // Light sheen sweeps across the display as it locks flat near 180°
+            const sheenWave = Math.max(0, (curFold - 0.55) / 0.45);
+            const sheenOpacity = Math.sin(sheenWave * Math.PI) * 0.85;
+            const sheenShift = -110 + sheenWave * 230;
+            if (foldSheenLeft) {
+              foldSheenLeft.style.opacity = sheenOpacity.toFixed(3);
+              foldSheenLeft.style.transform = `translateX(${sheenShift.toFixed(1)}%)`;
+            }
+            if (foldSheenRight) {
+              foldSheenRight.style.opacity = sheenOpacity.toFixed(3);
+              foldSheenRight.style.transform = `translateX(${(sheenShift - 18).toFixed(1)}%)`;
+            }
+
+            if (foldAngleVal) {
+              const angleTxt = `${openAngle}°`;
+              if (angleTxt !== lastFoldAngleText) {
+                foldAngleVal.textContent = angleTxt;
+                lastFoldAngleText = angleTxt;
+              }
+            }
+            if (foldBarFill) {
+              foldBarFill.style.transform = `scaleX(${eased.toFixed(4)})`;
+            }
+            if (foldStateLabel) {
+              const stateTxt =
+                openAngle >= 174 ? 'Tela Aberta • 50/50' :
+                openAngle >= 105 ? 'Desdobrando tela...' :
+                'Role para desdobrar';
+              if (stateTxt !== lastFoldStateText) {
+                foldStateLabel.textContent = stateTxt;
+                lastFoldStateText = stateTxt;
+              }
             }
           }
         }
