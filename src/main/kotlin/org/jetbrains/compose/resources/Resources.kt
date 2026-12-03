@@ -1,7 +1,7 @@
 package org.jetbrains.compose.resources
 
 import androidx.compose.runtime.Composable
-import io.github.mmarco94.tambourine.AppContextHolder
+import io.github.felipepf.semifusa.AppContextHolder
 
 typealias StringResource = Int
 typealias PluralStringResource = Int

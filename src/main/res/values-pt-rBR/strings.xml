@@ -135,15 +135,15 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_language_desc">Idioma de exibição do aplicativo</string>
     <string name="settings_about">Sobre</string>
-    <string name="settings_about_desc">Informações do app, port e créditos</string>
-    <string name="about_android_port_title">Port e Otimização para Android</string>
-    <string name="about_port_dev_title">Desenvolvedor do Port</string>
+    <string name="settings_about_desc">Informações do app, desenvolvimento e créditos</string>
+    <string name="about_android_port_title">Desenvolvimento e Otimização</string>
+    <string name="about_port_dev_title">Desenvolvedor</string>
     <string name="about_port_profile_title">Perfil</string>
     <string name="about_port_profile_desc">Usuário Linux e audiófilo</string>
     <string name="about_port_features_title">Otimizações e Recursos</string>
-    <string name="about_port_features_desc">Desenvolvido e otimizado para Android por FelipePF, usuário Linux e audiófilo. Inclui decodificação de forma de onda por hardware, suporte a capas em alta resolução, suporte a dobráveis e modo paisagem, reprodução bit-perfect e suporte multilíngue.</string>
-    <string name="about_original_creator_title">Criador Original</string>
-    <string name="about_original_creator_desc">Criador original do player Tambourine para desktop, usado como base.</string>
+    <string name="about_port_features_desc">Desenvolvido e otimizado para Android por FelipePF, usuário Linux e audiófilo. Inclui motor DSP de 64 bits, decodificação de forma de onda por hardware, capas em alta resolução, suporte a dobráveis e modo paisagem, letras sincronizadas e suporte multilíngue.</string>
+    <string name="about_original_creator_title">Código-Base de Referência</string>
+    <string name="about_original_creator_desc">Código-fonte inicial de referência (GPL v3.0) usado apenas como base estrutural.</string>
     <string name="language_system_default">Padrão do sistema</string>
     <string name="settings_audio_specs">Especificações de áudio</string>
     <string name="settings_audio_specs_desc">Exibe a profundidade de bits, taxa de amostragem e formato no player</string>
@@ -304,7 +304,7 @@
     <string name="widget_section_controls">Controles</string>
     <string name="widget_show_nav">Exibir botões Anterior / Próxima</string>
     <string name="widget_show_nav_desc">Alternar botões de navegação de faixa para visual ultra-compacto</string>
-    <string name="widget_guide_tip">Dica: Pressione e segure em qualquer área livre da Tela Inicial, toque em \'Widgets\' e adicione o Tambourine para controlar suas músicas em qualquer lugar.</string>
+    <string name="widget_guide_tip">Dica: Pressione e segure em qualquer área livre da Tela Inicial, toque em \'Widgets\' e adicione o Semifusa para controlar suas músicas em qualquer lugar.</string>
 
     <string name="device_usb_dac">DAC / Fone USB-C</string>
     <string name="connection_usb_audio">Áudio USB (DAC Externo)</string>

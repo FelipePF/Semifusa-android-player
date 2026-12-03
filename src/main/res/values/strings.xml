@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Tambo</string>
+    <string name="app_name" translatable="false">Semifusa</string>
     <string name="main_menu_library">Library</string>
     <string name="main_menu_queue">Queue</string>
     <string name="main_menu_player">Player</string>
@@ -136,15 +136,15 @@
     <string name="settings_language">Language</string>
     <string name="settings_language_desc">App display language</string>
     <string name="settings_about">About</string>
-    <string name="settings_about_desc">App info, port and credits</string>
-    <string name="about_android_port_title">Android Port &amp; Optimization</string>
-    <string name="about_port_dev_title">Port Developer</string>
+    <string name="settings_about_desc">App info, development and credits</string>
+    <string name="about_android_port_title">Development &amp; Optimization</string>
+    <string name="about_port_dev_title">Developer</string>
     <string name="about_port_profile_title">Profile</string>
     <string name="about_port_profile_desc">Linux User &amp; audiophile</string>
     <string name="about_port_features_title">Optimizations &amp; Features</string>
-    <string name="about_port_features_desc">Developed and optimized for Android by FelipePF, Linux User and audiophile. Features hardware waveform decoding, support for high-resolution album art, foldables &amp; landscape support, bit-perfect playback, and multi-language support.</string>
-    <string name="about_original_creator_title">Original Creator</string>
-    <string name="about_original_creator_desc">Original creator of the Tambourine desktop player, used as the foundation.</string>
+    <string name="about_port_features_desc">Developed and optimized for Android by FelipePF, Linux User and audiophile. Features a 64-bit DSP engine, hardware waveform decoding, high-resolution album art, foldables &amp; landscape support, synced lyrics, and multi-language support.</string>
+    <string name="about_original_creator_title">Reference Codebase</string>
+    <string name="about_original_creator_desc">Initial open-source codebase (GPL v3.0) used only as a starting technical reference.</string>
     <string name="language_system_default">System default</string>
     <string name="settings_audio_specs">Audio specifications</string>
     <string name="settings_audio_specs_desc">Show bit depth, sample rate, and format in the player</string>
@@ -305,7 +305,7 @@
     <string name="widget_section_controls">Controls</string>
     <string name="widget_show_nav">Show Previous / Next buttons</string>
     <string name="widget_show_nav_desc">Toggle track navigation buttons for an ultra-compact look</string>
-    <string name="widget_guide_tip">Tip: Long-press your Home Screen, select \'Widgets\' and add Tambourine to control music anywhere.</string>
+    <string name="widget_guide_tip">Tip: Long-press your Home Screen, select \'Widgets\' and add Semifusa to control music anywhere.</string>
 
     <string name="device_usb_dac">USB-C DAC / Headphones</string>
     <string name="connection_usb_audio">USB Audio (External DAC)</string>

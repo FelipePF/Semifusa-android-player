@@ -8,5 +8,5 @@
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_player_compact"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/ic_app_logo"
     android:description="@string/widget_player_description" />

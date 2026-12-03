@@ -106,15 +106,15 @@
     <string name="settings_language">Jezik</string>
     <string name="settings_language_desc">Jezik prikaza aplikacije</string>
     <string name="settings_about">O aplikaciji</string>
-    <string name="settings_about_desc">Informacije o aplikaciji, port i zasluge</string>
-    <string name="about_android_port_title">Android Port &amp; Optimizacija</string>
-    <string name="about_port_dev_title">Razvojni programer porta</string>
+    <string name="settings_about_desc">Informacije o aplikaciji, razvoj i zasluge</string>
+    <string name="about_android_port_title">Razvoj i optimizacija</string>
+    <string name="about_port_dev_title">Razvojni programer</string>
     <string name="about_port_profile_title">Profil</string>
     <string name="about_port_profile_desc">Linux User &amp; audiofil</string>
     <string name="about_port_features_title">Optimizacije i Značajke</string>
-    <string name="about_port_features_desc">Za Android prilagodio i optimizirao FelipePF, Linux User i audiofil.</string>
-    <string name="about_original_creator_title">Izvorni tvorac</string>
-    <string name="about_original_creator_desc">Izvorni tvorac Tambourine playera za računala</string>
+    <string name="about_port_features_desc">Za Android razvio i optimizirao FelipePF, Linux User i audiofil.</string>
+    <string name="about_original_creator_title">Referentna baza koda</string>
+    <string name="about_original_creator_desc">Početna baza koda otvorenog izvornog koda (GPL v3.0) korištena samo kao tehnička referenca.</string>
     <string name="language_system_default">Zadano za sustav</string>
     <string name="settings_audio_specs">Specifikacije zvuka</string>
     <string name="settings_audio_specs_desc">Prikaži dubinu bita, brzinu uzorkovanja i format u playeru</string>
@@ -155,7 +155,7 @@
     <string name="settings_spatial_immersive">Imerzivno</string>
     <string name="settings_in_ear_bt_permission_needed">Dodijelite dozvolu za uređaje u blizini radi točnog prepoznavanja Bluetooth modela i audio kodeka.</string>
     <string name="settings_in_ear_bt_permission_grant">Dodijeli dozvolu</string>
-    <string name="app_name">Tambo</string>
+    <string name="app_name">Semifusa</string>
     <string name="about_font_inter_title">Inter obitelj fontova</string>
     <string name="about_font_inter_desc">Autorska prava (c) 2016 Autori projekta Inter. Licencirano pod SIL Open Font License 1.1.</string>
     <string name="font_inter">Inter</string>
@@ -266,7 +266,7 @@
     <string name="widget_section_controls">Kontrole</string>
     <string name="widget_show_nav">Prikaži gumbe Prethodno / Sljedeće</string>
     <string name="widget_show_nav_desc">Uključi/isključi za ultra kompaktan izgled</string>
-    <string name="widget_guide_tip">Savjet: Dugo pritisnite početni zaslon, odaberite \'Widgeti\' i dodajte Tambourine.</string>
+    <string name="widget_guide_tip">Savjet: Dugo pritisnite početni zaslon, odaberite \'Widgeti\' i dodajte Semifusa.</string>
 
     <string name="device_usb_dac">USB-C DAC / Slušalice</string>
     <string name="connection_usb_audio">USB Audio (Vanjski DAC)</string>

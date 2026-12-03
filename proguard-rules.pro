@@ -27,7 +27,7 @@
 -dontwarn java.awt.**
 -dontwarn javax.imageio.**
 
-# Keep Android components & Tambourine entry points
--keep class io.github.mmarco94.tambourine.MainActivity { *; }
--keep class io.github.mmarco94.tambourine.audio.PlaybackService { *; }
--keep class io.github.mmarco94.tambourine.widget.CompactPlayerWidgetProvider { *; }
+# Keep Android components & Semifusa entry points
+-keep class io.github.felipepf.semifusa.MainActivity { *; }
+-keep class io.github.felipepf.semifusa.audio.PlaybackService { *; }
+-keep class io.github.felipepf.semifusa.widget.CompactPlayerWidgetProvider { *; }

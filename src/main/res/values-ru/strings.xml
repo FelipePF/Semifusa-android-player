@@ -106,15 +106,15 @@
     <string name="settings_language">Язык</string>
     <string name="settings_language_desc">Язык интерфейса приложения</string>
     <string name="settings_about">О приложении</string>
-    <string name="settings_about_desc">Информация о приложении, порт и благодарности</string>
-    <string name="about_android_port_title">Портирование и оптимизация для Android</string>
-    <string name="about_port_dev_title">Разработчик порта</string>
+    <string name="settings_about_desc">Информация о приложении, разработка и благодарности</string>
+    <string name="about_android_port_title">Разработка и оптимизация</string>
+    <string name="about_port_dev_title">Разработчик</string>
     <string name="about_port_profile_title">Профиль</string>
     <string name="about_port_profile_desc">Linux User &amp; аудиофил</string>
     <string name="about_port_features_title">Оптимизации и возможности</string>
-    <string name="about_port_features_desc">Портировано и оптимизировано для Android разработчиком FelipePF, Linux User и аудиофил.</string>
-    <string name="about_original_creator_title">Оригинальный разработчик</string>
-    <string name="about_original_creator_desc">Создатель оригинального плеера Tambourine для ПК</string>
+    <string name="about_port_features_desc">Разработано и оптимизировано для Android разработчиком FelipePF, Linux User и аудиофилом.</string>
+    <string name="about_original_creator_title">Исходная кодовая база</string>
+    <string name="about_original_creator_desc">Начальная открытая кодовая база (GPL v3.0), использованная лишь как техническая основа.</string>
     <string name="language_system_default">По умолчанию</string>
     <string name="settings_audio_specs">Аудио спецификации</string>
     <string name="settings_audio_specs_desc">Отображать битовую глубину, частоту дискретизации и формат в плеере</string>
@@ -155,7 +155,7 @@
     <string name="settings_spatial_immersive">Иммерсивный</string>
     <string name="settings_in_ear_bt_permission_needed">Предоставьте разрешение на устройства поблизости для точного определения модели Bluetooth и аудиокодека.</string>
     <string name="settings_in_ear_bt_permission_grant">Предоставить разрешение</string>
-    <string name="app_name">Tambo</string>
+    <string name="app_name">Semifusa</string>
     <string name="about_font_inter_title">Семейство шрифтов Inter</string>
     <string name="about_font_inter_desc">Авторские права (c) 2016 Авторы проекта Inter. Лицензия SIL Open Font License 1.1.</string>
     <string name="font_inter">Inter</string>
@@ -266,7 +266,7 @@
     <string name="widget_section_controls">Управление</string>
     <string name="widget_show_nav">Показывать кнопки Назад / Вперед</string>
     <string name="widget_show_nav_desc">Переключение кнопок для ультракомпактного вида</string>
-    <string name="widget_guide_tip">Совет: Удерживайте палец на главном экране, выберите \'Виджеты\' и добавьте Tambourine.</string>
+    <string name="widget_guide_tip">Совет: Удерживайте палец на главном экране, выберите \'Виджеты\' и добавьте Semifusa.</string>
 
     <string name="device_usb_dac">USB-C ЦАП / Наушники</string>
     <string name="connection_usb_audio">USB Аудио (Внешний ЦАП)</string>

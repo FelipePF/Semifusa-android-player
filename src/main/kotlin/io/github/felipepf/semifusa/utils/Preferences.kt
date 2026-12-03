@@ -1,0 +1,430 @@
+package io.github.felipepf.semifusa.utils
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.os.Environment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import io.github.felipepf.semifusa.AppContextHolder
+import io.github.felipepf.semifusa.data.LibraryCache
+import io.github.felipepf.semifusa.generated.resources.*
+import io.github.felipepf.semifusa.ui.SemifusaTheme
+import io.github.felipepf.semifusa.widget.WidgetCoverShape
+import io.github.felipepf.semifusa.widget.WidgetTheme
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import org.jetbrains.compose.resources.StringResource
+import java.nio.file.Path
+import java.nio.file.Paths
+import kotlin.io.path.pathString
+
+enum class AppFont(val nameRes: StringResource, val descRes: StringResource) {
+    SYSTEM(Res.string.font_system, Res.string.font_system_desc),
+    INTER(Res.string.font_inter, Res.string.font_inter_desc),
+}
+
+enum class AlbumCoverStyle {
+    STANDARD,
+    FULL,
+}
+
+enum class HeadsetButtonAction(val labelRes: StringResource) {
+    PLAY_PAUSE(Res.string.headset_action_play_pause),
+    NEXT_TRACK(Res.string.headset_action_next),
+    PREVIOUS_TRACK(Res.string.headset_action_previous),
+    RESTART_OR_PREVIOUS(Res.string.headset_action_restart_or_previous),
+    SEEK_FORWARD_10S(Res.string.headset_action_seek_forward),
+    SEEK_BACKWARD_10S(Res.string.headset_action_seek_backward),
+    TOGGLE_SHUFFLE(Res.string.headset_action_toggle_shuffle),
+    TOGGLE_REPEAT(Res.string.headset_action_toggle_repeat),
+    MUTE_TOGGLE(Res.string.headset_action_mute_toggle),
+    NONE(Res.string.headset_action_none),
+}
+
+object Preferences {
+
+    private val sharedPrefs: SharedPreferences?
+        get() = AppContextHolder.appContext?.getSharedPreferences("semifusa_prefs", Context.MODE_PRIVATE)
+
+    private fun defaultMusicDir(): String {
+        return try {
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC).absolutePath
+        } catch (_: Throwable) {
+            "/storage/emulated/0/Music"
+        }
+    }
+
+    val libraryFolder = PreferenceContainer(
+        read = { Paths.get(sharedPrefs?.getString("library_folder", null) ?: defaultMusicDir()) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("library_folder", value.pathString)?.apply()
+        }
+    )
+
+    val scanDeviceMusic = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("scan_device_music", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("scan_device_music", value)?.apply()
+        }
+    )
+
+    val extraPaths = PreferenceContainer<Set<Path>>(
+        read = {
+            sharedPrefs?.getStringSet("extra_paths", emptySet())
+                ?.map { Paths.get(it) }
+                ?.toSet()
+                .orEmpty()
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putStringSet("extra_paths", value.map { it.pathString }.toSet())?.apply()
+        }
+    )
+
+    val useSystemDecorations = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("system_decorations", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("system_decorations", value)?.apply()
+        }
+    )
+
+    val fontScale = PreferenceContainer(
+        read = { (sharedPrefs?.getFloat("font_scale", 1f) ?: 1f).coerceAtLeast(0.1f) },
+        write = { value ->
+            sharedPrefs?.edit()?.putFloat("font_scale", value)?.apply()
+        }
+    )
+
+    val theme = PreferenceContainer(
+        read = {
+            val preference = sharedPrefs?.getString("theme", "") ?: ""
+            SemifusaTheme.UserPreference.entries.singleOrNull {
+                it.name.equals(preference, ignoreCase = true)
+            } ?: SemifusaTheme.UserPreference.AUTO
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("theme", value.name)?.apply()
+        }
+    )
+
+    val appFont = PreferenceContainer(
+        read = {
+            val preference = sharedPrefs?.getString("app_font", "") ?: ""
+            AppFont.entries.singleOrNull {
+                it.name.equals(preference, ignoreCase = true)
+            } ?: AppFont.SYSTEM
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("app_font", value.name)?.apply()
+        }
+    )
+
+    val showAudioSpecs = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("show_audio_specs", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("show_audio_specs", value)?.apply()
+        }
+    )
+
+    val realWaveform = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("real_waveform", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("real_waveform", value)?.apply()
+        }
+    )
+
+    val appLanguage = PreferenceContainer(
+        read = { sharedPrefs?.getString("app_language", "") ?: "" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("app_language", value)?.apply()
+        }
+    )
+
+    val albumCoverStyle = PreferenceContainer(
+        read = {
+            val pref = sharedPrefs?.getString("album_cover_style", "") ?: ""
+            AlbumCoverStyle.entries.singleOrNull {
+                it.name.equals(pref, ignoreCase = true)
+            } ?: AlbumCoverStyle.STANDARD
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("album_cover_style", value.name)?.apply()
+        }
+    )
+
+    val monoAudio = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("mono_audio", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("mono_audio", value)?.apply()
+        }
+    )
+
+    val showTrackNumber = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("show_track_number", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("show_track_number", value)?.apply()
+        }
+    )
+
+    val showTrackDuration = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("show_track_duration", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("show_track_duration", value)?.apply()
+        }
+    )
+
+    val trackGapEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("track_gap_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("track_gap_enabled", value)?.apply()
+        }
+    )
+
+    val trackGapSeconds = PreferenceContainer(
+        read = { (sharedPrefs?.getInt("track_gap_seconds", 2) ?: 2).coerceIn(1, 15) },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("track_gap_seconds", value.coerceIn(1, 15))?.apply()
+        }
+    )
+
+    val trackTransitionEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("track_transition_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("track_transition_enabled", value)?.apply()
+        }
+    )
+
+    val trackTransitionSeconds = PreferenceContainer(
+        read = { (sharedPrefs?.getInt("track_transition_seconds", 2) ?: 2).coerceIn(1, 5) },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("track_transition_seconds", value.coerceIn(1, 5))?.apply()
+        }
+    )
+
+    val onlineLyricsEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("online_lyrics_enabled", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("online_lyrics_enabled", value)?.apply()
+        }
+    )
+
+    val lyricsFocusMode = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("lyrics_focus_mode", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("lyrics_focus_mode", value)?.apply()
+        }
+    )
+
+    val coverMusicReaction = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("cover_music_reaction", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("cover_music_reaction", value)?.apply()
+        }
+    )
+
+    val libraryAlbumGridMode = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("library_album_grid_mode", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("library_album_grid_mode", value)?.apply()
+        }
+    )
+
+    val spatialAudioEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("spatial_audio_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("spatial_audio_enabled", value)?.apply()
+        }
+    )
+
+    val spatialAudioMode = PreferenceContainer(
+        read = { sharedPrefs?.getInt("spatial_audio_mode", 0) ?: 0 },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("spatial_audio_mode", value)?.apply()
+        }
+    )
+
+    val spatialAudioStrength = PreferenceContainer(
+        read = { sharedPrefs?.getFloat("spatial_audio_strength", 0.75f) ?: 0.75f },
+        write = { value ->
+            sharedPrefs?.edit()?.putFloat("spatial_audio_strength", value.coerceIn(0.1f, 1.0f))?.apply()
+        }
+    )
+
+    private fun readHeadsetAction(key: String, default: HeadsetButtonAction): HeadsetButtonAction {
+        val raw = sharedPrefs?.getString(key, null) ?: return default
+        return HeadsetButtonAction.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: default
+    }
+
+    val headsetCustomButtonsEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("headset_custom_buttons_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("headset_custom_buttons_enabled", value)?.apply()
+        }
+    )
+
+    val headsetSingleTapAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_single_tap_action", HeadsetButtonAction.PLAY_PAUSE) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_single_tap_action", value.name)?.apply()
+        }
+    )
+
+    val headsetDoubleTapAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_double_tap_action", HeadsetButtonAction.NEXT_TRACK) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_double_tap_action", value.name)?.apply()
+        }
+    )
+
+    val headsetTripleTapAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_triple_tap_action", HeadsetButtonAction.RESTART_OR_PREVIOUS) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_triple_tap_action", value.name)?.apply()
+        }
+    )
+
+    val headsetNextButtonAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_next_button_action", HeadsetButtonAction.NEXT_TRACK) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_next_button_action", value.name)?.apply()
+        }
+    )
+
+    val headsetPrevButtonAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_prev_button_action", HeadsetButtonAction.RESTART_OR_PREVIOUS) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_prev_button_action", value.name)?.apply()
+        }
+    )
+
+    val parametricEqEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("parametric_eq_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("parametric_eq_enabled", value)?.apply()
+        }
+    )
+
+    val parametricEqPreamp = PreferenceContainer(
+        read = { sharedPrefs?.getFloat("parametric_eq_preamp", 0.0f) ?: 0.0f },
+        write = { value ->
+            sharedPrefs?.edit()?.putFloat("parametric_eq_preamp", value.coerceIn(-15.0f, 15.0f))?.apply()
+        }
+    )
+
+    val parametricEqPreset = PreferenceContainer(
+        read = { sharedPrefs?.getInt("parametric_eq_preset", 0) ?: 0 },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("parametric_eq_preset", value)?.apply()
+        }
+    )
+
+    val parametricEqBands = PreferenceContainer(
+        read = { sharedPrefs?.getString("parametric_eq_bands", "") ?: "" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("parametric_eq_bands", value)?.apply()
+        }
+    )
+
+    val widgetTheme = PreferenceContainer(
+        read = {
+            val pref = sharedPrefs?.getString("widget_theme", "") ?: ""
+            WidgetTheme.entries.firstOrNull { it.name.equals(pref, ignoreCase = true) } ?: WidgetTheme.TRANSLUCENT
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("widget_theme", value.name)?.apply()
+        }
+    )
+
+    val widgetShowCover = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("widget_show_cover", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("widget_show_cover", value)?.apply()
+        }
+    )
+
+    val widgetCoverShape = PreferenceContainer(
+        read = {
+            val pref = sharedPrefs?.getString("widget_cover_shape", "") ?: ""
+            WidgetCoverShape.entries.firstOrNull { it.name.equals(pref, ignoreCase = true) } ?: WidgetCoverShape.ROUNDED
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("widget_cover_shape", value.name)?.apply()
+        }
+    )
+
+    val widgetShowFormat = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("widget_show_format", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("widget_show_format", value)?.apply()
+        }
+    )
+
+    val widgetShowNavButtons = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("widget_show_nav_buttons", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("widget_show_nav_buttons", value)?.apply()
+        }
+    )
+
+    fun requestLibraryRescan() {
+        LibraryCache.invalidate()
+        libraryFolder.sendSignal()
+    }
+
+    class PreferenceContainer<T>(
+        val read: () -> T,
+        val write: (T) -> Unit,
+    ) {
+        private class Box<T>(val wrapped: T)
+
+        private val currentValueBoxed by lazy { MutableStateFlow(Box(read())) }
+        private val currentValue by lazy { currentValueBoxed.map { it.wrapped } }
+
+        val flow: Flow<T>
+            get() = currentValue
+
+        val state: State<T>
+            @OptIn(ExperimentalCoroutinesApi::class)
+            @Composable
+            get() {
+                return currentValue.collectAsState(initial = currentValueBoxed.value.wrapped)
+            }
+
+        fun reloadFromDisk() {
+            val diskValue = read()
+            if (diskValue != currentValueBoxed.value.wrapped) {
+                currentValueBoxed.value = Box(diskValue)
+            }
+        }
+
+        fun sendSignal() {
+            currentValueBoxed.value = Box(currentValueBoxed.value.wrapped)
+        }
+
+        fun get(): T {
+            return currentValueBoxed.value.wrapped
+        }
+
+        fun set(value: T) {
+            write(value)
+            currentValueBoxed.value = Box(value)
+        }
+    }
+}
+
+@Composable
+fun Scaled(content: @Composable () -> Unit) {
+    val fontScale = Preferences.fontScale.state.value
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalDensity provides Density(
+            LocalDensity.current.density,
+            LocalDensity.current.fontScale * fontScale
+        )
+    ) {
+        content()
+    }
+}

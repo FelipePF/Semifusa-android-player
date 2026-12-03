@@ -19,7 +19,7 @@
         android:background="@drawable/widget_cover_bg"
         android:scaleType="centerCrop"
         android:contentDescription="@string/app_name"
-        android:src="@drawable/ic_widget_default_cover" />
+        android:src="@drawable/ic_app_logo" />
 
     <!-- Título da Música e Artista -->
     <LinearLayout

@@ -1,0 +1,332 @@
+package io.github.felipepf.semifusa
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.documentfile.provider.DocumentFile
+import io.github.felipepf.semifusa.audio.AudioOutputMonitor
+import io.github.felipepf.semifusa.audio.PlayerController
+import io.github.felipepf.semifusa.audio.Position
+import io.github.felipepf.semifusa.audio.WaveformPreloader
+import io.github.felipepf.semifusa.data.Library
+import io.github.felipepf.semifusa.data.LibraryCache
+import io.github.felipepf.semifusa.data.Song
+import io.github.felipepf.semifusa.data.SongQueue
+import io.github.felipepf.semifusa.data.toLibrary
+import io.github.felipepf.semifusa.ui.*
+import io.github.felipepf.semifusa.utils.Preferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import java.io.File
+import java.nio.file.Path
+import java.util.Locale
+import kotlin.time.Clock
+
+val APP_EXECUTION_START = Clock.System.now()
+val playerController = staticCompositionLocalOf<PlayerController> { throw IllegalStateException() }
+val LocalAppearanceSettings = compositionLocalOf<AppearanceSettings> { throw IllegalStateException() }
+
+object AppContextHolder {
+    @Volatile
+    var appContext: Context? = null
+}
+
+object AppState {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val intentFiles = MutableStateFlow<List<Path>>(emptyList())
+    val openAudioLab = MutableStateFlow(false)
+    val openStats = MutableStateFlow(false)
+
+    @Volatile
+    var activeActivity: ComponentActivity? = null
+
+    val musicLibrary: StateFlow<Library?> by lazy {
+        combine(
+            Preferences.libraryFolder.flow,
+            Preferences.extraPaths.flow,
+            intentFiles,
+        ) { libFolder, extra, fromIntent ->
+            setOf(libFolder) + extra + fromIntent
+        }
+            .toLibrary()
+            .stateIn(appScope, started = SharingStarted.Eagerly, initialValue = null)
+    }
+
+    val player: PlayerController by lazy {
+        PlayerController(
+            coroutineScope = appScope,
+            quit = { activeActivity?.moveTaskToBack(true) },
+            raise = {},
+            musicLibrary = musicLibrary,
+        )
+    }
+
+    init {
+        appScope.launch {
+            combine(
+                musicLibrary.filterNotNull(),
+                Preferences.realWaveform.flow,
+            ) { lib, realEnabled ->
+                lib to realEnabled
+            }.collectLatest { (lib, realEnabled) ->
+                if (realEnabled && lib.songs.isNotEmpty()) {
+                    WaveformPreloader.start(appScope, lib.songs)
+                } else {
+                    WaveformPreloader.cancel()
+                }
+            }
+        }
+    }
+}
+
+fun applyLocale(context: Context, languageTag: String): Context {
+    val locale = if (languageTag.isEmpty()) {
+        Locale.getDefault()
+    } else {
+        Locale.forLanguageTag(languageTag)
+    }
+    Locale.setDefault(locale)
+    val config = Configuration(context.resources.configuration)
+    config.setLocale(locale)
+    config.setLayoutDirection(locale)
+    return context.createConfigurationContext(config)
+}
+
+class MainActivity : ComponentActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        val prefs = newBase.getSharedPreferences("semifusa_prefs", Context.MODE_PRIVATE)
+        val lang = prefs.getString("app_language", "") ?: ""
+        val localized = if (lang.isNotEmpty()) applyLocale(newBase, lang) else newBase
+        super.attachBaseContext(localized)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        AppContextHolder.appContext = applicationContext
+        AppState.activeActivity = this
+        AudioOutputMonitor.start()
+        io.github.felipepf.semifusa.data.PlaylistManager.loadPlaylists()
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        handleViewIntent(intent)
+
+        setContent {
+            val permissionToRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_AUDIO
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+
+            val permissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) { granted ->
+                if (granted && AppState.musicLibrary.value?.songs.isNullOrEmpty()) {
+                    Preferences.requestLibraryRescan()
+                }
+            }
+
+            LaunchedEffect(Unit) {
+                val hasPerm = ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    permissionToRequest
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!hasPerm) {
+                    permissionLauncher.launch(permissionToRequest)
+                }
+            }
+
+            val cs = rememberCoroutineScope()
+            var selectedPanel by remember { mutableStateOf(Panel.LIBRARY) }
+            var libraryTab: LibraryHeaderTab? by remember { mutableStateOf(null) }
+            val filesFromArgs by AppState.intentFiles.collectAsState()
+
+            val library by remember {
+                val ms = mutableStateOf<Library?>(AppState.musicLibrary.value)
+                var done = false
+                cs.launch(start = CoroutineStart.UNDISPATCHED) {
+                    AppState.musicLibrary
+                        .onEach { lib ->
+                            if (lib != null && !done) {
+                                done = true
+                                if (filesFromArgs.isNotEmpty()) {
+                                    val queue = createQueue(lib, filesFromArgs)
+                                    if (queue != null) {
+                                        AppState.player.transformQueue { queue to Position.Current }
+                                        AppState.player.play()
+                                        selectedPanel = Panel.PLAYER
+                                    }
+                                }
+                            }
+                        }
+                        .collect { ms.value = it }
+                }
+                ms
+            }
+
+            var openSettings by remember { mutableStateOf(false) }
+            val openAudioLab by AppState.openAudioLab.collectAsState()
+            val openStats by AppState.openStats.collectAsState()
+            val systemAppearance by systemAppearanceSettings()
+
+            BackHandler(enabled = true) {
+                when {
+                    openStats -> AppState.openStats.value = false
+                    openAudioLab -> AppState.openAudioLab.value = false
+                    openSettings -> openSettings = false
+                    libraryTab != null -> libraryTab = null
+                    selectedPanel != Panel.LIBRARY -> selectedPanel = Panel.LIBRARY
+                    else -> moveTaskToBack(true)
+                }
+            }
+
+            val currentLang by Preferences.appLanguage.state
+            LaunchedEffect(currentLang) {
+                val locale = if (currentLang.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(currentLang)
+                Locale.setDefault(locale)
+                val config = Configuration(resources.configuration)
+                config.setLocale(locale)
+                config.setLayoutDirection(locale)
+                @Suppress("DEPRECATION")
+                resources.updateConfiguration(config, resources.displayMetrics)
+                AppContextHolder.appContext?.resources?.let { appRes ->
+                    @Suppress("DEPRECATION")
+                    appRes.updateConfiguration(config, appRes.displayMetrics)
+                }
+            }
+
+            val configuration = remember(currentLang) {
+                val locale = if (currentLang.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(currentLang)
+                Configuration(resources.configuration).apply {
+                    setLocale(locale)
+                    setLayoutDirection(locale)
+                }
+            }
+
+            CompositionLocalProvider(
+                LocalConfiguration provides configuration,
+                playerController provides AppState.player,
+                LocalAppearanceSettings provides systemAppearance,
+            ) {
+                MaterialTheme(
+                    colorScheme = SemifusaTheme.getDefaultScheme(),
+                    typography = SemifusaTheme.typography,
+                    shapes = SemifusaTheme.shapes,
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        Scaled {
+                            LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")
+                            App(
+                                library = library,
+                                selectedPanel = selectedPanel,
+                                selectPanel = { selectedPanel = it },
+                                openSettings = { openSettings = true },
+                                closeApp = { moveTaskToBack(true) },
+                                libraryTab = libraryTab,
+                                selectLibraryTab = { libraryTab = it },
+                            )
+                        }
+                        if (openSettings) {
+                            AppSettingsWindow { openSettings = false }
+                        }
+                        if (openAudioLab) {
+                            AudioLabWindow { AppState.openAudioLab.value = false }
+                        }
+                        if (openStats) {
+                            StatsWindow(
+                                library = library,
+                                player = AppState.player,
+                            ) { AppState.openStats.value = false }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        AppState.player.flushListeningStatsNow()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        AppState.player.flushListeningStatsNow()
+        if (AppState.activeActivity === this) {
+            AppState.activeActivity = null
+        }
+        super.onDestroy()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleViewIntent(intent)
+    }
+
+    private fun handleViewIntent(intent: Intent?) {
+        val dataUri: Uri = intent?.data ?: return
+        if (intent.action == Intent.ACTION_VIEW) {
+            AppState.appScope.launch(Dispatchers.IO) {
+                try {
+                    val doc = DocumentFile.fromSingleUri(this@MainActivity, dataUri)
+                    val fileName = doc?.name ?: "opened_${dataUri.hashCode()}.mp3"
+                    val importDir = File(filesDir, "imported_music/opened")
+                    importDir.mkdirs()
+                    val dest = File(importDir, fileName)
+                    contentResolver.openInputStream(dataUri)?.use { input ->
+                        dest.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    val path = dest.toPath()
+                    LibraryCache.invalidate()
+                    AppState.intentFiles.value = listOf(path)
+                    Preferences.extraPaths.set(Preferences.extraPaths.get() + path)
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+}
+
+private fun createQueue(library: Library, filesFromArgs: List<Path>): SongQueue? {
+    val songs = filesFromArgs
+        .flatMap { arg ->
+            library.songs
+                .filter { s -> s.file.startsWith(arg) }
+                .sortedWith(compareBy<Song> { it.disk }.thenBy { it.track }.thenBy { it.file })
+        }
+    return if (songs.isEmpty()) {
+        null
+    } else {
+        val songsKeys = songs.map { it.uniqueKey }
+        SongQueue(
+            originalSongs = songsKeys,
+            songs = songsKeys,
+            songsByKey = songs.associateBy { it.uniqueKey },
+            position = 0,
+        )
+    }
+}

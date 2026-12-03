@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Semifusa (64th note with four flags) monochrome silhouette for status bar -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11.5,2.5 L11.5,15.3 C10.6,14.8 9.3,14.8 8.0,15.5 C6.1,16.5 5.2,18.6 6.0,20.1 C6.8,21.6 9.0,22.0 10.9,21.0 C12.4,20.2 13.3,18.8 13.3,17.4 L13.3,12.8 C15.2,13.6 16.4,15.0 16.0,17.0 C17.5,15.2 17.5,12.8 15.2,11.3 C14.6,10.9 13.9,10.5 13.3,10.1 L13.3,9.7 C15.4,10.6 16.8,12.1 16.5,14.1 C18.1,12.3 18.0,9.7 15.5,8.2 C14.8,7.8 14.0,7.4 13.3,6.9 L13.3,6.6 C15.5,7.6 17.1,9.1 16.9,11.1 C18.6,9.2 18.4,6.6 15.8,5.1 C14.9,4.6 14.0,4.1 13.3,3.5 L13.3,2.5 Z" />
+</vector>

@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.mmarco94.tambourine"
+    namespace = "io.github.felipepf.semifusa"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.mmarco94.tambourine"
+        applicationId = "io.github.felipepf.semifusa"
         minSdk = 26
         targetSdk = 35
         versionCode = 10507

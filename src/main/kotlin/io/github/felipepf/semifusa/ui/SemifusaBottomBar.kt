@@ -1,0 +1,377 @@
+package io.github.felipepf.semifusa.ui
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.felipepf.semifusa.audio.PlayerController
+import io.github.felipepf.semifusa.data.Song
+import io.github.felipepf.semifusa.generated.resources.*
+import io.github.felipepf.semifusa.utils.Preferences
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun SemifusaBottomBar(
+    selectedPanel: Panel,
+    selectPanel: (Panel) -> Unit,
+    openSettings: () -> Unit,
+    closeApp: () -> Unit,
+    player: PlayerController,
+    modifier: Modifier = Modifier,
+    panels: List<Panel> = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE),
+) {
+    val useSystemDecorations by Preferences.useSystemDecorations.state
+    val theme by Preferences.theme.state
+    val isAmoled = theme == SemifusaTheme.UserPreference.AMOLED
+    val cs = rememberCoroutineScope()
+
+    val currentSong = player.queue?.currentSong
+    val hasPlayerPanel = panels.contains(Panel.PLAYER)
+    val showMiniPlayer = hasPlayerPanel && selectedPanel != Panel.PLAYER && currentSong != null
+
+    val cornerRadius by animateDpAsState(
+        targetValue = if (showMiniPlayer) 22.dp else 30.dp,
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+        label = "islandCornerRadius",
+    )
+    val islandShape = RoundedCornerShape(cornerRadius)
+
+    val coverColor = currentSong?.cover?.colorScheme?.auto()?.primary
+        ?: currentSong?.cover?.colorPalette?.firstOrNull()
+        ?: MaterialTheme.colorScheme.primary
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isAmoled && currentSong != null -> coverColor.copy(alpha = 0.22f)
+            isAmoled -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+        },
+        label = "islandBorderColor",
+    )
+    val blurBgAlpha by animateFloatAsState(
+        targetValue = if (!isAmoled && currentSong?.cover != null) 0.30f else 0f,
+        animationSpec = tween(300),
+        label = "islandBlurAlpha",
+    )
+
+    val navPanels = remember(panels) {
+        buildList {
+            add(Panel.PLAYLISTS)
+            panels.forEach { if (it != Panel.PLAYLISTS) add(it) }
+        }
+    }
+
+    val buttonSize = 44.dp
+    val iconSize = 24.dp
+    val indicatorWidthTarget = 18.dp
+    val indicatorHeight = 3.dp
+    val indicatorSpacing = 3.dp
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Surface(
+            modifier = Modifier
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = 0.85f,
+                        stiffness = Spring.StiffnessMediumLow,
+                    )
+                ),
+            shape = islandShape,
+            color = if (isAmoled) Color.Black.copy(alpha = 0.88f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
+            border = BorderStroke(1.dp, borderColor),
+            tonalElevation = if (isAmoled) 0.dp else 2.dp,
+            shadowElevation = 0.dp,
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                if (!isAmoled && currentSong?.cover != null && blurBgAlpha > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(islandShape)
+                            .blur(28.dp),
+                    ) {
+                        Image(
+                            bitmap = currentSong.cover.previewImage,
+                            contentDescription = null,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop,
+                            alpha = blurBgAlpha,
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // Mini-player expandido fluidamente no topo da cápsula quando toca música fora da tela do Player
+                    AnimatedVisibility(
+                        visible = showMiniPlayer,
+                        enter = expandVertically(
+                            animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+                            expandFrom = Alignment.Bottom,
+                        ) + fadeIn(animationSpec = tween(240, delayMillis = 40)),
+                        exit = shrinkVertically(
+                            animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+                            shrinkTowards = Alignment.Bottom,
+                        ) + fadeOut(animationSpec = tween(160)),
+                    ) {
+                        if (currentSong != null) {
+                            Column(Modifier.fillMaxWidth()) {
+                                MiniPlayerContent(
+                                    song = currentSong,
+                                    isPaused = player.pause,
+                                    onOpenPlayer = { selectPanel(Panel.PLAYER) },
+                                    onTogglePlayPause = {
+                                        cs.launch {
+                                            if (player.pause) player.play() else player.pause()
+                                        }
+                                    },
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                )
+                            }
+                        }
+                    }
+
+                    // Barra de botões inferiores dentro da mesma cápsula flutuante
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        navPanels.forEach { panel ->
+                            BottomNavButton(
+                                panel = panel,
+                                isSelected = panel == selectedPanel,
+                                buttonSize = buttonSize,
+                                iconSize = iconSize,
+                                indicatorWidthTarget = indicatorWidthTarget,
+                                indicatorHeight = indicatorHeight,
+                                indicatorSpacing = indicatorSpacing,
+                                onClick = { selectPanel(panel) },
+                            )
+                        }
+
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            AppSettingsButton(
+                                modifier = Modifier,
+                                openSettings = openSettings,
+                                size = buttonSize,
+                                iconSize = iconSize,
+                                containerColor = Color.Transparent,
+                            )
+                            Spacer(Modifier.height(indicatorSpacing + indicatorHeight))
+                        }
+
+                        if (!useSystemDecorations) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                IconButton(
+                                    onClick = closeApp,
+                                    modifier = Modifier.size(buttonSize),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(Res.string.action_close_app),
+                                        modifier = Modifier.size(iconSize),
+                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                                    )
+                                }
+                                Spacer(Modifier.height(indicatorSpacing + indicatorHeight))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniPlayerContent(
+    song: Song,
+    isPaused: Boolean,
+    onOpenPlayer: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenPlayer)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AlbumCover(
+                cover = song.cover,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+                shape = RoundedCornerShape(10.dp),
+                elevation = 2.dp,
+                overlay = {
+                    if (song.cover == null) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.MusicNote,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            )
+                        }
+                    }
+                },
+            )
+
+            Spacer(Modifier.width(10.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                SingleLineText(
+                    text = song.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.basicMarquee(),
+                )
+                Spacer(Modifier.height(2.dp))
+                SingleLineText(
+                    text = song.artist.name,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.basicMarquee(),
+                )
+            }
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        IconButton(
+            onClick = onTogglePlayPause,
+            modifier = Modifier
+                .size(40.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = CircleShape,
+                ),
+        ) {
+            Icon(
+                imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                contentDescription = stringResource(if (isPaused) Res.string.action_play else Res.string.action_pause),
+                modifier = Modifier.size(22.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BottomNavButton(
+    panel: Panel,
+    isSelected: Boolean,
+    buttonSize: Dp,
+    iconSize: Dp,
+    indicatorWidthTarget: Dp,
+    indicatorHeight: Dp,
+    indicatorSpacing: Dp,
+    onClick: () -> Unit,
+) {
+    val indicatorWidth by animateDpAsState(
+        targetValue = if (isSelected) indicatorWidthTarget else 0.dp,
+        label = "indicatorWidth",
+    )
+    val indicatorColor by animateColorAsState(
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        label = "indicatorColor",
+    )
+    val buttonBgColor by animateColorAsState(
+        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f) else Color.Transparent,
+        label = "buttonBgColor",
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+        label = "iconTint",
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier
+                .size(buttonSize)
+                .background(color = buttonBgColor, shape = CircleShape),
+        ) {
+            Icon(
+                imageVector = panel.icon,
+                contentDescription = stringResource(panel.label),
+                modifier = Modifier.size(iconSize),
+                tint = iconTint,
+            )
+        }
+        Spacer(Modifier.height(indicatorSpacing))
+        Box(
+            modifier = Modifier
+                .width(indicatorWidthTarget)
+                .height(indicatorHeight),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(indicatorWidth)
+                    .height(indicatorHeight)
+                    .clip(CircleShape)
+                    .background(indicatorColor),
+            )
+        }
+    }
+}

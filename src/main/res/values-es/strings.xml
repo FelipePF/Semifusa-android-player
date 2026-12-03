@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Tambo</string>
+    <string name="app_name" translatable="false">Semifusa</string>
     <string name="main_menu_library">Biblioteca</string>
     <string name="main_menu_queue">Cola</string>
     <string name="main_menu_player">Reproductor</string>
@@ -104,15 +104,15 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_language_desc">Idioma de visualización de la aplicación</string>
     <string name="settings_about">Acerca de</string>
-    <string name="settings_about_desc">Información de la app, port y créditos</string>
-    <string name="about_android_port_title">Port y Optimización para Android</string>
-    <string name="about_port_dev_title">Desarrollador del Port</string>
+    <string name="settings_about_desc">Información de la app, desarrollo y créditos</string>
+    <string name="about_android_port_title">Desarrollo y Optimización</string>
+    <string name="about_port_dev_title">Desarrollador</string>
     <string name="about_port_profile_title">Perfil</string>
     <string name="about_port_profile_desc">Linux User y audiófilo</string>
     <string name="about_port_features_title">Optimizaciones y Funciones</string>
-    <string name="about_port_features_desc">Portado y optimizado para Android por FelipePF, Linux User y audiófilo. Cuenta con decodificación de forma de onda por hardware, carátulas en alta resolución, soporte para plegables y modo horizontal, reproducción sin compresión y soporte multilingüe.</string>
-    <string name="about_original_creator_title">Creador Original</string>
-    <string name="about_original_creator_desc">Creador original del reproductor Tambourine para escritorio, usado como base.</string>
+    <string name="about_port_features_desc">Desarrollado y optimizado para Android por FelipePF, Linux User y audiófilo. Cuenta con motor DSP de 64 bits, decodificación de forma de onda por hardware, carátulas en alta resolución, soporte para plegables y modo horizontal, letras sincronizadas y soporte multilingüe.</string>
+    <string name="about_original_creator_title">Código Base de Referencia</string>
+    <string name="about_original_creator_desc">Código fuente inicial de referencia (GPL v3.0) usado únicamente como base estructural.</string>
     <string name="language_system_default">Predeterminado del sistema</string>
     <string name="settings_audio_specs">Especificaciones de audio</string>
     <string name="settings_audio_specs_desc">Mostrar profundidad de bits, frecuencia de muestreo y formato en el reproductor</string>
@@ -265,7 +265,7 @@
     <string name="widget_section_controls">Controles</string>
     <string name="widget_show_nav">Mostrar botones Anterior / Siguiente</string>
     <string name="widget_show_nav_desc">Alternar botones de pista para un aspecto ultracompacto</string>
-    <string name="widget_guide_tip">Consejo: Mantenga presionada la pantalla de inicio, seleccione \'Widgets\' y agregue Tambourine.</string>
+    <string name="widget_guide_tip">Consejo: Mantenga presionada la pantalla de inicio, seleccione \'Widgets\' y agregue Semifusa.</string>
 
     <string name="device_usb_dac">DAC / Auriculares USB-C</string>
     <string name="connection_usb_audio">Audio USB (DAC Externo)</string>

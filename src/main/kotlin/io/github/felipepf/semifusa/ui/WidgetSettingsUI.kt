@@ -1,0 +1,667 @@
+package io.github.felipepf.semifusa.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.felipepf.semifusa.R
+import io.github.felipepf.semifusa.audio.Position
+import io.github.felipepf.semifusa.data.Song
+import io.github.felipepf.semifusa.generated.resources.*
+import io.github.felipepf.semifusa.playerController
+import io.github.felipepf.semifusa.utils.Preferences
+import io.github.felipepf.semifusa.widget.CompactPlayerWidgetProvider
+import io.github.felipepf.semifusa.widget.WidgetCoverShape
+import io.github.felipepf.semifusa.widget.WidgetManager
+import io.github.felipepf.semifusa.widget.WidgetTheme
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun WidgetSettingsUI(
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val cs = rememberCoroutineScope()
+    val player = playerController.current
+    val currentSong = player.queue?.currentSong
+    val isPlaying = !player.pause
+
+    val widgetTheme by Preferences.widgetTheme.state
+    val showCover by Preferences.widgetShowCover.state
+    val coverShape by Preferences.widgetCoverShape.state
+    val showFormat by Preferences.widgetShowFormat.state
+    val showNavButtons by Preferences.widgetShowNavButtons.state
+
+    fun notifyWidgetUpdate(
+        newTheme: WidgetTheme = widgetTheme,
+        newShowCover: Boolean = showCover,
+        newCoverShape: WidgetCoverShape = coverShape,
+        newShowFormat: Boolean = showFormat,
+        newShowNav: Boolean = showNavButtons,
+    ) {
+        CompactPlayerWidgetProvider.updateAllWidgets(context, currentSong, isPlaying)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        // --- 1. LIVE PREVIEW CARD ---
+        WidgetLivePreviewSection(
+            theme = widgetTheme,
+            showCover = showCover,
+            coverShape = coverShape,
+            showFormat = showFormat,
+            showNav = showNavButtons,
+            currentSong = currentSong,
+            isPlaying = isPlaying,
+            onPlayPauseToggle = {
+                cs.launch {
+                    if (player.pause) player.play() else player.pause()
+                    notifyWidgetUpdate()
+                }
+            },
+            onPrevious = {
+                cs.launch {
+                    player.transformQueue { queue ->
+                        queue?.previous() to Position.Beginning
+                    }
+                    player.play()
+                    notifyWidgetUpdate()
+                }
+            },
+            onNext = {
+                cs.launch {
+                    player.transformQueue { queue ->
+                        queue?.next() to Position.Beginning
+                    }
+                    player.play()
+                    notifyWidgetUpdate()
+                }
+            }
+        )
+
+        // --- 2. BACKGROUND THEME ---
+        WidgetSectionCard(
+            title = stringResource(Res.string.widget_section_background),
+            icon = Icons.Default.Palette
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WidgetTheme.entries.forEach { themeOption ->
+                    WidgetThemeSelectionRow(
+                        theme = themeOption,
+                        isSelected = widgetTheme == themeOption,
+                        onClick = {
+                            Preferences.widgetTheme.set(themeOption)
+                            notifyWidgetUpdate(newTheme = themeOption)
+                        }
+                    )
+                }
+            }
+        }
+
+        // --- 3. ALBUM COVER ---
+        WidgetSectionCard(
+            title = stringResource(Res.string.widget_section_cover),
+            icon = Icons.Default.Album
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                WidgetToggleRow(
+                    title = stringResource(Res.string.widget_show_cover),
+                    description = stringResource(Res.string.widget_show_cover_desc),
+                    checked = showCover,
+                    onCheckedChange = { checked ->
+                        Preferences.widgetShowCover.set(checked)
+                        notifyWidgetUpdate(newShowCover = checked)
+                    }
+                )
+
+                AnimatedVisibility(visible = showCover) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.widget_cover_shape),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            WidgetCoverShape.entries.forEach { shapeOption ->
+                                val isSelected = coverShape == shapeOption
+                                val shapeLabel = when (shapeOption) {
+                                    WidgetCoverShape.ROUNDED -> stringResource(Res.string.widget_cover_shape_rounded)
+                                    WidgetCoverShape.CIRCLE -> stringResource(Res.string.widget_cover_shape_circle)
+                                    WidgetCoverShape.SQUARE -> stringResource(Res.string.widget_cover_shape_square)
+                                }
+                                val shapeIcon = when (shapeOption) {
+                                    WidgetCoverShape.ROUNDED -> Icons.Default.RoundedCorner
+                                    WidgetCoverShape.CIRCLE -> Icons.Default.RadioButtonUnchecked
+                                    WidgetCoverShape.SQUARE -> Icons.Default.CropSquare
+                                }
+
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable {
+                                            Preferences.widgetCoverShape.set(shapeOption)
+                                            notifyWidgetUpdate(newCoverShape = shapeOption)
+                                        },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isSelected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                    },
+                                    border = if (isSelected) {
+                                        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                                    } else {
+                                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                                    }
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = shapeIcon,
+                                            contentDescription = null,
+                                            tint = if (isSelected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = shapeLabel,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (isSelected) {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- 4. AUDIO FORMAT & DETAILS ---
+        WidgetSectionCard(
+            title = stringResource(Res.string.widget_section_specs),
+            icon = Icons.Default.GraphicEq
+        ) {
+            WidgetToggleRow(
+                title = stringResource(Res.string.widget_show_format),
+                description = stringResource(Res.string.widget_show_format_desc),
+                checked = showFormat,
+                onCheckedChange = { checked ->
+                    Preferences.widgetShowFormat.set(checked)
+                    notifyWidgetUpdate(newShowFormat = checked)
+                }
+            )
+        }
+
+        // --- 5. CONTROLS ---
+        WidgetSectionCard(
+            title = stringResource(Res.string.widget_section_controls),
+            icon = Icons.Default.PlayCircleOutline
+        ) {
+            WidgetToggleRow(
+                title = stringResource(Res.string.widget_show_nav),
+                description = stringResource(Res.string.widget_show_nav_desc),
+                checked = showNavButtons,
+                onCheckedChange = { checked ->
+                    Preferences.widgetShowNavButtons.set(checked)
+                    notifyWidgetUpdate(newShowNav = checked)
+                }
+            )
+        }
+
+        // --- 6. HOME SCREEN WIDGET GUIDE TIP ---
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondaryContainer)
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.TouchApp,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Text(
+                    text = stringResource(Res.string.widget_guide_tip),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    lineHeight = 18.sp
+                )
+            }
+        }
+
+        Spacer(Modifier.height(40.dp))
+    }
+}
+
+// ---------------------------------------------------------
+// LIVE PREVIEW SIMULATOR (Bit-scrubbed & unified with WidgetTheme)
+// ---------------------------------------------------------
+
+@Composable
+private fun WidgetLivePreviewSection(
+    theme: WidgetTheme,
+    showCover: Boolean,
+    coverShape: WidgetCoverShape,
+    showFormat: Boolean,
+    showNav: Boolean,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    onPlayPauseToggle: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Title on top, Subtitle neatly underneath (prevents collisions/wrapping on all screens)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = stringResource(Res.string.widget_preview_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(Res.string.widget_preview_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        // Phone Wallpaper simulation container
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color(0xFF223147),
+                            Color(0xFF1B2433),
+                            Color(0xFF121620)
+                        )
+                    )
+                )
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            // Simulated Android Widget Card using single-source-of-truth properties from theme
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = theme.composeBgColor,
+                border = BorderStroke(1.dp, theme.composeBorderColor),
+                shadowElevation = 6.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Album Cover
+                    if (showCover) {
+                        val coverClipShape = when (coverShape) {
+                            WidgetCoverShape.ROUNDED -> RoundedCornerShape(12.dp)
+                            WidgetCoverShape.CIRCLE -> CircleShape
+                            WidgetCoverShape.SQUARE -> RoundedCornerShape(0.dp)
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(54.dp)
+                                .clip(coverClipShape)
+                                .background(if (theme.isLight) Color(0x15000000) else Color(0x33FFFFFF)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val img = currentSong?.cover?.previewImage
+                            if (img != null) {
+                                Image(
+                                    bitmap = img,
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(R.drawable.ic_app_logo),
+                                    contentDescription = stringResource(Res.string.app_name),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.width(12.dp))
+                    }
+
+                    // Song Info
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 6.dp),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        val titleText = currentSong?.title?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.app_name)
+                        val artistText = currentSong?.artist?.name?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.empty_queue)
+
+                        Text(
+                            text = titleText,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
+                            color = theme.composeTitleColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Text(
+                            text = artistText,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            color = theme.composeArtistColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        if (showFormat) {
+                            val formatTag = WidgetManager.resolveFormatBadge(currentSong)
+
+                            Spacer(Modifier.height(3.dp))
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = theme.composeBadgeBgColor,
+                                border = BorderStroke(0.5.dp, theme.composeBadgeTextColor.copy(alpha = 0.5f))
+                            ) {
+                                Text(
+                                    text = formatTag,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = theme.composeBadgeTextColor,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Media Controls
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (showNav) {
+                            IconButton(
+                                onClick = onPrevious,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SkipPrevious,
+                                    contentDescription = null,
+                                    tint = theme.composeIconColor,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(theme.composePlayBgColor)
+                                .clickable { onPlayPauseToggle() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = theme.composeIconColor,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        if (showNav) {
+                            IconButton(
+                                onClick = onNext,
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SkipNext,
+                                    contentDescription = null,
+                                    tint = theme.composeIconColor,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------
+// SECTION CARD WRAPPER
+// ---------------------------------------------------------
+
+@Composable
+private fun WidgetSectionCard(
+    title: String,
+    icon: ImageVector,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            content()
+        }
+    }
+}
+
+// ---------------------------------------------------------
+// THEME SELECTION ROW (Bit-scrubbed: directly reads previewSwatchBg and Border)
+// ---------------------------------------------------------
+
+@Composable
+private fun WidgetThemeSelectionRow(
+    theme: WidgetTheme,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+        } else {
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.5f)
+        },
+        border = if (isSelected) {
+            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+        }
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Theme sample swatch
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(theme.previewSwatchBg)
+                    .border(1.dp, theme.previewSwatchBorder, RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .background(theme.composeIconColor.copy(alpha = 0.8f), CircleShape)
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(theme.titleRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(theme.descRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            RadioButton(
+                selected = isSelected,
+                onClick = null
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------
+// TOGGLE SWITCH ROW
+// ---------------------------------------------------------
+
+@Composable
+private fun WidgetToggleRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
+    }
+}

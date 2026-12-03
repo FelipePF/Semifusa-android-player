@@ -21,4 +21,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "tambourine"
+rootProject.name = "semifusa"

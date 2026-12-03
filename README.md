@@ -1,15 +1,19 @@
-# Tambo Music Player (Port para Android)
+<p align="center">
+  <img src="assets/logo.png" alt="Logo oficial do Semifusa" width="128" />
+</p>
 
-_Sua música, sem distrações._
+# Semifusa
 
-Um reprodutor de música simples, rápido, audiófilo e direto ao ponto para a sua biblioteca local — portado e otimizado nativamente para **Android** (`.apk`) com o nome **Tambo**.
+_Cada nota, otimizada._
+
+Um reprodutor de música local audiófilo, rápido e extremamente otimizado para **Android** (`.apk`) — focado em velocidade, precisão sonora e leveza abaixo de 3 MB.
 
 ### 📥 Download e Instalação no Android
 
-Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Tambourine-android-port/releases) (ou diretamente pelo arquivo [`tambo-android.apk`](tambo-android.apk) na raiz do repositório) e instale no seu dispositivo Android (compatível com Android 8.0 / API 26 ou superior).
+Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Semifusa/releases) (ou diretamente pelo arquivo [`semifusa-android.apk`](semifusa-android.apk) na raiz do repositório) e instale no seu dispositivo Android (compatível com Android 8.0 / API 26 ou superior).
 
 <p align="center">
-  <img src="screenshots/celular_dobravel_tela_aberta.jpg" alt="Tambo em celular dobrável desdobrado (Biblioteca em grade + Player)" width="680" />
+  <img src="screenshots/celular_dobravel_tela_aberta.jpg" alt="Semifusa em celular dobrável desdobrado (Biblioteca em grade + Player)" width="680" />
 </p>
 
 ---
@@ -19,7 +23,7 @@ Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/Feli
 Esta versão para Android foi projetada e otimizada tanto para **smartphones convencionais** quanto para **celulares dobráveis (Foldables)** e tablets:
 
 - **Transição por Gestos de Arrasto Lateral (Swipe Horizontal Pager):** Nos modos smartphone e dobrado, deslize horizontalmente para transitar de forma contínua entre as 4 áreas principais: **Playlists ⇄ Biblioteca ⇄ Player ⇄ Fila**.
-- **Barra Inferior Flutuante Translúcida com Expansão Fluida (`TambourineBottomBar`):**
+- **Barra Inferior Flutuante Translúcida com Expansão Fluida (`SemifusaBottomBar`):**
   - **Cápsula Flutuante Unificada:** Todos os botões inferiores (**Playlists**, **Biblioteca**, **Player**, **Fila** e **Configurações**, com indicador de cronômetro quando o Sleep Timer está ativo) ficam acomodados em uma barra flutuante translúcida com cantos arredondados e fundo desfocado na paleta da capa atual (ou preto puro com borda sutil no modo AMOLED).
   - **Mini-Player Expansível (Estilo Ilha Dinâmica):** Quando uma música está tocando e você navega pela Biblioteca, Playlists ou Fila, a própria cápsula flutuante se expande suavemente para cima com animação `spring` mantendo a mesma largura, revelando a capa do álbum, título com *marquee*, artista e controle de Play/Pause — retraindo fluidamente ao entrar na tela do Player.
 - **Divisão Automática 50/50 (Tela Aberta / Foldable):** Ao abrir o dispositivo dobrável, a interface divide-se automaticamente em dois painéis simultâneos lado a lado (**Biblioteca/Fila** + **Player**), sem recarregar o app nem interromper o áudio.
@@ -152,14 +156,12 @@ Para adicionar ou editar uma tradução, edite o arquivo `strings.xml` na pasta 
 
 ## 📄 Licenças e Créditos de Terceiros
 
-- **Código-fonte do Tambo:** Licenciado sob a [GNU General Public License v3.0](LICENSE).
+- **Código-fonte do Semifusa:** Licenciado sob a [GNU General Public License v3.0](LICENSE).
 - **Família Tipográfica Inter:** Copyright (c) 2016 The Inter Project Authors (Rasmus Andersson). Distribuída e licenciada sob a [SIL Open Font License 1.1](LICENSE-INTER.txt).
 - **Letras Sincronizadas Online:** Consultadas via API pública [LRCLIB](https://lrclib.net).
 
 ---
 
-## 💻 Projeto Original (Linux Desktop)
+## 🔗 Atribuição de Código-Base (GPL v3.0)
 
-Este repositório é um projeto para Android baseado no projeto original [Tambourine Music Player](https://github.com/MMarco94/tambourine-music-player) desenvolvido por [MMarco94](https://github.com/MMarco94) para Linux Desktop. Caso procure a versão original de Desktop para Linux, ela está disponível no Flathub:
-
-<a href='https://flathub.org/apps/io.github.mmarco94.tambourine'><img width='160' alt='Baixar no Flathub' src='https://dl.flathub.org/assets/badges/flathub-badge-en.png'/></a>
+O **Semifusa** é um projeto independente desenvolvido para Android por [FelipePF](https://github.com/FelipePF). Em conformidade com a licença aberta GNU GPL v3.0, registra-se que parte da base inicial de código-fonte publicada por [MMarco94](https://github.com/MMarco94) ([repositório de referência](https://github.com/MMarco94/tambourine-music-player)) foi utilizada como ponto de partida técnico para estruturas iniciais de leitura de biblioteca e cores adaptativas, evoluindo desde então de forma autônoma em arquitetura, motor de DSP 64-bit, interface e recursos exclusivos.

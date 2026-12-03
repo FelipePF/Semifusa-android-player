@@ -1,5 +1,5 @@
 # Coarse Baseline Profile for the app's own code (hot + startup + post-startup).
 # Library profiles (Compose, Media3, ...) are merged automatically from their AARs.
 # Replace with a Macrobenchmark-generated profile for tighter results.
-HSPLio/github/mmarco94/tambourine/**;->**(**)**
-Lio/github/mmarco94/tambourine/**;
+HSPLio/github/felipepf/semifusa/**;->**(**)**
+Lio/github/felipepf/semifusa/**;

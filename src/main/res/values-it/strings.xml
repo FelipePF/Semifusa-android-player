@@ -103,15 +103,15 @@
     <string name="settings_language">Lingua</string>
     <string name="settings_language_desc">Lingua di visualizzazione dell\'app</string>
     <string name="settings_about">Informazioni</string>
-    <string name="settings_about_desc">Info sull\'app, porting e crediti</string>
-    <string name="about_android_port_title">Porting e Ottimizzazione Android</string>
-    <string name="about_port_dev_title">Sviluppatore del porting</string>
+    <string name="settings_about_desc">Info sull\'app, sviluppo e crediti</string>
+    <string name="about_android_port_title">Sviluppo e Ottimizzazione</string>
+    <string name="about_port_dev_title">Sviluppatore</string>
     <string name="about_port_profile_title">Profilo</string>
     <string name="about_port_profile_desc">Linux User &amp; audiofilo</string>
     <string name="about_port_features_title">Ottimizzazioni e Funzionalità</string>
-    <string name="about_port_features_desc">Portato e ottimizzato per Android da FelipePF, Linux User e audiofilo.</string>
-    <string name="about_original_creator_title">Creatore originale</string>
-    <string name="about_original_creator_desc">Creatore del lettore Tambourine originale per desktop</string>
+    <string name="about_port_features_desc">Sviluppato e ottimizzato per Android da FelipePF, Linux User e audiofilo.</string>
+    <string name="about_original_creator_title">Codice sorgente di riferimento</string>
+    <string name="about_original_creator_desc">Codice open-source iniziale (GPL v3.0) utilizzato solo come riferimento tecnico.</string>
     <string name="language_system_default">Predefinito del sistema</string>
     <string name="settings_audio_specs">Specifiche audio</string>
     <string name="settings_audio_specs_desc">Mostra profondità di bit, frequenza di campionamento e formato nel player</string>
@@ -152,7 +152,7 @@
     <string name="settings_spatial_immersive">Immersivo</string>
     <string name="settings_in_ear_bt_permission_needed">Concedi l\'autorizzazione per i dispositivi nelle vicinanze per identificare accuratamente il modello Bluetooth e il codec audio.</string>
     <string name="settings_in_ear_bt_permission_grant">Concedi autorizzazione</string>
-    <string name="app_name">Tambo</string>
+    <string name="app_name">Semifusa</string>
     <string name="about_font_inter_title">Famiglia di caratteri Inter</string>
     <string name="about_font_inter_desc">Copyright (c) 2016 Gli autori del progetto Inter. Concesso in licenza con SIL Open Font License 1.1.</string>
     <string name="font_inter">Inter</string>
@@ -263,7 +263,7 @@
     <string name="widget_section_controls">Controlli</string>
     <string name="widget_show_nav">Mostra pulsanti Precedente / Successivo</string>
     <string name="widget_show_nav_desc">Attiva/disattiva per un aspetto ultra-compatto</string>
-    <string name="widget_guide_tip">Suggerimento: Premi a lungo sulla schermata iniziale, seleziona \'Widget\' e aggiungi Tambourine.</string>
+    <string name="widget_guide_tip">Suggerimento: Premi a lungo sulla schermata iniziale, seleziona \'Widget\' e aggiungi Semifusa.</string>
 
     <string name="device_usb_dac">DAC / Cuffie USB-C</string>
     <string name="connection_usb_audio">Audio USB (DAC Esterno)</string>
