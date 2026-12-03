@@ -33,6 +33,19 @@ enum class AlbumCoverStyle {
     FULL,
 }
 
+enum class HeadsetButtonAction(val labelRes: StringResource) {
+    PLAY_PAUSE(Res.string.headset_action_play_pause),
+    NEXT_TRACK(Res.string.headset_action_next),
+    PREVIOUS_TRACK(Res.string.headset_action_previous),
+    RESTART_OR_PREVIOUS(Res.string.headset_action_restart_or_previous),
+    SEEK_FORWARD_10S(Res.string.headset_action_seek_forward),
+    SEEK_BACKWARD_10S(Res.string.headset_action_seek_backward),
+    TOGGLE_SHUFFLE(Res.string.headset_action_toggle_shuffle),
+    TOGGLE_REPEAT(Res.string.headset_action_toggle_repeat),
+    MUTE_TOGGLE(Res.string.headset_action_mute_toggle),
+    NONE(Res.string.headset_action_none),
+}
+
 object Preferences {
 
     private val sharedPrefs: SharedPreferences?
@@ -192,6 +205,27 @@ object Preferences {
         }
     )
 
+    val onlineLyricsEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("online_lyrics_enabled", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("online_lyrics_enabled", value)?.apply()
+        }
+    )
+
+    val lyricsFocusMode = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("lyrics_focus_mode", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("lyrics_focus_mode", value)?.apply()
+        }
+    )
+
+    val coverMusicReaction = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("cover_music_reaction", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("cover_music_reaction", value)?.apply()
+        }
+    )
+
     val libraryAlbumGridMode = PreferenceContainer(
         read = { sharedPrefs?.getBoolean("library_album_grid_mode", false) ?: false },
         write = { value ->
@@ -217,6 +251,53 @@ object Preferences {
         read = { sharedPrefs?.getFloat("spatial_audio_strength", 0.75f) ?: 0.75f },
         write = { value ->
             sharedPrefs?.edit()?.putFloat("spatial_audio_strength", value.coerceIn(0.1f, 1.0f))?.apply()
+        }
+    )
+
+    private fun readHeadsetAction(key: String, default: HeadsetButtonAction): HeadsetButtonAction {
+        val raw = sharedPrefs?.getString(key, null) ?: return default
+        return HeadsetButtonAction.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: default
+    }
+
+    val headsetCustomButtonsEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("headset_custom_buttons_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("headset_custom_buttons_enabled", value)?.apply()
+        }
+    )
+
+    val headsetSingleTapAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_single_tap_action", HeadsetButtonAction.PLAY_PAUSE) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_single_tap_action", value.name)?.apply()
+        }
+    )
+
+    val headsetDoubleTapAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_double_tap_action", HeadsetButtonAction.NEXT_TRACK) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_double_tap_action", value.name)?.apply()
+        }
+    )
+
+    val headsetTripleTapAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_triple_tap_action", HeadsetButtonAction.RESTART_OR_PREVIOUS) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_triple_tap_action", value.name)?.apply()
+        }
+    )
+
+    val headsetNextButtonAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_next_button_action", HeadsetButtonAction.NEXT_TRACK) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_next_button_action", value.name)?.apply()
+        }
+    )
+
+    val headsetPrevButtonAction = PreferenceContainer(
+        read = { readHeadsetAction("headset_prev_button_action", HeadsetButtonAction.RESTART_OR_PREVIOUS) },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_prev_button_action", value.name)?.apply()
         }
     )
 

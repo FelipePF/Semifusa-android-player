@@ -47,9 +47,11 @@ import io.github.mmarco94.tambourine.data.LibraryCache
 import io.github.mmarco94.tambourine.generated.resources.*
 import io.github.mmarco94.tambourine.utils.AlbumCoverStyle
 import io.github.mmarco94.tambourine.utils.AppFont
+import io.github.mmarco94.tambourine.utils.HeadsetButtonAction
 import io.github.mmarco94.tambourine.utils.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import java.nio.file.Path
@@ -89,9 +91,18 @@ fun AppSettingsWindow(close: () -> Unit) {
     val trackGapSeconds by Preferences.trackGapSeconds.state
     val trackTransitionEnabled by Preferences.trackTransitionEnabled.state
     val trackTransitionSeconds by Preferences.trackTransitionSeconds.state
+    val onlineLyricsEnabled by Preferences.onlineLyricsEnabled.state
+    val lyricsFocusMode by Preferences.lyricsFocusMode.state
+    val coverMusicReaction by Preferences.coverMusicReaction.state
     val spatialAudioEnabled by Preferences.spatialAudioEnabled.state
     val spatialAudioMode by Preferences.spatialAudioMode.state
     val spatialAudioStrength by Preferences.spatialAudioStrength.state
+    val headsetCustomButtonsEnabled by Preferences.headsetCustomButtonsEnabled.state
+    val headsetSingleTapAction by Preferences.headsetSingleTapAction.state
+    val headsetDoubleTapAction by Preferences.headsetDoubleTapAction.state
+    val headsetTripleTapAction by Preferences.headsetTripleTapAction.state
+    val headsetNextButtonAction by Preferences.headsetNextButtonAction.state
+    val headsetPrevButtonAction by Preferences.headsetPrevButtonAction.state
     val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
     val preloadProgress by WaveformPreloader.progress.collectAsState()
 
@@ -461,6 +472,36 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         }
                                     }
                                 }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_lyrics_focus),
+                                    value = stringResource(if (lyricsFocusMode) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_lyrics_focus_desc),
+                                    modifier = Modifier.clickable { Preferences.lyricsFocusMode.set(!lyricsFocusMode) },
+                                    leadingContent = { Icon(Icons.Default.Lyrics, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = lyricsFocusMode,
+                                            onCheckedChange = { Preferences.lyricsFocusMode.set(it) }
+                                        )
+                                    }
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_cover_music_reaction),
+                                    value = stringResource(if (coverMusicReaction) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_cover_music_reaction_desc),
+                                    modifier = Modifier.clickable { Preferences.coverMusicReaction.set(!coverMusicReaction) },
+                                    leadingContent = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = coverMusicReaction,
+                                            onCheckedChange = { Preferences.coverMusicReaction.set(it) }
+                                        )
+                                    }
+                                )
 
                                 Spacer(Modifier.height(80.dp))
                             }
@@ -1237,6 +1278,205 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     }
                                 }
 
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_headset_buttons_title))
+
+                                var editingGesture by remember {
+                                    mutableStateOf<Triple<StringResource, HeadsetButtonAction, (HeadsetButtonAction) -> Unit>?>(null)
+                                }
+
+                                editingGesture?.let { (gestureTitleRes, currentAction, onSelect) ->
+                                    AlertDialog(
+                                        onDismissRequest = { editingGesture = null },
+                                        title = { Text(stringResource(gestureTitleRes)) },
+                                        text = {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .verticalScroll(rememberScrollState()),
+                                            ) {
+                                                HeadsetButtonAction.entries.forEach { action ->
+                                                    val isSelected = action == currentAction
+                                                    Surface(
+                                                        onClick = {
+                                                            onSelect(action)
+                                                            editingGesture = null
+                                                        },
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = if (isSelected) {
+                                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                                                        } else {
+                                                            Color.Transparent
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                        ) {
+                                                            RadioButton(
+                                                                selected = isSelected,
+                                                                onClick = null,
+                                                            )
+                                                            Text(
+                                                                text = stringResource(action.labelRes),
+                                                                style = MaterialTheme.typography.bodyLarge,
+                                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = { editingGesture = null }) {
+                                                Text(stringResource(Res.string.action_close))
+                                            }
+                                        },
+                                    )
+                                }
+
+                                Surface(
+                                    onClick = { Preferences.headsetCustomButtonsEnabled.set(!headsetCustomButtonsEnabled) },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.TouchApp,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_headset_buttons_enable),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.settings_headset_buttons_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Switch(
+                                            checked = headsetCustomButtonsEnabled,
+                                            onCheckedChange = { Preferences.headsetCustomButtonsEnabled.set(it) }
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.settings_headset_buttons_info),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(12.dp),
+                                    )
+                                }
+
+                                AnimatedVisibility(
+                                    visible = headsetCustomButtonsEnabled,
+                                    enter = expandVertically() + fadeIn(),
+                                    exit = shrinkVertically() + fadeOut(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                                    ) {
+                                        val gestureItems = listOf(
+                                            Triple(
+                                                Res.string.headset_gesture_single_tap,
+                                                headsetSingleTapAction,
+                                                { a: HeadsetButtonAction -> Preferences.headsetSingleTapAction.set(a) }
+                                            ),
+                                            Triple(
+                                                Res.string.headset_gesture_double_tap,
+                                                headsetDoubleTapAction,
+                                                { a: HeadsetButtonAction -> Preferences.headsetDoubleTapAction.set(a) }
+                                            ),
+                                            Triple(
+                                                Res.string.headset_gesture_triple_tap,
+                                                headsetTripleTapAction,
+                                                { a: HeadsetButtonAction -> Preferences.headsetTripleTapAction.set(a) }
+                                            ),
+                                            Triple(
+                                                Res.string.headset_gesture_next_button,
+                                                headsetNextButtonAction,
+                                                { a: HeadsetButtonAction -> Preferences.headsetNextButtonAction.set(a) }
+                                            ),
+                                            Triple(
+                                                Res.string.headset_gesture_prev_button,
+                                                headsetPrevButtonAction,
+                                                { a: HeadsetButtonAction -> Preferences.headsetPrevButtonAction.set(a) }
+                                            ),
+                                        )
+
+                                        gestureItems.forEach { entry ->
+                                            val (labelRes, currentAction, _) = entry
+                                            Surface(
+                                                onClick = { editingGesture = entry },
+                                                color = Color.Transparent,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = stringResource(labelRes),
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                        )
+                                                        Spacer(Modifier.height(2.dp))
+                                                        Text(
+                                                            text = stringResource(currentAction.labelRes),
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            color = MaterialTheme.colorScheme.primary,
+                                                        )
+                                                    }
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
                                 Spacer(Modifier.height(80.dp))
                             }
                         }
@@ -1291,6 +1531,20 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         Switch(
                                             checked = showTrackDuration,
                                             onCheckedChange = { Preferences.showTrackDuration.set(it) }
+                                        )
+                                    }
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_online_lyrics),
+                                    value = stringResource(if (onlineLyricsEnabled) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_online_lyrics_desc),
+                                    modifier = Modifier.clickable { Preferences.onlineLyricsEnabled.set(!onlineLyricsEnabled) },
+                                    leadingContent = { Icon(Icons.Default.Lyrics, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = onlineLyricsEnabled,
+                                            onCheckedChange = { Preferences.onlineLyricsEnabled.set(it) }
                                         )
                                     }
                                 )

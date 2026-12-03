@@ -31,7 +31,11 @@ private data class ScreenCoverCacheKey(
     val height: Int,
 )
 
-private val screenCoverCache = object : android.util.LruCache<ScreenCoverCacheKey, ImageBitmap>(32 * 1024) {
+private val screenCoverCacheMaxKb = ((Runtime.getRuntime().maxMemory() / 1024L) / 10L)
+    .toInt()
+    .coerceIn(8 * 1024, 32 * 1024)
+
+private val screenCoverCache = object : android.util.LruCache<ScreenCoverCacheKey, ImageBitmap>(screenCoverCacheMaxKb) {
     override fun sizeOf(key: ScreenCoverCacheKey, value: ImageBitmap): Int {
         return ((value.width * value.height * 4L) / 1024L).toInt().coerceAtLeast(1)
     }
@@ -80,12 +84,12 @@ fun AlbumCoverContent(
 ) {
     BoxWithConstraints(modifier) {
         val targetW = if (matchScreenPixels) {
-            constraints.maxWidth.coerceAtLeast(1)
+            ((constraints.maxWidth + 15) and 15.inv()).coerceAtLeast(16)
         } else {
             (((constraints.maxWidth * 2) / 128f + 1).toInt() * 128).coerceIn(2048, 3072)
         }
         val targetH = if (matchScreenPixels) {
-            constraints.maxHeight.coerceAtLeast(1)
+            ((constraints.maxHeight + 15) and 15.inv()).coerceAtLeast(16)
         } else {
             (((constraints.maxHeight * 2) / 128f + 1).toInt() * 128).coerceIn(2048, 3072)
         }
@@ -106,7 +110,7 @@ fun AlbumCoverContent(
                         val cached = cacheKey?.let { screenCoverCache.get(it) }
                         val fullImage = cached ?: cover.decodeFullImage(fullResolutionSource, targetW, targetH, currentFullRes)
                         if (fullImage != null) {
-                            if (cacheKey != null && cached == null) {
+                            if (cacheKey != null && cached == null && fullImage !== cover.previewImage) {
                                 screenCoverCache.put(cacheKey, fullImage)
                             }
                             fullRes = fullImage

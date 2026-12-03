@@ -38,26 +38,29 @@ fun SongListUI(
     contentPadding: PaddingValues = PaddingValues(bottom = 128.dp),
 ) {
     val listState = state()
-    Box {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-        ) {
-            val counter = mutableMapOf<String, Int>()
-            val itemsKeyed = items.associateWith { item ->
+    val itemKeys = remember(items) {
+        val counter = HashMap<String, Int>(items.size)
+        ArrayList<String>(items.size).apply {
+            for (item in items) {
                 val key = when (item) {
                     is SongListItem.AlbumListItem -> "album:${item.album.artist.name}:${item.album.title}"
                     is SongListItem.ArtistListItem -> "artist:${item.artist.name}"
                     is SongListItem.QueuedSongListItem -> "queued:${item.song.file}"
                     is SongListItem.SongListItem -> "song:${item.song.file}"
                 }
-                val count = counter.compute(key) { _, oldV ->
-                    (oldV ?: 0) + 1
-                }
-                "$key#$count"
+                val count = (counter[key] ?: 0) + 1
+                counter[key] = count
+                add("$key#$count")
             }
-            itemsIndexed(items, key = { _, item -> itemsKeyed.getValue(item) }) { index, item ->
+        }
+    }
+    Box {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+        ) {
+            itemsIndexed(items, key = { index, _ -> itemKeys[index] }) { index, item ->
                 val offset = if (index == listState.firstVisibleItemIndex) listState.firstVisibleItemScrollOffset else 0
                 when (item) {
                     is SongListItem.ArtistListItem -> {
@@ -103,18 +106,23 @@ fun AlbumGridUI(
     onAlbumClick: (Album) -> Unit,
     contentPadding: PaddingValues = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 128.dp),
 ) {
+    val keys = remember(albums) {
+        val counter = HashMap<String, Int>(albums.size)
+        ArrayList<String>(albums.size).apply {
+            for (album in albums) {
+                val baseKey = "album:${album.artist.name}:${album.title}"
+                val count = (counter[baseKey] ?: 0) + 1
+                counter[baseKey] = count
+                add("$baseKey#$count")
+            }
+        }
+    }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(150.dp),
         state = state,
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
-        val counter = mutableMapOf<String, Int>()
-        val keys = albums.map { album ->
-            val baseKey = "album:${album.artist.name}:${album.title}"
-            val count = counter.compute(baseKey) { _, oldV -> (oldV ?: 0) + 1 }
-            "$baseKey#$count"
-        }
         itemsIndexed(albums, key = { index, _ -> keys[index] }) { _, album ->
             Surface(
                 onClick = { onAlbumClick(album) },

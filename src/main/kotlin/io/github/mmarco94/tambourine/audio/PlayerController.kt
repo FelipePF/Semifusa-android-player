@@ -2,12 +2,15 @@ package io.github.mmarco94.tambourine.audio
 
 import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
+import android.os.Build
 import android.os.Looper
 import android.provider.MediaStore
+import android.view.KeyEvent
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.media3.common.AudioAttributes
@@ -20,8 +23,10 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import io.github.mmarco94.tambourine.AppContextHolder
 import io.github.mmarco94.tambourine.data.Library
+import io.github.mmarco94.tambourine.data.ListeningStatsManager
 import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.data.SongQueue
+import io.github.mmarco94.tambourine.utils.HeadsetButtonAction
 import io.github.mmarco94.tambourine.utils.Preferences
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.*
@@ -32,6 +37,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private val logger = KotlinLogging.logger {}
@@ -57,6 +63,7 @@ private sealed interface PlayerCommand {
     class SetLevel(val level: Float) : PlayerCommand
     data object TrackFinished : PlayerCommand
     data class GapFinished(val nextQueue: SongQueue) : PlayerCommand
+    data object FlushStats : PlayerCommand
 }
 
 class PlayerController(
@@ -70,6 +77,79 @@ class PlayerController(
     private var fadeInJob: Job? = null
     private var transitionMonitorJob: Job? = null
     private var fadeFactor: Float = 1f
+    private var headsetTapCount: Int = 0
+    private var headsetTapJob: Job? = null
+    private var lastNonZeroLevel: Float = 1f
+    private var statsSong: Song? = null
+    private var statsPlayStartWallMs: Long = 0L
+    private var statsSongAccumulatedMs: Long = 0L
+    private var statsPlayCountedForSong: Boolean = false
+
+    fun flushListeningStatsNow() {
+        commandChannel.trySend(PlayerCommand.FlushStats)
+    }
+
+    private fun flushListeningStats(forceCountPlay: Boolean = false, keepSessionOpen: Boolean = false) {
+        val song = statsSong
+        val now = System.currentTimeMillis()
+        val deltaMs = if (statsPlayStartWallMs > 0L) {
+            (now - statsPlayStartWallMs).coerceIn(0L, 4L * 60L * 60L * 1000L)
+        } else 0L
+        if (song != null) {
+            statsSongAccumulatedMs += deltaMs
+            val thresholdMs = minOf(30_000L, (song.length.inWholeMilliseconds / 2L).coerceAtLeast(5_000L))
+            val shouldCountPlay = !statsPlayCountedForSong && (forceCountPlay || statsSongAccumulatedMs >= thresholdMs)
+            if (deltaMs >= 2000L || shouldCountPlay) {
+                ListeningStatsManager.recordListening(song, deltaMs, shouldCountPlay, now)
+                if (shouldCountPlay) {
+                    statsPlayCountedForSong = true
+                }
+                if (keepSessionOpen) {
+                    statsPlayStartWallMs = now
+                }
+            }
+        }
+        if (!keepSessionOpen) {
+            statsPlayStartWallMs = 0L
+        }
+    }
+
+    private fun syncListeningStatsState(
+        prevSong: Song?,
+        newSong: Song?,
+        prevPause: Boolean,
+        newPause: Boolean,
+        trackFinished: Boolean,
+        inGap: Boolean,
+    ) {
+        if (trackFinished && prevSong != null) {
+            flushListeningStats(forceCountPlay = true, keepSessionOpen = false)
+            statsSong = if (inGap || newSong == null) null else newSong
+            statsSongAccumulatedMs = 0L
+            statsPlayCountedForSong = false
+            statsPlayStartWallMs = if (!inGap && newSong != null && !newPause) System.currentTimeMillis() else 0L
+            return
+        }
+        if (prevSong?.uniqueKey != newSong?.uniqueKey) {
+            flushListeningStats(forceCountPlay = false, keepSessionOpen = false)
+            statsSong = newSong
+            statsSongAccumulatedMs = 0L
+            statsPlayCountedForSong = false
+            statsPlayStartWallMs = if (newSong != null && !newPause) System.currentTimeMillis() else 0L
+        } else if (prevPause != newPause) {
+            if (newPause) {
+                flushListeningStats(forceCountPlay = false, keepSessionOpen = false)
+            } else if (newSong != null) {
+                statsSong = newSong
+                statsPlayStartWallMs = System.currentTimeMillis()
+            }
+        } else if (statsSong == null && newSong != null && !newPause && !inGap) {
+            statsSong = newSong
+            statsSongAccumulatedMs = 0L
+            statsPlayCountedForSong = false
+            statsPlayStartWallMs = System.currentTimeMillis()
+        }
+    }
 
     data class CurrentlyPlaying(
         val jobsScope: CoroutineScope,
@@ -180,10 +260,137 @@ class PlayerController(
             }
     }
 
+    private fun handleHeadsetPlayPauseTap() {
+        headsetTapCount++
+        headsetTapJob?.cancel()
+        val doubleAction = Preferences.headsetDoubleTapAction.get()
+        val tripleAction = Preferences.headsetTripleTapAction.get()
+        val maxTaps = when {
+            tripleAction != HeadsetButtonAction.NONE -> 3
+            doubleAction != HeadsetButtonAction.NONE -> 2
+            else -> 1
+        }
+        if (headsetTapCount >= maxTaps) {
+            val count = headsetTapCount
+            headsetTapCount = 0
+            headsetTapJob = null
+            dispatchHeadsetTapCount(count)
+        } else {
+            headsetTapJob = coroutineScope.launch(Dispatchers.Main.immediate) {
+                delay(380L)
+                val count = headsetTapCount
+                headsetTapCount = 0
+                headsetTapJob = null
+                dispatchHeadsetTapCount(count)
+            }
+        }
+    }
+
+    private fun dispatchHeadsetTapCount(count: Int) {
+        val action = when (count) {
+            1 -> Preferences.headsetSingleTapAction.get()
+            2 -> Preferences.headsetDoubleTapAction.get()
+            else -> Preferences.headsetTripleTapAction.get()
+        }
+        executeHeadsetAction(action)
+    }
+
+    private fun executeHeadsetAction(action: HeadsetButtonAction) {
+        when (action) {
+            HeadsetButtonAction.PLAY_PAUSE -> {
+                if (observableState.pause) {
+                    commandChannel.trySend(PlayerCommand.Play)
+                } else {
+                    commandChannel.trySend(PlayerCommand.Pause)
+                }
+            }
+            HeadsetButtonAction.NEXT_TRACK -> {
+                commandChannel.trySend(PlayerCommand.TransformQueue { q -> q?.next() to Position.Beginning })
+                commandChannel.trySend(PlayerCommand.Play)
+            }
+            HeadsetButtonAction.PREVIOUS_TRACK -> {
+                commandChannel.trySend(PlayerCommand.TransformQueue { q -> q?.previous() to Position.Beginning })
+                commandChannel.trySend(PlayerCommand.Play)
+            }
+            HeadsetButtonAction.RESTART_OR_PREVIOUS -> {
+                val posMs = observableState.calculateCurrentPosition(Clock.System.now()).inWholeMilliseconds
+                if (posMs <= 3000L) {
+                    commandChannel.trySend(PlayerCommand.TransformQueue { q -> q?.previous() to Position.Beginning })
+                } else {
+                    commandChannel.trySend(PlayerCommand.TransformQueue { q -> q to Position.Beginning })
+                }
+                commandChannel.trySend(PlayerCommand.Play)
+            }
+            HeadsetButtonAction.SEEK_FORWARD_10S -> {
+                val cur = observableState.calculateCurrentPosition(Clock.System.now())
+                val maxLen = observableState.currentlyPlaying?.queue?.currentSong?.length ?: cur
+                val target = (cur + 10.seconds).coerceAtMost(maxLen)
+                commandChannel.trySend(PlayerCommand.TransformQueue { q -> q to Position.Specific(target) })
+            }
+            HeadsetButtonAction.SEEK_BACKWARD_10S -> {
+                val cur = observableState.calculateCurrentPosition(Clock.System.now())
+                val target = (cur - 10.seconds).coerceAtLeast(ZERO)
+                commandChannel.trySend(PlayerCommand.TransformQueue { q -> q to Position.Specific(target) })
+            }
+            HeadsetButtonAction.TOGGLE_SHUFFLE -> {
+                commandChannel.trySend(PlayerCommand.TransformQueue { q -> q?.toggleShuffle() to Position.Current })
+            }
+            HeadsetButtonAction.TOGGLE_REPEAT -> {
+                commandChannel.trySend(PlayerCommand.TransformQueue { q -> q?.setRepeatMode(q.repeatMode.next) to Position.Current })
+            }
+            HeadsetButtonAction.MUTE_TOGGLE -> {
+                val currentLevel = observableState.level
+                if (currentLevel > 0f) {
+                    lastNonZeroLevel = currentLevel
+                    commandChannel.trySend(PlayerCommand.SetLevel(0f))
+                } else {
+                    commandChannel.trySend(PlayerCommand.SetLevel(lastNonZeroLevel.coerceIn(0.1f, 1f)))
+                }
+            }
+            HeadsetButtonAction.NONE -> Unit
+        }
+    }
+
     private val mediaSession: MediaSession? = try {
         AppContextHolder.appContext?.let { ctx ->
             MediaSession(ctx, "TamboMediaSession").apply {
                 setCallback(object : MediaSession.Callback() {
+                    override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+                        if (!Preferences.headsetCustomButtonsEnabled.get()) {
+                            return super.onMediaButtonEvent(mediaButtonIntent)
+                        }
+                        if (Intent.ACTION_MEDIA_BUTTON != mediaButtonIntent.action) {
+                            return super.onMediaButtonEvent(mediaButtonIntent)
+                        }
+                        val keyEvent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+                        } ?: return super.onMediaButtonEvent(mediaButtonIntent)
+
+                        val keyCode = keyEvent.keyCode
+                        val isPlayPauseKey = keyCode == KeyEvent.KEYCODE_HEADSETHOOK ||
+                            keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ||
+                            keyCode == KeyEvent.KEYCODE_MEDIA_PLAY ||
+                            keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE
+                        val isNextKey = keyCode == KeyEvent.KEYCODE_MEDIA_NEXT
+                        val isPrevKey = keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS
+
+                        if (!isPlayPauseKey && !isNextKey && !isPrevKey) {
+                            return super.onMediaButtonEvent(mediaButtonIntent)
+                        }
+
+                        if (keyEvent.action == KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0) {
+                            when {
+                                isPlayPauseKey -> handleHeadsetPlayPauseTap()
+                                isNextKey -> executeHeadsetAction(Preferences.headsetNextButtonAction.get())
+                                isPrevKey -> executeHeadsetAction(Preferences.headsetPrevButtonAction.get())
+                            }
+                        }
+                        return true
+                    }
+
                     override fun onPlay() {
                         commandChannel.trySend(PlayerCommand.Play)
                     }
@@ -415,6 +622,20 @@ class PlayerController(
         cp.jobsScope.cancel()
     }
 
+    /**
+     * Perceptually linear loudness curve mapped exponentially across a 60 dB dynamic range
+     * (-60 dB to 0 dB), normalized cleanly so 0f -> 0f and 1f -> 1f.
+     */
+    private fun perceptualFadeGain(linearLoudness: Float): Float {
+        val x = linearLoudness.coerceIn(0f, 1f)
+        if (x <= 0f) return 0f
+        if (x >= 1f) return 1f
+        val minGain = 0.001 // 10^(-60/20)
+        // ln(1000) = 6.907755278982137 -> single exp() call instead of Math.pow(10.0, ...)
+        val expGain = kotlin.math.exp(-6.907755278982137 * (1.0 - x.toDouble()))
+        return ((expGain - minGain) / (1.0 - minGain)).toFloat().coerceIn(0f, 1f)
+    }
+
     private fun cancelFadesAndRestoreVolume(level: Float) {
         fadeInJob?.cancel()
         fadeInJob = null
@@ -433,19 +654,35 @@ class PlayerController(
         } catch (_: Exception) {
         }
         fadeInJob = coroutineScope.launch(Dispatchers.Main.immediate) {
-            val startTime = System.currentTimeMillis()
+            // Wait until ExoPlayer actually starts rendering audio before ramping from 0 dB
+            val waitStartNs = System.nanoTime()
             while (isActive) {
-                val elapsed = System.currentTimeMillis() - startTime
-                val progress = (elapsed.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
-                fadeFactor = kotlin.math.sin(progress * (Math.PI / 2.0)).toFloat().coerceIn(0f, 1f)
+                val ready = try {
+                    exoPlayer.playbackState == Player.STATE_READY && exoPlayer.isPlaying
+                } catch (_: Exception) {
+                    true
+                }
+                if (ready || (System.nanoTime() - waitStartNs) > 2_000_000_000L) break
+                delay(10L)
+            }
+            val startNs = System.nanoTime()
+            val durationNs = durationMs.coerceAtLeast(100L) * 1_000_000.0
+            while (isActive) {
+                val elapsedNs = (System.nanoTime() - startNs).coerceAtLeast(0L)
+                val progress = (elapsedNs / durationNs).toFloat().coerceIn(0f, 1f)
+                fadeFactor = perceptualFadeGain(progress)
                 try {
                     exoPlayer.volume = (observableState.level * fadeFactor).coerceIn(0f, 1f)
                 } catch (_: Exception) {
                 }
                 if (progress >= 1f) break
-                delay(20L)
+                delay(10L)
             }
             fadeFactor = 1f
+            try {
+                exoPlayer.volume = observableState.level.coerceIn(0f, 1f)
+            } catch (_: Exception) {
+            }
             fadeInJob = null
         }
     }
@@ -460,10 +697,19 @@ class PlayerController(
         }
         if (transitionMonitorJob?.isActive == true) return
         transitionMonitorJob = coroutineScope.launch(Dispatchers.Main.immediate) {
+            var lastReportedPosMs = -1L
+            var lastReportNs = 0L
+            var lastSongKey: Any? = null
+
             while (isActive) {
                 val cp = observableState.currentlyPlaying
                 if (cp == null || observableState.pause || observableState.seeking || !Preferences.trackTransitionEnabled.get()) {
                     break
+                }
+                if (lastSongKey != cp.queue.currentSongKey) {
+                    lastSongKey = cp.queue.currentSongKey
+                    lastReportedPosMs = -1L
+                    lastReportNs = 0L
                 }
                 val durationMs = try {
                     val d = exoPlayer.duration
@@ -471,25 +717,35 @@ class PlayerController(
                 } catch (_: Exception) {
                     cp.queue.currentSong.length.inWholeMilliseconds
                 }
-                val posMs = try {
+                val rawPosMs = try {
                     exoPlayer.currentPosition.coerceAtLeast(0L)
                 } catch (_: Exception) {
                     0L
                 }
+                val nowNs = System.nanoTime()
+                if (rawPosMs != lastReportedPosMs) {
+                    lastReportedPosMs = rawPosMs
+                    lastReportNs = nowNs
+                }
+                val smoothPosMs = if (lastReportedPosMs >= 0L) {
+                    lastReportedPosMs + ((nowNs - lastReportNs) / 1_000_000L).coerceIn(0L, 120L)
+                } else {
+                    rawPosMs
+                }
                 val transitionMs = (Preferences.trackTransitionSeconds.get().coerceIn(1, 5) * 1000L)
                     .coerceAtMost((durationMs / 2L).coerceAtLeast(200L))
-                val remainingMs = durationMs - posMs
+                val remainingMs = durationMs - smoothPosMs
 
-                if (durationMs > 0 && remainingMs in 1..transitionMs) {
+                if (durationMs > 0 && remainingMs in 0..transitionMs) {
                     fadeInJob?.cancel()
                     fadeInJob = null
-                    val progress = (1f - remainingMs.toFloat() / transitionMs.toFloat()).coerceIn(0f, 1f)
-                    fadeFactor = kotlin.math.cos(progress * (Math.PI / 2.0)).toFloat().coerceIn(0f, 1f)
+                    val remainingFraction = (remainingMs.toFloat() / transitionMs.toFloat()).coerceIn(0f, 1f)
+                    fadeFactor = perceptualFadeGain(remainingFraction)
                     try {
                         exoPlayer.volume = (observableState.level * fadeFactor).coerceIn(0f, 1f)
                     } catch (_: Exception) {
                     }
-                    delay(20L)
+                    delay(10L)
                 } else {
                     if (fadeInJob == null && fadeFactor < 1f) {
                         fadeFactor = 1f
@@ -499,9 +755,9 @@ class PlayerController(
                         }
                     }
                     val waitMs = if (durationMs > 0 && remainingMs > transitionMs + 250L) {
-                        (remainingMs - transitionMs - 100L).coerceIn(50L, 250L)
+                        (remainingMs - transitionMs - 100L).coerceIn(40L, 200L)
                     } else {
-                        50L
+                        25L
                     }
                     delay(waitMs)
                 }
@@ -665,11 +921,13 @@ class PlayerController(
             for (cmd in commandChannel) {
                 if (cmd !is PlayerCommand.GapFinished && cmd !is PlayerCommand.TrackFinished &&
                     cmd !is PlayerCommand.SetLevel && cmd !is PlayerCommand.EnterLowLatencyMode &&
-                    cmd !is PlayerCommand.ExitLowLatencyMode && cmd !is PlayerCommand.WarmUp) {
+                    cmd !is PlayerCommand.ExitLowLatencyMode && cmd !is PlayerCommand.WarmUp &&
+                    cmd !is PlayerCommand.FlushStats) {
                     gapJob?.cancel()
                     gapJob = null
                 }
-                val prevSongKey = state.currentlyPlaying?.queue?.currentSongKey
+                val prevSong = state.currentlyPlaying?.queue?.currentSong
+                val prevSongKey = prevSong?.uniqueKey
                 val prevPause = state.pause
                 state = when (cmd) {
                     is PlayerCommand.TransformQueue -> {
@@ -767,9 +1025,26 @@ class PlayerController(
                             state
                         }
                     }
+                    is PlayerCommand.FlushStats -> {
+                        flushListeningStats(
+                            forceCountPlay = false,
+                            keepSessionOpen = !state.pause && state.currentlyPlaying != null && gapJob == null,
+                        )
+                        state
+                    }
                 }
                 observableState = state
                 updateTransitionMonitor(state)
+                if (cmd !is PlayerCommand.FlushStats) {
+                    syncListeningStatsState(
+                        prevSong = prevSong,
+                        newSong = state.currentlyPlaying?.queue?.currentSong,
+                        prevPause = prevPause,
+                        newPause = state.pause,
+                        trackFinished = cmd is PlayerCommand.TrackFinished,
+                        inGap = gapJob != null,
+                    )
+                }
                 val newSongKey = state.currentlyPlaying?.queue?.currentSongKey
                 if (prevSongKey != newSongKey || prevPause != state.pause || cmd is PlayerCommand.SeekDone) {
                     updateMediaSessionAndService(state)

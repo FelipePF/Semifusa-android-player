@@ -49,6 +49,30 @@ object AudioLabManager {
     @Volatile
     private var isActive: Boolean = false
 
+    @Volatile
+    private var isCoverReactionActive: Boolean = false
+
+    @Volatile
+    var coverBassEnergy: Float = 0f
+        private set
+
+    private var coverLpState: Float = 0f
+    private var coverEnv: Float = 0f
+    private var coverAvgEnergy: Float = 0.08f
+    private var lastCoverLpSampleRate: Int = -1
+    private var cachedCoverLpAlphaFull: Float = 0.0183f
+    private var cachedCoverLpAlphaDecim: Float = 0.073f
+    private var cachedCoverStride: Int = 4
+
+    private fun ensureCoverLpParams(sampleRate: Int) {
+        val sr = sampleRate.coerceAtLeast(8000)
+        if (sr == lastCoverLpSampleRate) return
+        lastCoverLpSampleRate = sr
+        cachedCoverStride = (sr / 12000).coerceAtLeast(1)
+        cachedCoverLpAlphaFull = (2.0 * Math.PI * 140.0 / sr).toFloat().coerceIn(0.004f, 0.35f)
+        cachedCoverLpAlphaDecim = (2.0 * Math.PI * 140.0 * cachedCoverStride / sr).toFloat().coerceIn(0.01f, 0.45f)
+    }
+
     private val emptySnapshot = AudioLabSnapshot()
     // Triple-buffered snapshot pool: 3 distinct object references rotated per frame -> 0 allocations at 60 FPS
     private val snapshotPool = Array(3) { AudioLabSnapshot() }
@@ -183,14 +207,27 @@ object AudioLabManager {
 
     fun attachProcessor(processor: ParametricEqAudioProcessor) {
         audioProcessor = processor
-        processor.isLabCapturing = isActive
+        processor.isLabCapturing = isActive || isCoverReactionActive
+    }
+
+    @Synchronized
+    fun setCoverReactionActive(active: Boolean) {
+        if (isCoverReactionActive == active) return
+        isCoverReactionActive = active
+        audioProcessor?.isLabCapturing = isActive || isCoverReactionActive
+        if (!active) {
+            coverBassEnergy = 0f
+            coverLpState = 0f
+            coverEnv = 0f
+            coverAvgEnergy = 0.08f
+        }
     }
 
     @Synchronized
     fun setActive(active: Boolean) {
         if (isActive == active) return
         isActive = active
-        audioProcessor?.isLabCapturing = active
+        audioProcessor?.isLabCapturing = isActive || isCoverReactionActive
 
         if (active) {
             startAnalysisLoop()
@@ -227,21 +264,46 @@ object AudioLabManager {
         ringRight.fill(0f)
         decayedBands.fill(0f)
         writeHead = 0
+        coverBassEnergy = 0f
+        coverLpState = 0f
+        coverEnv = 0f
+    }
+
+    private fun updateCoverEnergyFromRms(bassRms: Float) {
+        // Adaptive moving baseline so both quiet acoustic and loud electronic tracks pulse naturally
+        coverAvgEnergy = coverAvgEnergy * 0.965f + bassRms.coerceAtLeast(0.02f) * 0.035f
+        val ratio = (bassRms / (coverAvgEnergy + 0.02f)).coerceIn(0f, 2.5f)
+        val rawPulse = ((ratio - 0.55f) / 1.35f).coerceIn(0f, 1f)
+        val combined = (rawPulse * 0.72f + (bassRms * 2.2f).coerceIn(0f, 1f) * 0.28f).coerceIn(0f, 1f)
+        coverEnv = if (combined > coverEnv) {
+            coverEnv + (combined - coverEnv) * 0.55f
+        } else {
+            coverEnv * 0.84f
+        }
+        coverBassEnergy = coverEnv.coerceIn(0f, 1f)
     }
 
     /**
      * Taps audio samples directly from ExoPlayer's pipeline when DSP is in bypass.
      */
     fun feedAudio(buffer: ByteBuffer, format: AudioFormat) {
-        if (!isActive) return
+        val lab = isActive
+        val cover = isCoverReactionActive
+        if (!lab && !cover) return
 
-        currentSampleRate = if (format.sampleRate > 0) format.sampleRate else 48000
+        val sr = if (format.sampleRate > 0) format.sampleRate else 48000
+        currentSampleRate = sr
         val channels = format.channelCount
         val encoding = format.encoding
         buffer.order(ByteOrder.nativeOrder())
 
         var head = writeHead
         val mask = RING_SIZE - 1
+        var lp = coverLpState
+        var bassSqSum = 0f
+        var bassCount = 0
+
+        if (cover) ensureCoverLpParams(sr)
 
         if (encoding == C.ENCODING_PCM_16BIT) {
             val shortBuffer = buffer.asShortBuffer()
@@ -249,54 +311,156 @@ object AudioLabManager {
             val frames = shortCount / channels
             val scale = 1.0f / 32768.0f
 
-            for (f in 0 until frames) {
-                if (channels >= 2) {
-                    ringLeft[head] = shortBuffer.get() * scale
-                    ringRight[head] = shortBuffer.get() * scale
-                    for (c in 2 until channels) shortBuffer.get()
-                } else {
-                    val s = shortBuffer.get() * scale
-                    ringLeft[head] = s
-                    ringRight[head] = s
+            if (!lab && cover) {
+                // Fast decimated path (~12 kHz effective) for 140 Hz bass detector: 4x-16x less CPU
+                val stride = cachedCoverStride
+                val lpAlpha = cachedCoverLpAlphaDecim
+                val basePos = shortBuffer.position()
+                var f = 0
+                while (f < frames) {
+                    val idx = basePos + f * channels
+                    val mono = if (channels >= 2) {
+                        (shortBuffer.get(idx) + shortBuffer.get(idx + 1)) * (0.5f * scale)
+                    } else {
+                        shortBuffer.get(idx) * scale
+                    }
+                    lp += lpAlpha * (mono - lp)
+                    bassSqSum += lp * lp
+                    bassCount++
+                    f += stride
                 }
-                head = (head + 1) and mask
+            } else {
+                val lpAlpha = cachedCoverLpAlphaFull
+                for (f in 0 until frames) {
+                    val l: Float
+                    val r: Float
+                    if (channels >= 2) {
+                        l = shortBuffer.get() * scale
+                        r = shortBuffer.get() * scale
+                        for (c in 2 until channels) shortBuffer.get()
+                    } else {
+                        l = shortBuffer.get() * scale
+                        r = l
+                    }
+                    ringLeft[head] = l
+                    ringRight[head] = r
+                    head = (head + 1) and mask
+                    if (cover) {
+                        val mono = (l + r) * 0.5f
+                        lp += lpAlpha * (mono - lp)
+                        bassSqSum += lp * lp
+                        bassCount++
+                    }
+                }
             }
         } else if (encoding == C.ENCODING_PCM_FLOAT) {
             val floatBuffer = buffer.asFloatBuffer()
             val floatCount = floatBuffer.remaining()
             val frames = floatCount / channels
 
-            for (f in 0 until frames) {
-                if (channels >= 2) {
-                    ringLeft[head] = floatBuffer.get().coerceIn(-1.0f, 1.0f)
-                    ringRight[head] = floatBuffer.get().coerceIn(-1.0f, 1.0f)
-                    for (c in 2 until channels) floatBuffer.get()
-                } else {
-                    val s = floatBuffer.get().coerceIn(-1.0f, 1.0f)
-                    ringLeft[head] = s
-                    ringRight[head] = s
+            if (!lab && cover) {
+                val stride = cachedCoverStride
+                val lpAlpha = cachedCoverLpAlphaDecim
+                val basePos = floatBuffer.position()
+                var f = 0
+                while (f < frames) {
+                    val idx = basePos + f * channels
+                    val mono = if (channels >= 2) {
+                        (floatBuffer.get(idx).coerceIn(-1.0f, 1.0f) + floatBuffer.get(idx + 1).coerceIn(-1.0f, 1.0f)) * 0.5f
+                    } else {
+                        floatBuffer.get(idx).coerceIn(-1.0f, 1.0f)
+                    }
+                    lp += lpAlpha * (mono - lp)
+                    bassSqSum += lp * lp
+                    bassCount++
+                    f += stride
                 }
-                head = (head + 1) and mask
+            } else {
+                val lpAlpha = cachedCoverLpAlphaFull
+                for (f in 0 until frames) {
+                    val l: Float
+                    val r: Float
+                    if (channels >= 2) {
+                        l = floatBuffer.get().coerceIn(-1.0f, 1.0f)
+                        r = floatBuffer.get().coerceIn(-1.0f, 1.0f)
+                        for (c in 2 until channels) floatBuffer.get()
+                    } else {
+                        l = floatBuffer.get().coerceIn(-1.0f, 1.0f)
+                        r = l
+                    }
+                    ringLeft[head] = l
+                    ringRight[head] = r
+                    head = (head + 1) and mask
+                    if (cover) {
+                        val mono = (l + r) * 0.5f
+                        lp += lpAlpha * (mono - lp)
+                        bassSqSum += lp * lp
+                        bassCount++
+                    }
+                }
             }
         }
 
-        writeHead = head
+        if (lab) {
+            writeHead = head
+        }
+        if (cover && bassCount > 0) {
+            coverLpState = lp
+            updateCoverEnergyFromRms(sqrt(bassSqSum / bassCount))
+        }
     }
 
     /**
      * Zero-copy tap directly from the unified 64-bit DSP block buffers when DSP is active.
      */
     fun feedAudioBlock(left: DoubleArray, right: DoubleArray, frames: Int, sampleRate: Int) {
-        if (!isActive) return
-        if (sampleRate > 0) currentSampleRate = sampleRate
+        val lab = isActive
+        val cover = isCoverReactionActive
+        if (!lab && !cover) return
+        val sr = if (sampleRate > 0) sampleRate else currentSampleRate
+        currentSampleRate = sr
         var head = writeHead
         val mask = RING_SIZE - 1
-        for (i in 0 until frames) {
-            ringLeft[head] = left[i].toFloat().coerceIn(-1.0f, 1.0f)
-            ringRight[head] = right[i].toFloat().coerceIn(-1.0f, 1.0f)
-            head = (head + 1) and mask
+        var lp = coverLpState
+        var bassSqSum = 0f
+        var bassCount = 0
+
+        if (cover) ensureCoverLpParams(sr)
+
+        if (!lab && cover) {
+            val stride = cachedCoverStride
+            val lpAlpha = cachedCoverLpAlphaDecim
+            var i = 0
+            while (i < frames) {
+                val mono = ((left[i] + right[i]) * 0.5).toFloat().coerceIn(-1.0f, 1.0f)
+                lp += lpAlpha * (mono - lp)
+                bassSqSum += lp * lp
+                bassCount++
+                i += stride
+            }
+        } else {
+            val lpAlpha = cachedCoverLpAlphaFull
+            for (i in 0 until frames) {
+                val l = left[i].toFloat().coerceIn(-1.0f, 1.0f)
+                val r = right[i].toFloat().coerceIn(-1.0f, 1.0f)
+                ringLeft[head] = l
+                ringRight[head] = r
+                head = (head + 1) and mask
+                if (cover) {
+                    val mono = (l + r) * 0.5f
+                    lp += lpAlpha * (mono - lp)
+                    bassSqSum += lp * lp
+                    bassCount++
+                }
+            }
         }
-        writeHead = head
+        if (lab) {
+            writeHead = head
+        }
+        if (cover && bassCount > 0) {
+            coverLpState = lp
+            updateCoverEnergyFromRms(sqrt(bassSqSum / bassCount))
+        }
     }
 
     /**

@@ -275,7 +275,7 @@ private fun MainContent(
         state = libraryScrollState
     )
 
-    var showLyrics by remember { mutableStateOf(true) }
+    var showLyrics by remember { mutableStateOf(false) }
 
     if (large) {
         PanelContainer(modifier, Panel.entriesSet, visiblePanels) { panel ->

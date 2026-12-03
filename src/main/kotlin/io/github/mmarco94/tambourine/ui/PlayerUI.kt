@@ -7,15 +7,26 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
@@ -28,7 +39,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -43,17 +57,24 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import io.github.mmarco94.tambourine.AppContextHolder
+import io.github.mmarco94.tambourine.audio.AudioLabManager
 import io.github.mmarco94.tambourine.audio.PlayerController
 import io.github.mmarco94.tambourine.audio.Position
 import io.github.mmarco94.tambourine.audio.SongDecoder
+import io.github.mmarco94.tambourine.data.Lyrics
+import io.github.mmarco94.tambourine.data.OnlineLyricsCandidate
+import io.github.mmarco94.tambourine.data.OnlineLyricsRepository
 import io.github.mmarco94.tambourine.data.RepeatMode
+import io.github.mmarco94.tambourine.data.ResolvedSongLyrics
 import io.github.mmarco94.tambourine.data.Song
 import io.github.mmarco94.tambourine.data.SongKey
 import io.github.mmarco94.tambourine.data.SongQueue
@@ -100,8 +121,75 @@ fun PlayerUI(
     val song = queue?.currentSong
     val albumCoverStyle by Preferences.albumCoverStyle.state
     val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
+    val onlineLyricsEnabled by Preferences.onlineLyricsEnabled.state
+    val lyricsFocusMode by Preferences.lyricsFocusMode.state
+    val coverMusicReaction by Preferences.coverMusicReaction.state
+    val lyricsRepoVersion by OnlineLyricsRepository.version.collectAsState()
     val shouldMoveControlsToBottom = selectedPanel != null && selectPanel != null
     val showBottomBarInPlayer = shouldMoveControlsToBottom && large && !isLandscape
+    val isFocusLyricsActive = showLyrics && lyricsFocusMode
+    val isCoverReactionActive = coverMusicReaction && song != null && !player.pause && !isFocusLyricsActive
+
+    DisposableEffect(isCoverReactionActive) {
+        AudioLabManager.setCoverReactionActive(isCoverReactionActive)
+        onDispose {
+            AudioLabManager.setCoverReactionActive(false)
+        }
+    }
+    val rawFocusProgress by animateFloatAsState(
+        targetValue = if (isFocusLyricsActive) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "lyricsFocusProgress",
+    )
+    val focusProgress = rawFocusProgress.coerceIn(0f, 1f)
+
+    var showLyricsSearchDialog by remember { mutableStateOf(false) }
+
+    var resolvedLyrics by remember(song?.uniqueKey) {
+        mutableStateOf(song?.let { OnlineLyricsRepository.peekCached(it) })
+    }
+    var isFetchingLyrics by remember(song?.uniqueKey) { mutableStateOf(false) }
+
+    LaunchedEffect(song?.uniqueKey, showLyrics, onlineLyricsEnabled, lyricsRepoVersion) {
+        if (song == null) {
+            resolvedLyrics = null
+            isFetchingLyrics = false
+            return@LaunchedEffect
+        }
+        val allowFetch = onlineLyricsEnabled && showLyrics
+        val peeked = OnlineLyricsRepository.peekCached(song)
+        resolvedLyrics = peeked
+        if (peeked.lyrics == null && allowFetch) {
+            isFetchingLyrics = true
+            try {
+                resolvedLyrics = OnlineLyricsRepository.resolveLyrics(song, allowOnlineFetch = true)
+            } finally {
+                isFetchingLyrics = false
+            }
+        } else {
+            isFetchingLyrics = false
+        }
+    }
+
+    if (song != null && showLyricsSearchDialog) {
+        OnlineLyricsSearchDialog(
+            song = song,
+            hasCustomLink = resolvedLyrics?.isFromOnlineCache == true,
+            onDismiss = { showLyricsSearchDialog = false },
+            onLinked = { linked ->
+                resolvedLyrics = linked
+                showLyricsSearchDialog = false
+            },
+            onCleared = {
+                cs.launch {
+                    OnlineLyricsRepository.clearLink(song)
+                    resolvedLyrics = OnlineLyricsRepository.resolveLyrics(song, allowOnlineFetch = false)
+                    showLyricsSearchDialog = false
+                }
+            },
+        )
+    }
+
     BoxWithConstraints {
         val totalHeight = this@BoxWithConstraints.maxHeight
         val totalWidth = this@BoxWithConstraints.maxWidth
@@ -124,32 +212,67 @@ fun PlayerUI(
                 verticalArrangement = Arrangement.Top,
             ) {
                 if (totalHeight > ALBUM_COVER_MIN_TOTAL_HEIGHT) {
-                    // Universal 1:1 square cover sizing (both folded and unfolded)
-                    // Capped by remaining space so it never clips or pushes controls
-                    val maxCoverHeight = (totalHeight - 290.dp).coerceAtLeast(180.dp)
-                    val coverHeight = totalWidth.coerceAtMost(maxCoverHeight)
-                    Box(
-                        Modifier.fillMaxWidth().height(coverHeight),
-                        contentAlignment = if (isFullCover) Alignment.BottomCenter else Alignment.Center
-                    ) {
-                        if (isFullCover) {
+                    val statusBarTop = if (isFullCover) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp
+                    val maxCoverHeight = (totalHeight - 315.dp).coerceAtLeast(170.dp)
+                    val normalCoverSize = totalWidth.coerceAtMost(maxCoverHeight)
+                    val miniCoverSize = 64.dp
+                    val miniHeaderHeight = statusBarTop + miniCoverSize + 16.dp
+                    val headerBoxHeight = lerp(normalCoverSize, miniHeaderHeight, focusProgress)
+
+                    val normalW = if (isFullCover) totalWidth else normalCoverSize.coerceAtMost(totalWidth - 32.dp)
+                    val normalH = normalCoverSize
+                    val currentCoverW = lerp(normalW, miniCoverSize, focusProgress)
+                    val currentCoverH = lerp(normalH, miniCoverSize, focusProgress)
+                    val currentX = lerp((totalWidth - normalW) / 2, totalWidth - 16.dp - miniCoverSize, focusProgress)
+                    val currentY = lerp(0.dp, statusBarTop + 8.dp, focusProgress)
+                    val cornerRadius = lerp(if (isFullCover) 0.dp else 16.dp, 12.dp, focusProgress).coerceAtLeast(0.dp)
+                    val elevation = lerp(if (isFullCover) 0.dp else 16.dp, 8.dp, focusProgress).coerceAtLeast(0.dp)
+
+                    Box(Modifier.fillMaxWidth().height(headerBoxHeight)) {
+                        val compactInfoAlpha = ((focusProgress - 0.25f) / 0.75f).coerceIn(0f, 1f)
+                        if (compactInfoAlpha > 0f) {
+                            Column(
+                                modifier = Modifier
+                                    .padding(top = statusBarTop + 8.dp, start = 16.dp, end = miniCoverSize + 28.dp)
+                                    .height(miniCoverSize)
+                                    .fillMaxWidth()
+                                    .alpha(compactInfoAlpha),
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                key(song.uniqueKey) {
+                                    Text(
+                                        text = song.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        modifier = Modifier.basicMarquee(),
+                                    )
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                SingleLineText(
+                                    text = "${song.album.artist.name} • ${song.album.title}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .offset(x = currentX, y = currentY)
+                                .size(width = currentCoverW, height = currentCoverH),
+                        ) {
                             CoverOrLyrics(
                                 modifier = Modifier.fillMaxSize(),
                                 song = song,
-                                showLyrics = showLyrics,
-                                isFull = true,
-                            )
-                        } else {
-                            CoverOrLyrics(
-                                modifier = Modifier.padding(horizontal = 16.dp).fillMaxHeight(),
-                                song = song,
-                                showLyrics = showLyrics,
-                                isFull = false,
+                                shape = RoundedCornerShape(cornerRadius),
+                                elevation = elevation,
+                                isFull = isFullCover && focusProgress < 0.01f,
+                                musicReactionActive = isCoverReactionActive,
                             )
                         }
                     }
                 }
-                Spacer(Modifier.height(if (large) 12.dp else 16.dp))
+                Spacer(Modifier.height(lerp(if (large) 12.dp else 16.dp, 4.dp, focusProgress)))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -157,61 +280,116 @@ fun PlayerUI(
                         .then(if (shouldMoveControlsToBottom) Modifier.weight(1f) else Modifier),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    key(song.uniqueKey) {
-                        Text(
-                            text = song.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee()
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    SingleLineText(song.album.title, style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(2.dp))
-                    SingleLineText(song.album.artist.name, style = MaterialTheme.typography.titleMedium)
-                    if (song.date != null) {
-                        Spacer(Modifier.height(2.dp))
-                        SingleLineText(song.date.toString(), style = MaterialTheme.typography.titleSmall)
-                    }
-                    Spacer(Modifier.height(if (large) 14.dp else 16.dp))
-
-                    Column(Modifier.widthIn(max = 480.dp)) {
-                        Seeker(Modifier, player, song)
-                        Spacer(Modifier.height(8.dp))
-                        SeekerTime(Modifier, player, song)
-                    }
-
-                    if (!shouldMoveControlsToBottom) {
-                        Spacer(Modifier.height(24.dp))
-                        PlaybackControlsRow(
-                            cs = cs,
-                            player = player,
-                            queue = queue,
-                            song = song,
-                            showLyrics = showLyrics,
-                            setShowLyrics = setShowLyrics,
-                            largeControls = false,
-                            totalWidth = totalWidth,
-                        )
-                        Spacer(Modifier.height(24.dp))
-                        VolumeSlider(player)
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                        PlaybackControlsRow(
-                            cs = cs,
-                            player = player,
-                            queue = queue,
-                            song = song,
-                            showLyrics = showLyrics,
-                            setShowLyrics = setShowLyrics,
-                            largeControls = true,
-                            totalWidth = totalWidth,
-                        )
-                        Spacer(Modifier.weight(1f))
-                        if (large && !isLandscape) {
-                            Spacer(Modifier.height(60.dp))
+                    AnimatedVisibility(
+                        visible = !isFocusLyricsActive,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            key(song.uniqueKey) {
+                                Text(
+                                    text = song.title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    modifier = Modifier.basicMarquee()
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            SingleLineText(song.album.title, style = MaterialTheme.typography.titleMedium)
+                            Spacer(Modifier.height(2.dp))
+                            SingleLineText(song.album.artist.name, style = MaterialTheme.typography.titleMedium)
+                            if (song.date != null) {
+                                Spacer(Modifier.height(2.dp))
+                                SingleLineText(song.date.toString(), style = MaterialTheme.typography.titleSmall)
+                            }
+                            Spacer(Modifier.height(8.dp))
                         }
+                    }
+
+                    PlayerLyricsToggleBar(
+                        showLyrics = showLyrics,
+                        onToggleLyrics = { setShowLyrics(!showLyrics) },
+                        isSynced = resolvedLyrics?.lyrics is Lyrics.Synchronized,
+                        offsetMs = resolvedLyrics?.offsetMs ?: 0,
+                        onAdjustOffset = { deltaMs ->
+                            val newOffset = (resolvedLyrics?.offsetMs ?: 0) + deltaMs
+                            cs.launch {
+                                OnlineLyricsRepository.updateOffset(song, newOffset)
+                                resolvedLyrics = OnlineLyricsRepository.peekCached(song)
+                            }
+                        },
+                        onOpenSearch = { showLyricsSearchDialog = true },
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Box(
+                        modifier = if (shouldMoveControlsToBottom) {
+                            Modifier.weight(1f).fillMaxWidth()
+                        } else {
+                            Modifier.fillMaxWidth()
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Crossfade(targetState = showLyrics, label = "playerControlsOrLyrics") { lyricsVisible ->
+                            if (lyricsVisible) {
+                                PlayerLyricsPanel(
+                                    modifier = if (shouldMoveControlsToBottom) {
+                                        Modifier.fillMaxSize()
+                                    } else {
+                                        Modifier.fillMaxWidth().height(if (isFocusLyricsActive) 340.dp else 230.dp)
+                                    },
+                                    song = song,
+                                    player = player,
+                                    resolved = resolvedLyrics,
+                                    isLoading = isFetchingLyrics,
+                                    focusMode = isFocusLyricsActive,
+                                    onSearchManual = { showLyricsSearchDialog = true },
+                                )
+                            } else {
+                                Column(
+                                    modifier = if (shouldMoveControlsToBottom) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Column(Modifier.widthIn(max = 480.dp)) {
+                                        Seeker(Modifier, player, song)
+                                        Spacer(Modifier.height(8.dp))
+                                        SeekerTime(Modifier, player, song)
+                                    }
+
+                                    if (!shouldMoveControlsToBottom) {
+                                        Spacer(Modifier.height(24.dp))
+                                        PlaybackControlsRow(
+                                            cs = cs,
+                                            player = player,
+                                            queue = queue,
+                                            largeControls = false,
+                                            totalWidth = totalWidth,
+                                        )
+                                        Spacer(Modifier.height(24.dp))
+                                        VolumeSlider(player)
+                                    } else {
+                                        Spacer(Modifier.weight(1f))
+                                        PlaybackControlsRow(
+                                            cs = cs,
+                                            player = player,
+                                            queue = queue,
+                                            largeControls = true,
+                                            totalWidth = totalWidth,
+                                        )
+                                        Spacer(Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (shouldMoveControlsToBottom && large && !isLandscape) {
+                        Spacer(Modifier.height(60.dp))
                     }
                 }
 
@@ -252,9 +430,6 @@ private fun PlaybackControlsRow(
     cs: CoroutineScope,
     player: PlayerController,
     queue: SongQueue,
-    song: Song,
-    showLyrics: Boolean,
-    setShowLyrics: (Boolean) -> Unit,
     largeControls: Boolean = false,
     totalWidth: Dp = 400.dp,
 ) {
@@ -267,12 +442,8 @@ private fun PlaybackControlsRow(
     val modeIconSize = if (largeControls) (if (isCompact) 28.dp else 32.dp) else 26.dp
     val outerSpacing = if (largeControls) (if (isCompact) 10.dp else 16.dp) else 16.dp
     val innerSpacing = if (largeControls) (if (isCompact) 8.dp else 12.dp) else 8.dp
-    val lyricsOffset = if (song.lyrics != null) modeSize + outerSpacing else 0.dp
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (song.lyrics != null) {
-            Spacer(Modifier.width(lyricsOffset))
-        }
         ShuffleIcon(
             cs = cs,
             queue = queue,
@@ -326,102 +497,476 @@ private fun PlaybackControlsRow(
             size = modeSize,
             iconModifier = Modifier.size(modeIconSize),
         )
-        if (song.lyrics != null) {
-            Spacer(Modifier.width(outerSpacing))
-            LyricsIcon(
-                cs = cs,
-                showLyrics = showLyrics,
-                size = modeSize,
-                iconModifier = Modifier.size(modeIconSize),
-            ) { setShowLyrics(!showLyrics) }
+    }
+}
+
+@Composable
+private fun PlayerLyricsToggleBar(
+    showLyrics: Boolean,
+    onToggleLyrics: () -> Unit,
+    isSynced: Boolean,
+    offsetMs: Int,
+    onAdjustOffset: (Int) -> Unit,
+    onOpenSearch: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Surface(
+            onClick = onToggleLyrics,
+            shape = CircleShape,
+            color = if (showLyrics) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+            },
+            contentColor = if (showLyrics) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+            border = BorderStroke(
+                1.dp,
+                if (showLyrics) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+                }
+            ),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Lyrics,
+                    contentDescription = stringResource(
+                        if (showLyrics) Res.string.action_hide_lyrics else Res.string.action_show_lyrics
+                    ),
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(Res.string.lyrics_button),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+
+        if (showLyrics) {
+            if (isSynced) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "-0.5s",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier
+                                .clickable { onAdjustOffset(-500) }
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                        )
+                        Text(
+                            text = if (offsetMs == 0) {
+                                stringResource(Res.string.lyrics_sync_offset)
+                            } else {
+                                val tenths = offsetMs / 100
+                                val sign = if (tenths >= 0) "+" else "-"
+                                val absT = kotlin.math.abs(tenths)
+                                "$sign${absT / 10}.${absT % 10}s"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                        Text(
+                            text = "+0.5s",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier
+                                .clickable { onAdjustOffset(500) }
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                onClick = onOpenSearch,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = stringResource(Res.string.lyrics_search_manual),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
         }
     }
 }
 
-@OptIn(ExperimentalAnimationApi::class)
+@Composable
+private fun PlayerLyricsPanel(
+    modifier: Modifier,
+    song: Song,
+    player: PlayerController,
+    resolved: ResolvedSongLyrics?,
+    isLoading: Boolean,
+    focusMode: Boolean = false,
+    onSearchManual: () -> Unit,
+) {
+    val cs = rememberCoroutineScope()
+    val lyrics = resolved?.lyrics
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            isLoading && lyrics == null -> {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
+                    Text(
+                        text = stringResource(Res.string.lyrics_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            lyrics != null -> {
+                LyricsComposable(
+                    lyrics = lyrics,
+                    getPosition = { transform ->
+                        var pos by remember(lyrics) {
+                            mutableStateOf(transform(player.position(Clock.System.now())))
+                        }
+                        player.ObservePosition {
+                            if (player.queue?.currentSongKey == song.uniqueKey) {
+                                pos = transform(it)
+                            }
+                        }
+                        pos
+                    },
+                    setPosition = { position ->
+                        cs.launch {
+                            player.transformQueue { q ->
+                                if (q?.currentSongKey == song.uniqueKey) {
+                                    q to Position.Specific(position)
+                                } else {
+                                    q to Position.Current
+                                }
+                            }
+                        }
+                    },
+                    focusMode = focusMode,
+                )
+            }
+
+            else -> {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Lyrics,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    )
+                    Text(
+                        text = stringResource(Res.string.lyrics_not_found),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    FilledTonalButton(onClick = onSearchManual) {
+                        Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(Res.string.lyrics_search_manual))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnlineLyricsSearchDialog(
+    song: Song,
+    hasCustomLink: Boolean,
+    onDismiss: () -> Unit,
+    onLinked: (ResolvedSongLyrics) -> Unit,
+    onCleared: () -> Unit,
+) {
+    val cs = rememberCoroutineScope()
+    var query by remember(song.uniqueKey) { mutableStateOf("${song.artist.name} ${song.title}") }
+    var results by remember { mutableStateOf<List<OnlineLyricsCandidate>>(emptyList()) }
+    var searching by remember { mutableStateOf(true) }
+
+    fun triggerSearch() {
+        cs.launch {
+            searching = true
+            try {
+                results = OnlineLyricsRepository.searchOnline(query)
+            } finally {
+                searching = false
+            }
+        }
+    }
+
+    LaunchedEffect(song.uniqueKey) {
+        triggerSearch()
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.lyrics_search_dialog_title)) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text(stringResource(Res.string.lyrics_search_hint)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { triggerSearch() }),
+                    trailingIcon = {
+                        IconButton(onClick = { triggerSearch() }) {
+                            Icon(Icons.Default.Search, contentDescription = stringResource(Res.string.action_search))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                if (searching) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(120.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                } else if (results.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(80.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.lyrics_not_found),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(results, key = { it.id }) { candidate ->
+                            Surface(
+                                onClick = {
+                                    cs.launch {
+                                        val linked = OnlineLyricsRepository.linkCandidate(song, candidate)
+                                        onLinked(linked)
+                                    }
+                                },
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = candidate.trackName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = if (candidate.isSynced) {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.secondaryContainer
+                                            },
+                                        ) {
+                                            Text(
+                                                text = stringResource(
+                                                    if (candidate.isSynced) Res.string.lyrics_synced_badge else Res.string.lyrics_plain_badge
+                                                ),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                            )
+                                        }
+                                    }
+                                    val sub = buildString {
+                                        append(candidate.artistName)
+                                        if (candidate.albumName.isNotBlank()) {
+                                            append(" • ").append(candidate.albumName)
+                                        }
+                                        if (candidate.durationSec > 0) {
+                                            append(" • ").append(formatSeconds(candidate.durationSec.toLong()))
+                                        }
+                                        append(" • ID ").append(candidate.id)
+                                    }
+                                    Text(
+                                        text = sub,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            if (hasCustomLink) {
+                TextButton(onClick = onCleared) {
+                    Text(stringResource(Res.string.lyrics_unlink))
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.action_close))
+            }
+        },
+    )
+}
+
 @Composable
 private fun CoverOrLyrics(
     modifier: Modifier,
     song: Song,
-    showLyrics: Boolean,
+    shape: androidx.compose.ui.graphics.Shape = MaterialTheme.shapes.large,
+    elevation: Dp = 16.dp,
     isFull: Boolean = false,
+    musicReactionActive: Boolean = false,
 ) {
-    val cs = rememberCoroutineScope()
+    var activeWeight by remember { mutableFloatStateOf(0f) }
+    var smoothEnergy by remember { mutableFloatStateOf(0f) }
+    var phase by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(musicReactionActive) {
+        var lastFrameNanos = 0L
+        while (true) {
+            withFrameNanos { frameNanos ->
+                val dt = if (lastFrameNanos == 0L) 0.016f else ((frameNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                lastFrameNanos = frameNanos
+                val targetWeight = if (musicReactionActive) 1f else 0f
+                activeWeight += (targetWeight - activeWeight) * (dt * 4.5f).coerceIn(0f, 1f)
+                if (musicReactionActive) {
+                    phase += dt
+                    val targetEnergy = AudioLabManager.coverBassEnergy
+                    val smoothing = if (targetEnergy > smoothEnergy) 0.35f else 0.14f
+                    smoothEnergy += (targetEnergy - smoothEnergy) * smoothing
+                } else {
+                    smoothEnergy *= 0.88f
+                }
+            }
+            if (!musicReactionActive && activeWeight < 0.002f && smoothEnergy < 0.002f) {
+                activeWeight = 0f
+                smoothEnergy = 0f
+                break
+            }
+        }
+    }
+
     Box(
         modifier = modifier,
         contentAlignment = if (isFull) Alignment.BottomCenter else Alignment.Center
     ) {
-        val containerShape = if (isFull) {
-            RectangleShape
-        } else {
-            MaterialTheme.shapes.large
-        }
-        val elevation = if (isFull) 0.dp else 16.dp
         AlbumContainer(
-            modifier = if (isFull) Modifier.fillMaxSize() else Modifier.fillMaxHeight(),
-            shape = containerShape,
+            modifier = Modifier.fillMaxSize(),
+            shape = shape,
             elevation = elevation,
-            aspectRatio = if (isFull) null else 1f,
+            aspectRatio = null,
         ) {
             FadeIn(
                 targetState = song.cover to song,
                 contentKey = { (cover, _) -> cover },
                 duration = 300.milliseconds,
             ) { (cover, song) ->
-                val lyricsSong = (if (showLyrics) song else null)
-                val hasLyrics = lyricsSong?.lyrics != null
-                val lyricToNormal by animateFloatAsState(if (hasLyrics) 1f else 0f)
-                val blur = 16.dp * lyricToNormal
-                val paper = 0.075f * lyricToNormal
-                val saturation by animateFloatAsState(if (hasLyrics) 0.6f else 1f)
-                val baseColor = song.cover?.colorPalette?.first() ?: TambourineTheme.getDefaultScheme().primary
-                val bgColor = remember(baseColor) {
-                    baseColor.hsb().makeContrasty().color
-                }
-                val bgColorAnimated by animateColorAsState(
-                    bgColor.copy(if (cover == null) 1f else if (hasLyrics) 0.75f else 0f)
-                )
-                val contentColor by animateColorAsState(
-                    bgColor.hsb().contrast().color
-                )
+                val glowColor = cover?.colorPalette?.firstOrNull() ?: MaterialTheme.colorScheme.primary
                 Box(Modifier.fillMaxSize()) {
                     AlbumCoverContent(
                         cover,
-                        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(saturation) }),
-                        fullResolutionSource = if (lyricToNormal < 1f) song else null,
+                        fullResolutionSource = song,
                         alignment = if (isFull) Alignment.BottomCenter else Alignment.Center,
-                        modifier = Modifier.paperNoise(baseBgColor = bgColorAnimated, strength = paper).blur(blur)
-                            .fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val w = activeWeight
+                                if (w > 0.001f) {
+                                    val breath = kotlin.math.sin(phase * 0.45f) * 0.022f
+                                    val beatZoom = smoothEnergy * 0.048f
+                                    val scale = 1f + w * (0.045f + breath + beatZoom)
+                                    scaleX = scale
+                                    scaleY = scale
+                                    val maxDriftX = size.width * (scale - 1f) * 0.42f
+                                    val maxDriftY = size.height * (scale - 1f) * 0.42f
+                                    translationX = kotlin.math.sin(phase * 0.27f) * maxDriftX * w
+                                    translationY = kotlin.math.cos(phase * 0.21f) * maxDriftY * w
+                                }
+                            },
                     )
-                    Crossfade(lyricsSong) { lyricsSong ->
-                        if (lyricsSong?.lyrics != null) {
-                            val player = playerController.current
-                            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                                LyricsComposable(
-                                    lyricsSong.lyrics,
-                                    getPosition = { transform ->
-                                        var pos by remember { mutableStateOf(transform(ZERO)) }
-                                        player.ObservePosition {
-                                            if (player.queue?.currentSongKey == lyricsSong.uniqueKey) {
-                                                pos = transform(it)
-                                            }
-                                        }
-                                        pos
-                                    },
-                                    setPosition = { position ->
-                                        cs.launch {
-                                            player.transformQueue { queue ->
-                                                if (queue?.currentSongKey == lyricsSong.uniqueKey) {
-                                                    queue to Position.Specific(position)
-                                                } else
-                                                    queue to Position.Current
-                                            }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .drawWithCache {
+                                // Pre-allocate radial gradient shader once per (glowColor, size) -> 0 allocations at 60/120 FPS
+                                val radius = maxOf(size.width, size.height) * 0.85f
+                                val cachedBrush = Brush.radialGradient(
+                                    colors = listOf(glowColor, Color.Transparent),
+                                    center = Offset(size.width * 0.5f, size.height * 0.5f),
+                                    radius = radius.coerceAtLeast(1f),
+                                )
+                                onDrawBehind {
+                                    val glowAlpha = (activeWeight * (0.03f + smoothEnergy * 0.16f)).coerceIn(0f, 0.22f)
+                                    if (glowAlpha > 0.002f) {
+                                        val dx = size.width * kotlin.math.sin(phase * 0.35f) * 0.18f
+                                        val dy = size.height * kotlin.math.cos(phase * 0.29f) * 0.18f
+                                        withTransform({ translate(left = dx, top = dy) }) {
+                                            drawRect(
+                                                brush = cachedBrush,
+                                                topLeft = Offset(-dx, -dy),
+                                                size = size,
+                                                alpha = glowAlpha,
+                                            )
                                         }
                                     }
-                                )
+                                }
                             }
-                        }
-                    }
+                    )
                 }
             }
         }

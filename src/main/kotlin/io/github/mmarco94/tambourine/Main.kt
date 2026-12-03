@@ -58,6 +58,7 @@ object AppState {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val intentFiles = MutableStateFlow<List<Path>>(emptyList())
     val openAudioLab = MutableStateFlow(false)
+    val openStats = MutableStateFlow(false)
 
     @Volatile
     var activeActivity: ComponentActivity? = null
@@ -188,10 +189,12 @@ class MainActivity : ComponentActivity() {
 
             var openSettings by remember { mutableStateOf(false) }
             val openAudioLab by AppState.openAudioLab.collectAsState()
+            val openStats by AppState.openStats.collectAsState()
             val systemAppearance by systemAppearanceSettings()
 
             BackHandler(enabled = true) {
                 when {
+                    openStats -> AppState.openStats.value = false
                     openAudioLab -> AppState.openAudioLab.value = false
                     openSettings -> openSettings = false
                     libraryTab != null -> libraryTab = null
@@ -252,13 +255,25 @@ class MainActivity : ComponentActivity() {
                         if (openAudioLab) {
                             AudioLabWindow { AppState.openAudioLab.value = false }
                         }
+                        if (openStats) {
+                            StatsWindow(
+                                library = library,
+                                player = AppState.player,
+                            ) { AppState.openStats.value = false }
+                        }
                     }
                 }
             }
         }
     }
 
+    override fun onStop() {
+        AppState.player.flushListeningStatsNow()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        AppState.player.flushListeningStatsNow()
         if (AppState.activeActivity === this) {
             AppState.activeActivity = null
         }

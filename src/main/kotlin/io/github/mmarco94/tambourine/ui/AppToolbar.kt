@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HourglassTop
@@ -138,6 +139,14 @@ fun AppSettingsButton(
                     onClick = {
                         showMenu = false
                         AppState.openAudioLab.value = true
+                    },
+                )
+                DropdownMenuItem(
+                    text = { SingleLineText(stringResource(Res.string.stats_title), style = LocalTextStyle.current) },
+                    leadingIcon = { Icon(Icons.Default.BarChart, null) },
+                    onClick = {
+                        showMenu = false
+                        AppState.openStats.value = true
                     },
                 )
                 DropdownMenuItem(

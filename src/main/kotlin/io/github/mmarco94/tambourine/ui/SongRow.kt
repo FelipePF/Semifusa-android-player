@@ -48,11 +48,15 @@ fun SongRow(
     showAlbumCover: Boolean = showAlbumInfo,
     controller: SongQueueController,
 ) {
+    val player = playerController.current
+    val isCurrentSong by remember(player, item.song.uniqueKey) {
+        derivedStateOf { player.queue?.currentSongKey == item.song.uniqueKey }
+    }
     BaseSongRow(
         modifier = modifier,
         maxTrackNumber = maxTrackNumber,
         song = item.song,
-        isCurrentSong = playerController.current.queue?.currentSongKey == item.song.uniqueKey,
+        isCurrentSong = isCurrentSong,
         showTrackNumber = showTrackNumber,
         showAlbumInfo = showAlbumInfo,
         showArtistInfo = showArtistInfo,
@@ -75,11 +79,15 @@ fun SongRow(
     showAlbumCover: Boolean = showAlbumInfo,
     controller: SongQueueController,
 ) {
+    val player = playerController.current
+    val isCurrentSong by remember(player, item.indexInQueue) {
+        derivedStateOf { player.queue?.position == item.indexInQueue }
+    }
     BaseSongRow(
         modifier = modifier,
         maxTrackNumber = maxTrackNumber,
         song = item.song,
-        isCurrentSong = playerController.current.queue?.position == item.indexInQueue,
+        isCurrentSong = isCurrentSong,
         showTrackNumber = showTrackNumber,
         showAlbumInfo = showAlbumInfo,
         showArtistInfo = showArtistInfo,

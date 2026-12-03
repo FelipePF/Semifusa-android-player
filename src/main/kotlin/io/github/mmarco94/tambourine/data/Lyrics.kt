@@ -54,6 +54,15 @@ sealed interface Lyrics {
     }
 }
 
+fun Lyrics.withOffset(offsetMs: Int): Lyrics {
+    if (offsetMs == 0 || this !is Lyrics.Synchronized) return this
+    return copy(
+        lines = lines.map { line ->
+            line.copy(start = (line.start + offsetMs.milliseconds).coerceAtLeast(Duration.ZERO))
+        }
+    )
+}
+
 data class LrcFile(
     val rawString: String,
     val entries: List<Entry>,
@@ -94,7 +103,14 @@ data class LrcFile(
         if (lines.isEmpty()) {
             throw ParseException("Empty lines in Lrc", 0)
         }
-        return Lyrics.Synchronized(lines)
+        var isSorted = true
+        for (i in 1 until lines.size) {
+            if (lines[i].start < lines[i - 1].start) {
+                isSorted = false
+                break
+            }
+        }
+        return Lyrics.Synchronized(if (isSorted) lines else lines.sortedBy { it.start })
     }
 
     companion object {

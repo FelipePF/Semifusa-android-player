@@ -25,25 +25,33 @@ import io.github.mmarco94.tambourine.data.Lyrics
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-private val verticalPadding = 48.dp
+private val verticalPadding = 24.dp
 
 @Composable
 fun LyricsComposable(
     lyrics: Lyrics,
     getPosition: @Composable ((Duration) -> Int) -> Int,
-    setPosition: (Duration) -> Unit
+    setPosition: (Duration) -> Unit,
+    focusMode: Boolean = false,
 ) {
     when (lyrics) {
-        is Lyrics.Plain -> PlainLyricsComposable(lyrics)
-        is Lyrics.Synchronized -> SynchronizedLyricsComposable(lyrics, getPosition, setPosition)
+        is Lyrics.Plain -> PlainLyricsComposable(lyrics, focusMode)
+        is Lyrics.Synchronized -> SynchronizedLyricsComposable(lyrics, getPosition, setPosition, focusMode)
     }
 }
 
 @Composable
-fun PlainLyricsComposable(lyrics: Lyrics.Plain) {
+fun PlainLyricsComposable(
+    lyrics: Lyrics.Plain,
+    focusMode: Boolean = false,
+) {
     LyricsContainer {
         item {
-            Text(lyrics.lyrics, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                lyrics.lyrics,
+                style = if (focusMode) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -52,16 +60,21 @@ fun PlainLyricsComposable(lyrics: Lyrics.Plain) {
 fun SynchronizedLyricsComposable(
     lyrics: Lyrics.Synchronized,
     getPosition: @Composable ((Duration) -> Int) -> Int,
-    setPosition: (Duration) -> Unit
+    setPosition: (Duration) -> Unit,
+    focusMode: Boolean = false,
 ) {
     BoxWithConstraints {
-        val lyricsStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
+        val lyricsStyle = (if (focusMode) {
+            MaterialTheme.typography.headlineSmall
+        } else {
+            MaterialTheme.typography.bodyLarge
+        }).copy(fontWeight = FontWeight.Bold)
         val height = maxHeight.toPxApprox()
         val offset = (verticalPadding + with(LocalDensity.current) { lyricsStyle.lineHeight.toDp() }).toPxApprox()
         val targetOffset = (offset - height / 2).roundToInt().coerceAtMost(0)
 
         val activeIndex = getPosition { position ->
-            lyrics.lines.indexOfLast { it.start < position }
+            findActiveLyricIndex(lyrics.lines, position)
         }
         val ss = rememberLazyListState(
             initialFirstVisibleItemIndex = activeIndex.coerceAtLeast(0),
@@ -89,6 +102,25 @@ fun SynchronizedLyricsComposable(
     }
 }
 
+
+private fun findActiveLyricIndex(
+    lines: List<Lyrics.Synchronized.Line>,
+    position: Duration,
+): Int {
+    var lo = 0
+    var hi = lines.size - 1
+    var ans = -1
+    while (lo <= hi) {
+        val mid = (lo + hi) ushr 1
+        if (lines[mid].start <= position) {
+            ans = mid
+            lo = mid + 1
+        } else {
+            hi = mid - 1
+        }
+    }
+    return ans
+}
 
 @Composable
 private fun LyricsContainer(
