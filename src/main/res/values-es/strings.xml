@@ -300,4 +300,31 @@
     <string name="audio_lab_band_low_desc">Subgraves y Graves (&lt; 250 Hz)</string>
     <string name="audio_lab_band_mid_desc">Medios y Voces (250 Hz - 4 kHz)</string>
     <string name="audio_lab_band_high_desc">Agudos y Brillo (&gt; 4 kHz)</string>
+
+    <string name="about_updates_title">Actualizaciones de la app</string>
+    <string name="update_check_now">Buscar actualizaciones</string>
+    <string name="update_checking">Comprobando lanzamientos en GitHub…</string>
+    <string name="update_auto_check_title">Frecuencia de búsqueda automática</string>
+    <string name="update_freq_manual">Solo manual</string>
+    <string name="update_freq_manual_desc">Buscar actualizaciones solo al pulsar el botón superior</string>
+    <string name="update_freq_weekly">Cada 1 semana</string>
+    <string name="update_freq_weekly_desc">Comprueba nuevas versiones en GitHub cada 7 días</string>
+    <string name="update_freq_monthly">Cada 1 mes</string>
+    <string name="update_freq_monthly_desc">Comprueba nuevas versiones en GitHub cada 30 días</string>
+    <string name="update_notification_channel_name">Actualizaciones de la app</string>
+    <string name="update_notification_channel_desc">Notificaciones sobre nuevas versiones de Semifusa y notas de versión</string>
+    <string name="update_notif_available_title">Actualización disponible</string>
+    <string name="update_notif_up_to_date_title">Semifusa está actualizado</string>
+    <string name="update_notif_up_to_date_text">Ya estás usando la versión más reciente (v%1$s).</string>
+    <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_whats_new">Novedades</string>
+    <string name="update_no_release_notes">No hay notas de versión para este lanzamiento.</string>
+    <string name="update_action_download">Descargar APK</string>
+    <string name="update_action_view_github">Ver en GitHub</string>
+    <string name="update_action_view_notes">Ver novedades</string>
+    <string name="update_check_error_title">No se pudo buscar actualizaciones</string>
+    <string name="update_check_error_desc">No se pudo conectar con GitHub. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="update_check_error_notif_text">No se pudo conectar con GitHub (versión actual: v%1$s).</string>
+    <string name="update_last_checked">Última comprobación: %1$s</string>
+    <string name="update_current_version">Versión instalada: v%1$s</string>
 </resources>

@@ -51,15 +51,20 @@ import io.github.felipepf.semifusa.data.LibraryCache
 import io.github.felipepf.semifusa.generated.resources.*
 import io.github.felipepf.semifusa.utils.AlbumCoverStyle
 import io.github.felipepf.semifusa.utils.AppFont
+import io.github.felipepf.semifusa.utils.AppUpdateManager
 import io.github.felipepf.semifusa.utils.HeadsetButtonAction
 import io.github.felipepf.semifusa.utils.Preferences
+import io.github.felipepf.semifusa.utils.UpdateCheckFrequency
+import io.github.felipepf.semifusa.utils.UpdateCheckState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import java.nio.file.Path
+import java.text.DateFormat
 import java.text.NumberFormat
+import java.util.Date
 import kotlin.math.roundToInt
 
 enum class SettingsSection {
@@ -109,9 +114,34 @@ fun AppSettingsWindow(close: () -> Unit) {
     val headsetPrevButtonAction by Preferences.headsetPrevButtonAction.state
     val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
     val preloadProgress by WaveformPreloader.progress.collectAsState()
+    val updateCheckFrequency by Preferences.updateCheckFrequency.state
+    val lastUpdateCheckMs by Preferences.lastUpdateCheckMs.state
+    val updateCheckState by AppUpdateManager.state.collectAsState()
 
     val context = LocalContext.current
     val cs = rememberCoroutineScope()
+    val installedVersion = remember(context) { AppUpdateManager.getInstalledVersionName(context) }
+
+    var pendingManualUpdateCheck by remember { mutableStateOf(false) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        if (pendingManualUpdateCheck) {
+            pendingManualUpdateCheck = false
+            cs.launch { AppUpdateManager.checkForUpdates(context, isManual = true) }
+        }
+    }
+
+    fun requestNotificationPermissionIfNeeded(runManualCheckAfter: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingManualUpdateCheck = runManualCheckAfter
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else if (runManualCheckAfter) {
+            cs.launch { AppUpdateManager.checkForUpdates(context, isManual = true) }
+        }
+    }
 
     val folderPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -1686,11 +1716,259 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
                                         ) {
                                             Text(
-                                                text = "Android • v1.5.7",
+                                                text = "Android • v$installedVersion",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                             )
+                                        }
+                                    }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.about_updates_title))
+
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        when (val state = updateCheckState) {
+                                            UpdateCheckState.Idle -> {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.SystemUpdate,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = stringResource(Res.string.update_current_version, installedVersion),
+                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        )
+                                                        if (lastUpdateCheckMs > 0L) {
+                                                            val formattedDate = remember(lastUpdateCheckMs) {
+                                                                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                                                                    .format(Date(lastUpdateCheckMs))
+                                                            }
+                                                            Text(
+                                                                text = stringResource(Res.string.update_last_checked, formattedDate),
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            UpdateCheckState.Checking -> {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    CircularProgressIndicator(
+                                                        modifier = Modifier.size(20.dp),
+                                                        strokeWidth = 2.5.dp
+                                                    )
+                                                    Text(
+                                                        text = stringResource(Res.string.update_checking),
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                }
+                                            }
+                                            is UpdateCheckState.UpdateAvailable -> {
+                                                val release = state.release
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.NewReleases,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(24.dp)
+                                                    )
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = stringResource(Res.string.update_notif_available_title),
+                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = MaterialTheme.colorScheme.primary
+                                                        )
+                                                        Text(
+                                                            text = stringResource(
+                                                                Res.string.update_version_transition,
+                                                                release.currentVersion,
+                                                                release.latestVersion
+                                                            ),
+                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        )
+                                                    }
+                                                }
+                                                if (release.releaseNotes.isNotBlank()) {
+                                                    Text(
+                                                        text = release.releaseNotes,
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        maxLines = 4,
+                                                    )
+                                                }
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    OutlinedButton(
+                                                        onClick = { AppUpdateManager.openDialog(release) },
+                                                        modifier = Modifier.weight(1f)
+                                                    ) {
+                                                        Text(stringResource(Res.string.update_action_view_notes))
+                                                    }
+                                                    Button(
+                                                        onClick = {
+                                                            try {
+                                                                uriHandler.openUri(release.apkDownloadUrl ?: release.releaseUrl)
+                                                            } catch (_: Exception) {}
+                                                        },
+                                                        modifier = Modifier.weight(1f)
+                                                    ) {
+                                                        Text(stringResource(Res.string.update_action_download))
+                                                    }
+                                                }
+                                            }
+                                            is UpdateCheckState.UpToDate -> {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.CheckCircle,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = stringResource(Res.string.update_notif_up_to_date_title),
+                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        )
+                                                        Text(
+                                                            text = stringResource(Res.string.update_notif_up_to_date_text, state.currentVersion),
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            is UpdateCheckState.Error -> {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.ErrorOutline,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = stringResource(Res.string.update_check_error_title),
+                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                            color = MaterialTheme.colorScheme.error
+                                                        )
+                                                        Text(
+                                                            text = state.message,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        FilledTonalButton(
+                                            onClick = { requestNotificationPermissionIfNeeded(runManualCheckAfter = true) },
+                                            enabled = updateCheckState !is UpdateCheckState.Checking,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Refresh,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(stringResource(Res.string.update_check_now))
+                                        }
+                                    }
+                                }
+
+                                Text(
+                                    text = stringResource(Res.string.update_auto_check_title),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
+                                )
+
+                                UpdateCheckFrequency.entries.forEach { freq ->
+                                    val selected = updateCheckFrequency == freq
+                                    Surface(
+                                        onClick = {
+                                            Preferences.updateCheckFrequency.set(freq)
+                                            AppUpdateManager.schedulePeriodicChecks(context)
+                                            if (freq != UpdateCheckFrequency.MANUAL) {
+                                                requestNotificationPermissionIfNeeded(runManualCheckAfter = false)
+                                            }
+                                        },
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            RadioButton(
+                                                selected = selected,
+                                                onClick = null
+                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = stringResource(freq.titleRes),
+                                                    style = MaterialTheme.typography.titleSmall.copy(
+                                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                                    ),
+                                                    color = MaterialTheme.colorScheme.onSurface
+                                                )
+                                                Text(
+                                                    text = stringResource(freq.descRes),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
                                     }
                                 }

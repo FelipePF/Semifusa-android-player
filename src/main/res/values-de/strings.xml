@@ -298,4 +298,31 @@
     <string name="audio_lab_band_low_desc">Subbass &amp; Bass (&lt; 250 Hz)</string>
     <string name="audio_lab_band_mid_desc">Mitten &amp; Gesang (250 Hz - 4 kHz)</string>
     <string name="audio_lab_band_high_desc">Höhen &amp; Brillanz (&gt; 4 kHz)</string>
+
+    <string name="about_updates_title">App-Updates</string>
+    <string name="update_check_now">Nach Updates suchen</string>
+    <string name="update_checking">Suche auf GitHub…</string>
+    <string name="update_auto_check_title">Automatische Prüfung</string>
+    <string name="update_freq_manual">Nur manuell</string>
+    <string name="update_freq_manual_desc">Nur prüfen, wenn Sie auf die Schaltfläche oben tippen</string>
+    <string name="update_freq_weekly">Alle 1 Woche</string>
+    <string name="update_freq_weekly_desc">Alle 7 Tage automatisch auf GitHub prüfen</string>
+    <string name="update_freq_monthly">Alle 1 Monat</string>
+    <string name="update_freq_monthly_desc">Alle 30 Tage automatisch auf GitHub prüfen</string>
+    <string name="update_notification_channel_name">App-Updates</string>
+    <string name="update_notification_channel_desc">Benachrichtigungen über neue Semifusa-Versionen</string>
+    <string name="update_notif_available_title">Update verfügbar</string>
+    <string name="update_notif_up_to_date_title">Semifusa ist aktuell</string>
+    <string name="update_notif_up_to_date_text">Sie verwenden bereits die neueste Version (v%1$s).</string>
+    <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_whats_new">Neuigkeiten</string>
+    <string name="update_no_release_notes">Keine Versionshinweise verfügbar.</string>
+    <string name="update_action_download">APK herunterladen</string>
+    <string name="update_action_view_github">Auf GitHub ansehen</string>
+    <string name="update_action_view_notes">Versionshinweise</string>
+    <string name="update_check_error_title">Update-Prüfung fehlgeschlagen</string>
+    <string name="update_check_error_desc">Verbindung zu GitHub fehlgeschlagen. Bitte Internetverbindung prüfen.</string>
+    <string name="update_check_error_notif_text">Verbindung zu GitHub fehlgeschlagen (aktuell: v%1$s).</string>
+    <string name="update_last_checked">Zuletzt geprüft: %1$s</string>
+    <string name="update_current_version">Installierte Version: v%1$s</string>
 </resources>

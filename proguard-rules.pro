@@ -30,4 +30,5 @@
 # Keep Android components & Semifusa entry points
 -keep class io.github.felipepf.semifusa.MainActivity { *; }
 -keep class io.github.felipepf.semifusa.audio.PlaybackService { *; }
+-keep class io.github.felipepf.semifusa.utils.UpdateCheckJobService { *; }
 -keep class io.github.felipepf.semifusa.widget.CompactPlayerWidgetProvider { *; }

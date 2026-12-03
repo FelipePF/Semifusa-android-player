@@ -373,4 +373,31 @@
     <string name="stats_clear_title">Limpar estatísticas?</string>
     <string name="stats_clear_message">Isso apagará permanentemente todo o seu histórico de reprodução neste aparelho.</string>
     <string name="stats_clear_confirm">Limpar tudo</string>
+
+    <string name="about_updates_title">Atualizações do aplicativo</string>
+    <string name="update_check_now">Procurar atualizações</string>
+    <string name="update_checking">Verificando releases no GitHub…</string>
+    <string name="update_auto_check_title">Verificação automática</string>
+    <string name="update_freq_manual">Somente manual</string>
+    <string name="update_freq_manual_desc">Procurar atualizações apenas ao tocar no botão acima</string>
+    <string name="update_freq_weekly">A cada 1 semana</string>
+    <string name="update_freq_weekly_desc">Verifica novas versões no GitHub automaticamente a cada 7 dias</string>
+    <string name="update_freq_monthly">A cada 1 mês</string>
+    <string name="update_freq_monthly_desc">Verifica novas versões no GitHub automaticamente a cada 30 dias</string>
+    <string name="update_notification_channel_name">Atualizações do app</string>
+    <string name="update_notification_channel_desc">Notificações sobre novas versões do Semifusa e notas de lançamento</string>
+    <string name="update_notif_available_title">Atualização disponível</string>
+    <string name="update_notif_up_to_date_title">Semifusa está atualizado</string>
+    <string name="update_notif_up_to_date_text">Você já está usando a versão mais recente (v%1$s).</string>
+    <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_whats_new">O que há de novo</string>
+    <string name="update_no_release_notes">Nenhuma nota de lançamento informada para esta versão.</string>
+    <string name="update_action_download">Baixar APK</string>
+    <string name="update_action_view_github">Ver no GitHub</string>
+    <string name="update_action_view_notes">Ver novidades</string>
+    <string name="update_check_error_title">Falha ao verificar atualizações</string>
+    <string name="update_check_error_desc">Não foi possível conectar ao GitHub. Verifique sua conexão e tente novamente.</string>
+    <string name="update_check_error_notif_text">Não foi possível conectar ao GitHub (versão atual: v%1$s). Verifique sua internet.</string>
+    <string name="update_last_checked">Última verificação: %1$s</string>
+    <string name="update_current_version">Versão instalada: v%1$s</string>
 </resources>

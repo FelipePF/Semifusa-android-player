@@ -46,6 +46,16 @@ enum class HeadsetButtonAction(val labelRes: StringResource) {
     NONE(Res.string.headset_action_none),
 }
 
+enum class UpdateCheckFrequency(
+    val intervalMs: Long,
+    val titleRes: StringResource,
+    val descRes: StringResource,
+) {
+    MANUAL(0L, Res.string.update_freq_manual, Res.string.update_freq_manual_desc),
+    WEEKLY(7L * 24L * 60L * 60L * 1000L, Res.string.update_freq_weekly, Res.string.update_freq_weekly_desc),
+    MONTHLY(30L * 24L * 60L * 60L * 1000L, Res.string.update_freq_monthly, Res.string.update_freq_monthly_desc),
+}
+
 object Preferences {
 
     private val sharedPrefs: SharedPreferences?
@@ -367,6 +377,24 @@ object Preferences {
         read = { sharedPrefs?.getBoolean("widget_show_nav_buttons", true) ?: true },
         write = { value ->
             sharedPrefs?.edit()?.putBoolean("widget_show_nav_buttons", value)?.apply()
+        }
+    )
+
+    val updateCheckFrequency = PreferenceContainer(
+        read = {
+            val pref = sharedPrefs?.getString("update_check_frequency", "") ?: ""
+            UpdateCheckFrequency.entries.firstOrNull { it.name.equals(pref, ignoreCase = true) }
+                ?: UpdateCheckFrequency.WEEKLY
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("update_check_frequency", value.name)?.apply()
+        }
+    )
+
+    val lastUpdateCheckMs = PreferenceContainer(
+        read = { sharedPrefs?.getLong("last_update_check_ms", 0L) ?: 0L },
+        write = { value ->
+            sharedPrefs?.edit()?.putLong("last_update_check_ms", value)?.apply()
         }
     )
 

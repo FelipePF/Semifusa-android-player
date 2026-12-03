@@ -301,4 +301,31 @@
     <string name="audio_lab_band_low_desc">Podbas i bas (&lt; 250 Hz)</string>
     <string name="audio_lab_band_mid_desc">Srednji tonovi i vokali (250 Hz - 4 kHz)</string>
     <string name="audio_lab_band_high_desc">Visoki tonovi i zrak (&gt; 4 kHz)</string>
+
+    <string name="about_updates_title">Ažuriranja aplikacije</string>
+    <string name="update_check_now">Provjeri ažuriranja</string>
+    <string name="update_checking">Provjera GitHub izdanja…</string>
+    <string name="update_auto_check_title">Automatska provjera</string>
+    <string name="update_freq_manual">Samo ručno</string>
+    <string name="update_freq_manual_desc">Provjeri ažuriranja samo kada dodirnete gumb iznad</string>
+    <string name="update_freq_weekly">Svakih 1 tjedan</string>
+    <string name="update_freq_weekly_desc">Automatski provjerava GitHub izdanja svakih 7 dana</string>
+    <string name="update_freq_monthly">Svakih 1 mjesec</string>
+    <string name="update_freq_monthly_desc">Automatski provjerava GitHub izdanja svakih 30 dana</string>
+    <string name="update_notification_channel_name">Ažuriranja aplikacije</string>
+    <string name="update_notification_channel_desc">Obavijesti o novim verzijama aplikacije Semifusa</string>
+    <string name="update_notif_available_title">Dostupno ažuriranje</string>
+    <string name="update_notif_up_to_date_title">Semifusa je ažuriran</string>
+    <string name="update_notif_up_to_date_text">Već koristite najnoviju verziju (v%1$s).</string>
+    <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_whats_new">Što je novo</string>
+    <string name="update_no_release_notes">Nema dostupnih bilješki o izdanju.</string>
+    <string name="update_action_download">Preuzmi APK</string>
+    <string name="update_action_view_github">Pogledaj na GitHubu</string>
+    <string name="update_action_view_notes">Prikaži novosti</string>
+    <string name="update_check_error_title">Provjera ažuriranja nije uspjela</string>
+    <string name="update_check_error_desc">Nije moguće povezati se s GitHubom. Provjerite internetsku vezu.</string>
+    <string name="update_check_error_notif_text">Nije moguće povezati se s GitHubom (trenutna verzija: v%1$s).</string>
+    <string name="update_last_checked">Zadnja provjera: %1$s</string>
+    <string name="update_current_version">Instalirana verzija: v%1$s</string>
 </resources>

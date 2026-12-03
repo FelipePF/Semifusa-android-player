@@ -33,11 +33,13 @@ import io.github.felipepf.semifusa.data.Song
 import io.github.felipepf.semifusa.data.SongQueue
 import io.github.felipepf.semifusa.data.toLibrary
 import io.github.felipepf.semifusa.ui.*
+import io.github.felipepf.semifusa.utils.AppUpdateManager
 import io.github.felipepf.semifusa.utils.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.io.File
@@ -129,10 +131,16 @@ class MainActivity : ComponentActivity() {
         AppState.activeActivity = this
         AudioOutputMonitor.start()
         io.github.felipepf.semifusa.data.PlaylistManager.loadPlaylists()
+        AppUpdateManager.schedulePeriodicChecks(applicationContext)
+        AppState.appScope.launch(Dispatchers.IO) {
+            delay(2500L)
+            AppUpdateManager.checkAutomaticallyIfDue(applicationContext)
+        }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         handleViewIntent(intent)
+        handleUpdateIntent(intent)
 
         setContent {
             val permissionToRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -190,6 +198,7 @@ class MainActivity : ComponentActivity() {
             var openSettings by remember { mutableStateOf(false) }
             val openAudioLab by AppState.openAudioLab.collectAsState()
             val openStats by AppState.openStats.collectAsState()
+            val updateDialogRelease by AppUpdateManager.dialogRelease.collectAsState()
             val systemAppearance by systemAppearanceSettings()
 
             BackHandler(enabled = true) {
@@ -261,6 +270,13 @@ class MainActivity : ComponentActivity() {
                                 player = AppState.player,
                             ) { AppState.openStats.value = false }
                         }
+                        val releaseForDialog = updateDialogRelease
+                        if (releaseForDialog != null) {
+                            AppUpdateDialog(
+                                release = releaseForDialog,
+                                onDismiss = { AppUpdateManager.dismissDialog() },
+                            )
+                        }
                     }
                 }
             }
@@ -283,6 +299,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleViewIntent(intent)
+        handleUpdateIntent(intent)
+    }
+
+    private fun handleUpdateIntent(intent: Intent?) {
+        AppUpdateManager.openDialogFromIntent(intent)
     }
 
     private fun handleViewIntent(intent: Intent?) {

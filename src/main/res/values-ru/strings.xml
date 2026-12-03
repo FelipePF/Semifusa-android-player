@@ -301,4 +301,31 @@
     <string name="audio_lab_band_low_desc">Саб-бас и басы (&lt; 250 Гц)</string>
     <string name="audio_lab_band_mid_desc">Средние частоты и вокал (250 Гц - 4 кГц)</string>
     <string name="audio_lab_band_high_desc">Высокие частоты и блеск (&gt; 4 кГц)</string>
+
+    <string name="about_updates_title">Обновления приложения</string>
+    <string name="update_check_now">Проверить обновления</string>
+    <string name="update_checking">Проверка релизов на GitHub…</string>
+    <string name="update_auto_check_title">Автоматическая проверка</string>
+    <string name="update_freq_manual">Только вручную</string>
+    <string name="update_freq_manual_desc">Проверять обновления только при нажатии кнопки выше</string>
+    <string name="update_freq_weekly">Каждую 1 неделю</string>
+    <string name="update_freq_weekly_desc">Автоматическая проверка на GitHub каждые 7 дней</string>
+    <string name="update_freq_monthly">Каждый 1 месяц</string>
+    <string name="update_freq_monthly_desc">Автоматическая проверка на GitHub каждые 30 дней</string>
+    <string name="update_notification_channel_name">Обновления приложения</string>
+    <string name="update_notification_channel_desc">Уведомления о новых версиях Semifusa</string>
+    <string name="update_notif_available_title">Доступно обновление</string>
+    <string name="update_notif_up_to_date_title">Установлена последняя версия</string>
+    <string name="update_notif_up_to_date_text">Вы уже используете актуальную версию (v%1$s).</string>
+    <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_whats_new">Что нового</string>
+    <string name="update_no_release_notes">Примечания к выпуску отсутствуют.</string>
+    <string name="update_action_download">Скачать APK</string>
+    <string name="update_action_view_github">Открыть на GitHub</string>
+    <string name="update_action_view_notes">Что нового</string>
+    <string name="update_check_error_title">Не удалось проверить обновления</string>
+    <string name="update_check_error_desc">Нет связи с GitHub. Проверьте подключение к интернету.</string>
+    <string name="update_check_error_notif_text">Нет связи с GitHub (текущая версия: v%1$s).</string>
+    <string name="update_last_checked">Последняя проверка: %1$s</string>
+    <string name="update_current_version">Установленная версия: v%1$s</string>
 </resources>
