@@ -8,7 +8,9 @@ Um reprodutor de música simples, rápido, audiófilo e direto ao ponto para a s
 
 Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Tambourine-android-port/releases) (ou diretamente pelo arquivo [`tambo-android.apk`](tambo-android.apk) na raiz do repositório) e instale no seu dispositivo Android (compatível com Android 8.0 / API 26 ou superior).
 
-![Tela principal](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/main_window.png)
+<p align="center">
+  <img src="screenshots/celular_dobravel_tela_aberta.jpg" alt="Tambo em celular dobrável desdobrado (Biblioteca em grade + Player)" width="680" />
+</p>
 
 ---
 
@@ -114,11 +116,20 @@ O projeto passa continuamente por auditorias de CPU, RAM, GPU, I/O e bytecode, m
 
 ## 📸 Capturas de Tela
 
-![Fila de reprodução atual](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/queue.png)
-![Tema claro](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/7b7280ba2f4faf6f379e5c49545549a8c17f6f6b/screenshots/light_theme.png)
-![Filtro de artistas e opções de ordenação](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/filters.png)
-![Interface de busca](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/search.png)
-![Formato compacto (tela externa / smartphone)](https://raw.githubusercontent.com/MMarco94/tambourine-music-player/2e6970c977d941db62e6b58d3a73d82e308bf86c/screenshots/small.png)
+### Modo Smartphone (Tela Compacta)
+
+| Player | Biblioteca (Grade de Álbuns) | Letras em Foco | Fila de Reprodução |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/player_tela_principal.jpg" alt="Player principal com capa expandida, waveform real, selo Hi-Res e barra flutuante" width="210" /> | <img src="screenshots/biblioteca_grade_albuns.jpg" alt="Biblioteca em grade de álbuns com mini-player expansível na barra inferior" width="210" /> | <img src="screenshots/letras_em_foco.jpg" alt="Letras sincronizadas em foco com capa reduzida no canto superior direito e ajuste de sincronia" width="210" /> | <img src="screenshots/fila_reproducao.jpg" alt="Fila de reprodução com reordenação por arraste e mini-player flutuante" width="210" /> |
+| Capa expandida, espectrograma real, selo Hi-Res (`24-bit • 44.1 kHz • FLAC`), botão **Letra** e barra flutuante | Grade persistente com capas na resolução nativa da tela e barra inferior expandida com mini-player | **Letras em foco** com capa reduzida no canto superior direito, destaque sincronizado e ajuste `±0.5s` | Reordenação livre por arraste (*drag & drop*) e mini-player flutuante translúcido |
+
+### Modo Celular Dobrável (Tela Aberta 50/50)
+
+<p align="center">
+  <img src="screenshots/celular_dobravel_tela_aberta.jpg" alt="Divisão 50/50 em celular dobrável com Biblioteca em grade à esquerda e Player à direita" width="680" />
+</p>
+
+*Divisão automática lado a lado em dispositivos dobráveis e tablets: grade de álbuns à esquerda e Player completo à direita.*
 
 ---
 
