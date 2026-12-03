@@ -60,7 +60,7 @@ sealed class UpdateCheckState {
 object AppUpdateManager {
 
     private const val REPO_OWNER = "FelipePF"
-    private const val REPO_NAME = "Semifusa"
+    private const val REPO_NAME = "Semifusa-android-player"
     private const val LATEST_RELEASE_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest"
     private const val RELEASES_LIST_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases?per_page=1"
     private const val RELEASES_WEB_URL = "https://github.com/$REPO_OWNER/$REPO_NAME/releases"

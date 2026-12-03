@@ -10,7 +10,7 @@ Um reprodutor de música local audiófilo, rápido e extremamente otimizado para
 
 ### 📥 Download e Instalação no Android
 
-Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Semifusa/releases) (ou diretamente pelo arquivo [`semifusa-android.apk`](semifusa-android.apk) na raiz do repositório) e instale no seu dispositivo Android (compatível com Android 8.0 / API 26 ou superior).
+Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Semifusa-android-player/releases) (ou diretamente pelo arquivo [`semifusa-android.apk`](semifusa-android.apk) na raiz do repositório) e instale no seu dispositivo Android (compatível com Android 8.0 / API 26 ou superior).
 
 <p align="center">
   <img src="screenshots/celular_dobravel_tela_aberta.jpg" alt="Semifusa em celular dobrável desdobrado (Biblioteca em grade + Player)" width="680" />
