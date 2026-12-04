@@ -328,4 +328,9 @@
     <string name="update_check_error_notif_text">Nije moguće povezati se s GitHubom (trenutna verzija: v%1$s).</string>
     <string name="update_last_checked">Zadnja provjera: %1$s</string>
     <string name="update_current_version">Instalirana verzija: v%1$s</string>
+    <string name="update_downloading">Preuzimanje ažuriranja…</string>
+    <string name="update_action_install_now">Instaliraj ažuriranje</string>
+    <string name="update_install_permission_hint">Omogućite "Dopusti iz ovog izvora" u postavkama i vratite se.</string>
+    <string name="update_download_error">Preuzimanje APK-a nije uspjelo. Pokušajte ponovo ili preuzmite s GitHuba.</string>
+    <string name="update_install_error">Nije moguće pokrenuti Android instalacijski program.</string>
 </resources>

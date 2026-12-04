@@ -325,4 +325,9 @@
     <string name="update_check_error_notif_text">Impossibile contattare GitHub (versione attuale: v%1$s).</string>
     <string name="update_last_checked">Ultimo controllo: %1$s</string>
     <string name="update_current_version">Versione installata: v%1$s</string>
+    <string name="update_downloading">Download aggiornamento…</string>
+    <string name="update_action_install_now">Installa aggiornamento</string>
+    <string name="update_install_permission_hint">Attiva "Consenti da questa origine" nelle impostazioni e torna qui.</string>
+    <string name="update_download_error">Download APK non riuscito. Riprova o scarica da GitHub.</string>
+    <string name="update_install_error">Impossibile avviare il programma di installazione Android.</string>
 </resources>

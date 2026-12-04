@@ -1,4 +1,30 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
+
+val appProps = Properties().apply {
+    val propsFile = rootProject.file("app.properties")
+    require(propsFile.exists()) { "Arquivo app.properties não encontrado na raiz do projeto." }
+    propsFile.inputStream().use(::load)
+}
+
+fun appProp(key: String): String =
+    appProps.getProperty(key)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: error("Propriedade obrigatória '$key' ausente em app.properties.")
+
+val appVersionName = appProp("APP_VERSION_NAME")
+val appVersionCode = appProp("APP_VERSION_CODE").toIntOrNull()
+    ?: error("APP_VERSION_CODE em app.properties precisa ser um número inteiro.")
+val githubOwner = appProp("GITHUB_OWNER")
+val githubRepo = appProp("GITHUB_REPO")
+
+val releaseKeystorePropsFile = rootProject.file("keystore/keystore.properties")
+val releaseKeystoreProps = Properties().apply {
+    if (releaseKeystorePropsFile.exists()) {
+        releaseKeystorePropsFile.inputStream().use(::load)
+    }
+}
+val hasReleaseKeystore = releaseKeystorePropsFile.exists() &&
+    !releaseKeystoreProps.getProperty("storeFile").isNullOrBlank()
 
 plugins {
     id("com.android.application")
@@ -14,8 +40,25 @@ android {
         applicationId = "io.github.felipepf.semifusa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10507
-        versionName = "1.5.7"
+        versionCode = appVersionCode
+        versionName = appVersionName
+
+        buildConfigField("String", "GITHUB_OWNER", "\"$githubOwner\"")
+        buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            create("release") {
+                storeFile = rootProject.file("keystore/${releaseKeystoreProps.getProperty("storeFile").trim()}")
+                storePassword = releaseKeystoreProps.getProperty("storePassword").trim()
+                keyAlias = releaseKeystoreProps.getProperty("keyAlias").trim()
+                keyPassword = releaseKeystoreProps.getProperty("keyPassword").trim()
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     buildTypes {
@@ -26,7 +69,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKeystore) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
         debug {
             applicationIdSuffix = ""
@@ -40,6 +87,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     // Keep only the locales the app actually ships. AndroidX/Material bundle translations for ~70

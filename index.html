@@ -4,13 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Semifusa — Cada nota, otimizada. Player de música local audiófilo para Android com máxima velocidade, DSP 64-bit, Equalizador Paramétrico, Áudio Espacial HRTF, Lab de Áudio 60 FPS, Letras em Foco e menos de 2,5 MB." />
-  <meta name="theme-color" content="#070609" />
+  <meta name="theme-color" content="#070609" id="themeColorMeta" />
   <meta property="og:title" content="Semifusa — Cada nota, otimizada." />
   <meta property="og:description" content="Player de música local audiófilo para Android. DSP 64-bit, Equalizador Paramétrico, Áudio Espacial HRTF, Lab de Áudio 60 FPS e menos de 2,5 MB." />
   <meta property="og:image" content="assets/logo.png" />
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="apple-touch-icon" href="assets/logo.png" />
   <title>Semifusa — Cada nota, otimizada.</title>
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('semifusa-theme');
+        if (savedTheme === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+          var m = document.getElementById('themeColorMeta');
+          if (m) m.setAttribute('content', '#f6f6fa');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1639,6 +1651,546 @@
       border: 1px solid rgba(255, 255, 255, 0.18);
     }
 
+    /* Twinkling cosmic starfield canvas (dark mode) */
+    .starfield-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.55s ease;
+    }
+
+    /* Top navbar controls: Language Switcher + Theme Toggle + CTA */
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .nav-control-btn {
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.3s var(--ease-apple);
+    }
+
+    .nav-control-btn:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+
+    .nav-control-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .theme-toggle {
+      width: 34px;
+      padding: 0;
+    }
+
+    .theme-toggle .icon-sun { display: none; }
+    .theme-toggle .icon-moon { display: block; }
+    html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
+    html[data-theme="light"] .theme-toggle .icon-moon { display: none; }
+
+    .lang-switcher {
+      position: relative;
+    }
+
+    .lang-chevron {
+      width: 12px !important;
+      height: 12px !important;
+      opacity: 0.7;
+      transition: transform 0.28s var(--ease-apple);
+    }
+
+    .lang-switcher.open .lang-chevron {
+      transform: rotate(180deg);
+    }
+
+    .lang-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      min-width: 196px;
+      padding: 6px;
+      border-radius: 16px;
+      background: rgba(15, 14, 21, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      display: grid;
+      gap: 2px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translate3d(0, -8px, 0) scale(0.97);
+      transform-origin: top right;
+      transition:
+        opacity 0.24s var(--ease-apple),
+        transform 0.28s var(--ease-apple),
+        visibility 0.24s ease;
+      z-index: 1200;
+    }
+
+    .lang-switcher.open .lang-menu {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .lang-option {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 11px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .lang-option:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .lang-option.active {
+      background: rgba(225, 75, 106, 0.18);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .lang-option-code {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      opacity: 0.65;
+    }
+
+    /* =====================================================================
+       LIGHT MODE THEME (Apple-inspired clean daylight aesthetic)
+       ===================================================================== */
+    html[data-theme="light"] {
+      --bg: #f6f6fa;
+      --surface: rgba(255, 255, 255, 0.78);
+      --border: rgba(17, 17, 26, 0.10);
+      --border-strong: rgba(17, 17, 26, 0.20);
+      --text: #111118;
+      --text-secondary: #4b4b59;
+      --text-muted: #6c6c7c;
+      --accent: #d62851;
+      --accent-soft: rgba(214, 40, 81, 0.12);
+      --gold: #b47800;
+      --blue: #0284c7;
+      --cyan: #0891b2;
+      --green: #059669;
+    }
+
+    html[data-theme="light"] body {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    html[data-theme="light"] .starfield-canvas {
+      opacity: 0;
+    }
+
+    html[data-theme="light"] .orb {
+      opacity: 0.22;
+      filter: blur(120px);
+    }
+
+    html[data-theme="light"] .nav {
+      background: rgba(246, 246, 250, 0.76);
+      border-bottom-color: rgba(17, 17, 26, 0.08);
+    }
+
+    html[data-theme="light"] .nav.scrolled {
+      background: rgba(255, 255, 255, 0.90);
+      border-bottom-color: rgba(17, 17, 26, 0.12);
+    }
+
+    html[data-theme="light"] .brand-dot {
+      border-color: rgba(17, 17, 26, 0.14);
+      box-shadow: 0 4px 14px rgba(17, 17, 26, 0.16);
+    }
+
+    html[data-theme="light"] .nav-cta {
+      background: #111118;
+      color: #ffffff;
+    }
+
+    html[data-theme="light"] .nav-cta:hover {
+      box-shadow: 0 6px 20px rgba(17, 17, 26, 0.22);
+    }
+
+    html[data-theme="light"] .nav-control-btn {
+      background: rgba(17, 17, 26, 0.05);
+      border-color: rgba(17, 17, 26, 0.13);
+      color: #111118;
+    }
+
+    html[data-theme="light"] .nav-control-btn:hover {
+      background: rgba(17, 17, 26, 0.10);
+      border-color: rgba(17, 17, 26, 0.24);
+    }
+
+    html[data-theme="light"] .lang-menu {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(17, 17, 26, 0.12);
+      box-shadow: 0 22px 54px rgba(17, 17, 26, 0.16);
+    }
+
+    html[data-theme="light"] .lang-option {
+      color: #4b4b59;
+    }
+
+    html[data-theme="light"] .lang-option:hover {
+      background: rgba(17, 17, 26, 0.06);
+      color: #111118;
+    }
+
+    html[data-theme="light"] .lang-option.active {
+      background: rgba(214, 40, 81, 0.12);
+      color: #b81d44;
+    }
+
+    html[data-theme="light"] .hero-eyebrow {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(17, 17, 26, 0.12);
+      color: #3f3f4e;
+      box-shadow: 0 4px 16px rgba(17, 17, 26, 0.05);
+    }
+
+    html[data-theme="light"] .hero h1 {
+      background: linear-gradient(180deg, #0d0d14 18%, #3c3c4c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    html[data-theme="light"] .hero h1 span {
+      background: linear-gradient(120deg, #d62851 0%, #c77700 48%, #0284c7 82%, #d62851 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    html[data-theme="light"] .btn-secondary {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(17, 17, 26, 0.16);
+      color: #111118;
+      box-shadow: 0 4px 16px rgba(17, 17, 26, 0.06);
+    }
+
+    html[data-theme="light"] .btn-secondary:hover {
+      background: #ffffff;
+      border-color: rgba(17, 17, 26, 0.28);
+    }
+
+    html[data-theme="light"] .spec-chip {
+      background: rgba(255, 255, 255, 0.82);
+      border-color: rgba(17, 17, 26, 0.11);
+      color: #3f3f4e;
+    }
+
+    html[data-theme="light"] .spec-chip.gold {
+      color: #9a6200;
+      border-color: rgba(180, 120, 0, 0.28);
+      background: rgba(255, 213, 79, 0.18);
+    }
+
+    html[data-theme="light"] .spec-chip.blue {
+      color: #0369a1;
+      border-color: rgba(2, 132, 199, 0.26);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    html[data-theme="light"] .spec-chip.accent {
+      color: #be123c;
+      border-color: rgba(214, 40, 81, 0.26);
+      background: rgba(225, 75, 106, 0.12);
+    }
+
+    html[data-theme="light"] .hero-glow {
+      opacity: 0.45;
+    }
+
+    html[data-theme="light"] .phone-frame {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(226, 228, 236, 0.9) 50%, rgba(255, 255, 255, 0.92));
+      box-shadow: 0 32px 72px rgba(17, 17, 26, 0.18), 0 0 0 1px rgba(17, 17, 26, 0.09) inset;
+    }
+
+    html[data-theme="light"] .phone-side {
+      opacity: 0.94;
+      filter: brightness(0.98);
+    }
+
+    html[data-theme="light"] .marquee-wrap {
+      border-top-color: rgba(17, 17, 26, 0.08);
+      border-bottom-color: rgba(17, 17, 26, 0.08);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    html[data-theme="light"] .sticky-phone-shell {
+      background: linear-gradient(160deg, #ffffff, #e2e4ec 50%, #f4f4f8);
+      box-shadow: 0 36px 84px rgba(17, 17, 26, 0.18), 0 0 0 1px rgba(17, 17, 26, 0.1) inset;
+    }
+
+    html[data-theme="light"] .sticky-dot {
+      background: rgba(17, 17, 26, 0.2);
+    }
+
+    html[data-theme="light"] .story-step {
+      background: rgba(255, 255, 255, 0.52);
+      border-color: rgba(17, 17, 26, 0.07);
+    }
+
+    html[data-theme="light"] .story-step.active {
+      background: #ffffff;
+      border-color: rgba(214, 40, 81, 0.34);
+      box-shadow: 0 22px 54px rgba(17, 17, 26, 0.10);
+    }
+
+    html[data-theme="light"] .story-bullets {
+      color: #363644;
+    }
+
+    html[data-theme="light"] .fold-wing {
+      box-shadow: 0 30px 70px rgba(17, 17, 26, 0.22);
+    }
+
+    html[data-theme="light"] .foldable-floor-glow {
+      opacity: 0.35;
+    }
+
+    html[data-theme="light"] .fold-telemetry {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(17, 17, 26, 0.12);
+      box-shadow: 0 14px 36px rgba(17, 17, 26, 0.10);
+    }
+
+    html[data-theme="light"] .fold-angle-val {
+      color: #111118;
+    }
+
+    html[data-theme="light"] .fold-bar-track {
+      background: rgba(17, 17, 26, 0.12);
+    }
+
+    html[data-theme="light"] .fold-state-label {
+      color: #be123c;
+    }
+
+    html[data-theme="light"] .spotlight-card::before {
+      background: radial-gradient(420px circle at var(--mx) var(--my), rgba(214, 40, 81, 0.09), transparent 60%);
+    }
+
+    html[data-theme="light"] .bento-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.84));
+      border-color: rgba(17, 17, 26, 0.09);
+      box-shadow: 0 8px 28px rgba(17, 17, 26, 0.05);
+    }
+
+    html[data-theme="light"] .bento-card:hover {
+      border-color: rgba(17, 17, 26, 0.18);
+      box-shadow: 0 24px 56px rgba(17, 17, 26, 0.11);
+    }
+
+    html[data-theme="light"] .card-icon {
+      color: #be123c;
+    }
+
+    html[data-theme="light"] .mini-tag {
+      background: rgba(17, 17, 26, 0.05);
+      border-color: rgba(17, 17, 26, 0.09);
+      color: #2f2f3c;
+    }
+
+    html[data-theme="light"] .live-canvas-box {
+      border-color: rgba(17, 17, 26, 0.12);
+      box-shadow: 0 8px 24px rgba(17, 17, 26, 0.08);
+    }
+
+    html[data-theme="light"] .mini-stats-bars {
+      background: rgba(17, 17, 26, 0.03);
+      border-color: rgba(17, 17, 26, 0.08);
+    }
+
+    html[data-theme="light"] .metric-box {
+      background: rgba(255, 255, 255, 0.9);
+      border-color: rgba(17, 17, 26, 0.09);
+      box-shadow: 0 6px 22px rgba(17, 17, 26, 0.04);
+    }
+
+    html[data-theme="light"] .metric-box:hover {
+      border-color: rgba(17, 17, 26, 0.2);
+    }
+
+    html[data-theme="light"] .metric-val {
+      background: linear-gradient(180deg, #111118 10%, #525263 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    html[data-theme="light"] .metric-val.gold {
+      background: linear-gradient(135deg, #c77700, #9a5800);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    html[data-theme="light"] .metric-val.cyan {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    html[data-theme="light"] .opt-item {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(17, 17, 26, 0.09);
+      box-shadow: 0 6px 20px rgba(17, 17, 26, 0.04);
+    }
+
+    html[data-theme="light"] .opt-item:hover {
+      border-color: rgba(214, 40, 81, 0.34);
+      box-shadow: 0 18px 44px rgba(17, 17, 26, 0.10);
+    }
+
+    html[data-theme="light"] .dev-card {
+      background: linear-gradient(165deg, #ffffff, rgba(255, 255, 255, 0.88));
+      border-color: rgba(17, 17, 26, 0.10);
+      box-shadow: 0 10px 30px rgba(17, 17, 26, 0.05);
+    }
+
+    html[data-theme="light"] .dev-card.featured {
+      border-color: rgba(214, 40, 81, 0.28);
+      background:
+        radial-gradient(480px 260px at 100% 0%, rgba(214, 40, 81, 0.09), transparent 65%),
+        linear-gradient(165deg, #ffffff, rgba(255, 255, 255, 0.9));
+    }
+
+    html[data-theme="light"] .dev-card:hover,
+    html[data-theme="light"] .dev-card.expanded {
+      border-color: rgba(214, 40, 81, 0.45);
+      box-shadow: 0 28px 66px rgba(17, 17, 26, 0.13);
+    }
+
+    html[data-theme="light"] .dev-role-badge {
+      background: rgba(214, 40, 81, 0.12);
+      color: #be123c;
+    }
+
+    html[data-theme="light"] .dev-role-badge.orig {
+      background: rgba(2, 132, 199, 0.12);
+      color: #0369a1;
+    }
+
+    html[data-theme="light"] .dev-hint-chevron {
+      background: rgba(17, 17, 26, 0.07);
+      color: #3f3f4e;
+    }
+
+    html[data-theme="light"] .dev-bio {
+      color: #363644;
+    }
+
+    html[data-theme="light"] .dev-link-btn {
+      background: rgba(17, 17, 26, 0.06);
+      border-color: rgba(17, 17, 26, 0.13);
+      color: #111118;
+    }
+
+    html[data-theme="light"] .dev-link-btn:hover {
+      background: rgba(17, 17, 26, 0.12);
+    }
+
+    html[data-theme="light"] .brand-card {
+      background: linear-gradient(165deg, #ffffff, rgba(255, 255, 255, 0.88));
+      border-color: rgba(17, 17, 26, 0.09);
+      box-shadow: 0 8px 26px rgba(17, 17, 26, 0.05);
+    }
+
+    html[data-theme="light"] .brand-card:hover {
+      border-color: rgba(17, 17, 26, 0.18);
+      box-shadow: 0 24px 54px rgba(17, 17, 26, 0.11);
+    }
+
+    html[data-theme="light"] .brand-icon.moto {
+      color: #be123c;
+    }
+
+    html[data-theme="light"] .brand-count {
+      background: rgba(17, 17, 26, 0.05);
+      border-color: rgba(17, 17, 26, 0.10);
+    }
+
+    html[data-theme="light"] .device-row {
+      background: rgba(17, 17, 26, 0.03);
+      border-color: rgba(17, 17, 26, 0.07);
+    }
+
+    html[data-theme="light"] .device-row:hover {
+      background: rgba(17, 17, 26, 0.055);
+      border-color: rgba(17, 17, 26, 0.14);
+    }
+
+    html[data-theme="light"] .device-tag {
+      background: rgba(17, 17, 26, 0.06);
+    }
+
+    html[data-theme="light"] .device-tag.fold {
+      background: rgba(214, 40, 81, 0.11);
+      color: #be123c;
+      border-color: rgba(214, 40, 81, 0.24);
+    }
+
+    html[data-theme="light"] .compat-notice {
+      background:
+        radial-gradient(500px 180px at 0% 50%, rgba(2, 132, 199, 0.10), transparent 70%),
+        rgba(255, 255, 255, 0.90);
+      border-color: rgba(2, 132, 199, 0.26);
+      box-shadow: 0 6px 24px rgba(17, 17, 26, 0.04);
+    }
+
+    html[data-theme="light"] .compat-notice p {
+      color: #363644;
+    }
+
+    html[data-theme="light"] .compat-notice strong {
+      color: #111118;
+    }
+
+    html[data-theme="light"] .footer-brand img {
+      border-color: rgba(17, 17, 26, 0.16);
+    }
+
     @media (max-width: 960px) {
       .nav-links { display: none; }
       .sticky-grid { grid-template-columns: 1fr; gap: 36px; }
@@ -1653,6 +2205,11 @@
     }
 
     @media (max-width: 640px) {
+      .nav-inner { padding: 0 14px; gap: 10px; }
+      .nav-cta { padding: 7px 12px; font-size: 0.76rem; }
+      .nav-controls { gap: 6px; }
+      .nav-control-btn { height: 32px; padding: 0 9px; font-size: 0.74rem; }
+      .theme-toggle { width: 32px; }
       .phone-side { display: none; }
       .hero { padding-top: 104px; }
       .section { padding: 84px 0; }
@@ -1679,6 +2236,7 @@
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
+    <canvas id="starfieldCanvas" class="starfield-canvas" aria-hidden="true"></canvas>
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
     <div class="orb orb-3"></div>
@@ -1695,14 +2253,46 @@
         <span>Semifusa</span>
       </a>
       <nav class="nav-links" aria-label="Navegação principal">
-        <a href="#experiencia">Experiência</a>
-        <a href="#dobraveis">Dobráveis</a>
-        <a href="#recursos">Recursos</a>
-        <a href="#otimizacoes">Escovação de Bits</a>
-        <a href="#devs">Desenvolvedores</a>
-        <a href="#dispositivos">Dispositivos</a>
+        <a href="#experiencia" data-i18n="nav_exp">Experiência</a>
+        <a href="#dobraveis" data-i18n="nav_fold">Dobráveis</a>
+        <a href="#recursos" data-i18n="nav_feat">Recursos</a>
+        <a href="#otimizacoes" data-i18n="nav_opt">Escovação de Bits</a>
+        <a href="#devs" data-i18n="nav_devs">Desenvolvedores</a>
+        <a href="#dispositivos" data-i18n="nav_devices">Dispositivos</a>
       </nav>
-      <a href="semifusa-android.apk" download class="nav-cta">Baixar APK</a>
+      <div class="nav-controls">
+        <div class="lang-switcher" id="langSwitcher">
+          <button type="button" class="nav-control-btn" id="langToggleBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Selecionar idioma">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span id="langCurrentCode">PT</span>
+            <svg class="lang-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="lang-menu" id="langMenu" role="listbox" aria-label="Idiomas disponíveis"></div>
+        </div>
+        <button type="button" class="nav-control-btn theme-toggle" id="themeToggleBtn" aria-label="Alternar para modo claro" title="Alternar para modo claro">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <a href="semifusa-android.apk" download class="nav-cta" data-i18n="nav_cta">Baixar APK</a>
+      </div>
     </div>
   </header>
 
@@ -1710,33 +2300,33 @@
   <section class="hero" id="topo">
     <div class="hero-eyebrow hero-anim ha-1">
       <span class="eyebrow-pill-dot"></span>
-      <span>Nativo para Android 8–17 • API 26+ • ~2,5 MB</span>
+      <span data-i18n="hero_eyebrow">Nativo para Android 8–17 • API 26+ • ~2,5 MB</span>
     </div>
 
-    <h1 class="hero-anim ha-2">
+    <h1 class="hero-anim ha-2" data-i18n-html="hero_h1">
       Cada nota,<br /><span>otimizada.</span>
     </h1>
 
-    <p class="hero-sub hero-anim ha-3">
+    <p class="hero-sub hero-anim ha-3" data-i18n-html="hero_sub">
       O <strong>Semifusa</strong> é um player local audiófilo em Kotlin e Jetpack Compose projetado para máxima velocidade e eficiência. DSP unificado em 64 bits, letras sincronizadas em foco, estatísticas em tempo real e desempenho extremo abaixo de 3 MB.
     </p>
 
     <div class="hero-actions hero-anim ha-4">
       <a href="semifusa-android.apk" download class="btn-primary">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-        Baixar semifusa-android.apk
+        <span data-i18n="hero_dl">Baixar semifusa-android.apk</span>
       </a>
       <a href="https://github.com/FelipePF/Semifusa-android-player" target="_blank" rel="noopener noreferrer" class="btn-secondary">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
-        Ver no GitHub
+        <span data-i18n="hero_gh">Ver no GitHub</span>
       </a>
     </div>
 
     <div class="hero-specs hero-anim ha-5">
       <span class="spec-chip gold">24-bit • 192 kHz • FLAC / ALAC / WAV</span>
-      <span class="spec-chip blue">DSP Unificado 64-bit</span>
+      <span class="spec-chip blue" data-i18n="spec_dsp">DSP Unificado 64-bit</span>
       <span class="spec-chip accent">Audio Lab 60 FPS</span>
-      <span class="spec-chip">Offline-first • Zero Telemetria</span>
+      <span class="spec-chip" data-i18n="spec_offline">Offline-first • Zero Telemetria</span>
     </div>
 
     <div class="hero-stage hero-anim ha-6" id="heroStage">
@@ -1764,23 +2354,23 @@
   <!-- KINETIC MARQUEE RIBBON -->
   <div class="marquee-wrap" aria-hidden="true">
     <div class="marquee-track">
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>64-bit DSP</strong> Unificado</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Steam Audio HRTF</strong> ±30° Binaural</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Audio Lab</strong> 60 FPS Zero-Alloc</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Letras em Foco</strong> + LRCLIB Offline</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Fade 60 dB</strong> Exponencial em Decibéis</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>APK ~2,5 MB</strong> Universal R8</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Foldables 50/50</strong> Tempo Real</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Estatísticas</strong> Hoje • Semanal • Mensal • Anual</span>
+      <span class="marquee-item" data-i18n-html="mq_1"><span class="marquee-dot"></span><strong>64-bit DSP</strong> Unificado</span>
+      <span class="marquee-item" data-i18n-html="mq_2"><span class="marquee-dot"></span><strong>Steam Audio HRTF</strong> ±30° Binaural</span>
+      <span class="marquee-item" data-i18n-html="mq_3"><span class="marquee-dot"></span><strong>Audio Lab</strong> 60 FPS Zero-Alloc</span>
+      <span class="marquee-item" data-i18n-html="mq_4"><span class="marquee-dot"></span><strong>Letras em Foco</strong> + LRCLIB Offline</span>
+      <span class="marquee-item" data-i18n-html="mq_5"><span class="marquee-dot"></span><strong>Fade 60 dB</strong> Exponencial em Decibéis</span>
+      <span class="marquee-item" data-i18n-html="mq_6"><span class="marquee-dot"></span><strong>APK ~2,5 MB</strong> Universal R8</span>
+      <span class="marquee-item" data-i18n-html="mq_7"><span class="marquee-dot"></span><strong>Foldables 50/50</strong> Tempo Real</span>
+      <span class="marquee-item" data-i18n-html="mq_8"><span class="marquee-dot"></span><strong>Estatísticas</strong> Hoje • Semanal • Mensal • Anual</span>
       <!-- Duplicate for seamless loop -->
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>64-bit DSP</strong> Unificado</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Steam Audio HRTF</strong> ±30° Binaural</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Audio Lab</strong> 60 FPS Zero-Alloc</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Letras em Foco</strong> + LRCLIB Offline</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Fade 60 dB</strong> Exponencial em Decibéis</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>APK ~2,5 MB</strong> Universal R8</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Foldables 50/50</strong> Tempo Real</span>
-      <span class="marquee-item"><span class="marquee-dot"></span><strong>Estatísticas</strong> Hoje • Semanal • Mensal • Anual</span>
+      <span class="marquee-item" data-i18n-html="mq_1"><span class="marquee-dot"></span><strong>64-bit DSP</strong> Unificado</span>
+      <span class="marquee-item" data-i18n-html="mq_2"><span class="marquee-dot"></span><strong>Steam Audio HRTF</strong> ±30° Binaural</span>
+      <span class="marquee-item" data-i18n-html="mq_3"><span class="marquee-dot"></span><strong>Audio Lab</strong> 60 FPS Zero-Alloc</span>
+      <span class="marquee-item" data-i18n-html="mq_4"><span class="marquee-dot"></span><strong>Letras em Foco</strong> + LRCLIB Offline</span>
+      <span class="marquee-item" data-i18n-html="mq_5"><span class="marquee-dot"></span><strong>Fade 60 dB</strong> Exponencial em Decibéis</span>
+      <span class="marquee-item" data-i18n-html="mq_6"><span class="marquee-dot"></span><strong>APK ~2,5 MB</strong> Universal R8</span>
+      <span class="marquee-item" data-i18n-html="mq_7"><span class="marquee-dot"></span><strong>Foldables 50/50</strong> Tempo Real</span>
+      <span class="marquee-item" data-i18n-html="mq_8"><span class="marquee-dot"></span><strong>Estatísticas</strong> Hoje • Semanal • Mensal • Anual</span>
     </div>
   </div>
 
@@ -1788,9 +2378,9 @@
   <section class="sticky-showcase" id="experiencia">
     <div class="container">
       <div class="section-header reveal">
-        <div class="section-kicker">Design em Movimento</div>
-        <h2 class="section-title">Cada detalhe pensado para ouvir sem atrito.</h2>
-        <p class="section-desc">
+        <div class="section-kicker" data-i18n="exp_kicker">Design em Movimento</div>
+        <h2 class="section-title" data-i18n="exp_title">Cada detalhe pensado para ouvir sem atrito.</h2>
+        <p class="section-desc" data-i18n="exp_desc">
           Deslize suavemente para ver o player ganhar vida — cada tela combina física fluida, resposta imediata ao toque e foco absoluto na música.
         </p>
       </div>
@@ -1816,54 +2406,54 @@
 
         <div class="story-steps">
           <article class="story-step active" data-step="0">
-            <span class="step-badge">01 • Player Audiófilo</span>
-            <h3>Waveform real, selo Hi-Res e capa viva.</h3>
-            <p>
+            <span class="step-badge" data-i18n="st1_badge">01 • Player Audiófilo</span>
+            <h3 data-i18n="st1_h3">Waveform real, selo Hi-Res e capa viva.</h3>
+            <p data-i18n="st1_p">
               Veja a forma de onda estéreo real decodificada diretamente das amostras PCM da faixa, junto com o selo colorido de qualidade de áudio e a barra inferior flutuante translúcida.
             </p>
             <ul class="story-bullets">
-              <li>Selo inteligente: Branco (Lossy), Azul (CD 16-bit) e Dourado (Hi-Res 24/32-bit).</li>
-              <li>Reação da capa à música: respiração suave + pulso nos graves via GPU (zero internet).</li>
-              <li>Transição gradual exponencial em dB (-60 dB a 0 dB) e intervalo entre faixas (1s–15s).</li>
+              <li data-i18n="st1_b1">Selo inteligente: Branco (Lossy), Azul (CD 16-bit) e Dourado (Hi-Res 24/32-bit).</li>
+              <li data-i18n="st1_b2">Reação da capa à música: respiração suave + pulso nos graves via GPU (zero internet).</li>
+              <li data-i18n="st1_b3">Transição gradual exponencial em dB (-60 dB a 0 dB) e intervalo entre faixas (1s–15s).</li>
             </ul>
           </article>
 
           <article class="story-step" data-step="1">
-            <span class="step-badge">02 • Biblioteca &amp; Ilha Flutuante</span>
-            <h3>Grade de álbuns na nitidez exata da tela.</h3>
-            <p>
+            <span class="step-badge" data-i18n="st2_badge">02 • Biblioteca &amp; Ilha Flutuante</span>
+            <h3 data-i18n="st2_h3">Grade de álbuns na nitidez exata da tela.</h3>
+            <p data-i18n="st2_p">
               Alterne com um toque entre a lista clássica e a grade persistente de capas. Quando a música toca, a própria barra inferior se expande fluidamente para revelar o mini-player integrado.
             </p>
             <ul class="story-bullets">
-              <li>Capas decodificadas na resolução exata em pixels da tela com LruCache adaptativo.</li>
-              <li>Botão Voltar retorna direto à grade preservando a posição exata de rolagem.</li>
-              <li>Busca instantânea normalizada sem acentos por artista, álbum, faixa ou playlist.</li>
+              <li data-i18n="st2_b1">Capas decodificadas na resolução exata em pixels da tela com LruCache adaptativo.</li>
+              <li data-i18n="st2_b2">Botão Voltar retorna direto à grade preservando a posição exata de rolagem.</li>
+              <li data-i18n="st2_b3">Busca instantânea normalizada sem acentos por artista, álbum, faixa ou playlist.</li>
             </ul>
           </article>
 
           <article class="story-step" data-step="2">
-            <span class="step-badge">03 • Letras Sincronizadas</span>
-            <h3>Letras em foco. A capa desliza, a letra brilha.</h3>
-            <p>
+            <span class="step-badge" data-i18n="st3_badge">03 • Letras Sincronizadas</span>
+            <h3 data-i18n="st3_h3">Letras em foco. A capa desliza, a letra brilha.</h3>
+            <p data-i18n="st3_p">
               Com um toque no botão Letra, a área inferior se transforma em letras sincronizadas em tempo real. Com “Letras em foco” ativo, a capa diminui suavemente para o canto superior direito e a tipografia cresce.
             </p>
             <ul class="story-bullets">
-              <li>Integração leve com LRCLIB + cache offline permanente (sem bibliotecas externas).</li>
-              <li>Busca manual, vínculo direto por ID numérico e ajuste fino de sincronia (±0.5s).</li>
-              <li>Toque em qualquer verso para pular instantaneamente para aquele momento.</li>
+              <li data-i18n="st3_b1">Integração leve com LRCLIB + cache offline permanente (sem bibliotecas externas).</li>
+              <li data-i18n="st3_b2">Busca manual, vínculo direto por ID numérico e ajuste fino de sincronia (±0.5s).</li>
+              <li data-i18n="st3_b3">Toque em qualquer verso para pular instantaneamente para aquele momento.</li>
             </ul>
           </article>
 
           <article class="story-step" data-step="3">
-            <span class="step-badge">04 • Fila &amp; Playlists</span>
-            <h3>Segure, arraste e solte em qualquer posição.</h3>
-            <p>
+            <span class="step-badge" data-i18n="st4_badge">04 • Fila &amp; Playlists</span>
+            <h3 data-i18n="st4_h3">Segure, arraste e solte em qualquer posição.</h3>
+            <p data-i18n-html="st4_p">
               Reorganize sua fila de reprodução deslizando livremente qualquer faixa por cima das demais com animações suaves, gerencie playlists <code>.m3u</code> nativas e deslize lateralmente entre todas as abas.
             </p>
             <ul class="story-bullets">
-              <li>Drag &amp; drop fluido com operações O(1) sem cópias pesadas da lista.</li>
-              <li>Navegação por swipe horizontal: Playlists ⇄ Biblioteca ⇄ Player ⇄ Fila.</li>
-              <li>Sleep Timer preciso (15/30/45/60 min + slider manual de 5 a 120 min).</li>
+              <li data-i18n="st4_b1">Drag &amp; drop fluido com operações O(1) sem cópias pesadas da lista.</li>
+              <li data-i18n="st4_b2">Navegação por swipe horizontal: Playlists ⇄ Biblioteca ⇄ Player ⇄ Fila.</li>
+              <li data-i18n="st4_b3">Sleep Timer preciso (15/30/45/60 min + slider manual de 5 a 120 min).</li>
             </ul>
           </article>
         </div>
@@ -1875,9 +2465,9 @@
   <section class="foldable-band" id="dobraveis">
     <div class="container">
       <div class="section-header center reveal">
-        <div class="section-kicker">Foldables &amp; Tablets</div>
-        <h2 class="section-title">Abra a tela. Dobre a experiência.</h2>
-        <p class="section-desc">
+        <div class="section-kicker" data-i18n="fold_kicker">Foldables &amp; Tablets</div>
+        <h2 class="section-title" data-i18n="fold_title">Abra a tela. Dobre a experiência.</h2>
+        <p class="section-desc" data-i18n="fold_desc">
           Role a página e veja o aparelho se desdobrar: em celulares dobráveis e tablets, o Semifusa divide a tela automaticamente em 50/50 — grade de álbuns ou fila de um lado e o Player completo do outro, sem pausar a música nem recarregar a biblioteca.
         </p>
       </div>
@@ -1908,12 +2498,12 @@
           </div>
 
           <div class="fold-telemetry" aria-live="polite">
-            <span>Dobradiça</span>
+            <span data-i18n="fold_hinge">Dobradiça</span>
             <span class="fold-angle-val" id="foldAngleVal">44°</span>
             <div class="fold-bar-track" aria-hidden="true">
               <div class="fold-bar-fill" id="foldBarFill"></div>
             </div>
-            <span class="fold-state-label" id="foldStateLabel">Role para desdobrar</span>
+            <span class="fold-state-label" id="foldStateLabel" data-i18n="fold_state_scroll">Role para desdobrar</span>
           </div>
         </div>
       </div>
@@ -1924,9 +2514,9 @@
   <section class="section" id="recursos">
     <div class="container">
       <div class="section-header reveal">
-        <div class="section-kicker">Engenharia Audiófila</div>
-        <h2 class="section-title">Ferramentas de estúdio no seu bolso.</h2>
-        <p class="section-desc">
+        <div class="section-kicker" data-i18n="feat_kicker">Engenharia Audiófila</div>
+        <h2 class="section-title" data-i18n="feat_title">Ferramentas de estúdio no seu bolso.</h2>
+        <p class="section-desc" data-i18n="feat_desc">
           Construído sobre Media3/ExoPlayer com processamento de sinal em ponto flutuante de 64 bits, diagnósticos visuais em tempo real e personalização profunda para fones In-Ear e TWS.
         </p>
       </div>
@@ -1934,8 +2524,8 @@
       <div class="bento-grid">
         <div class="bento-card spotlight-card wide reveal">
           <div class="card-icon gold">🎛️</div>
-          <h3>Equalizador Paramétrico de 8 Bandas (64-bit DSP)</h3>
-          <p>
+          <h3 data-i18n="b1_h3">Equalizador Paramétrico de 8 Bandas (64-bit DSP)</h3>
+          <p data-i18n-html="b1_p">
             Filtros IIR Biquad RBJ em topologia Transposta Direta II, curva interativa arrastável em escala logarítmica (20 Hz – 20 kHz), pré-amplificador de headroom, limitador transparente de <em>true-overs</em> (-0.13 dBFS) e <em>TPDF dither</em>. Em bypass, entrega pass-through bit-perfect.
           </p>
           <div class="live-canvas-box">
@@ -1951,22 +2541,22 @@
 
         <div class="bento-card spotlight-card narrow reveal delay-1">
           <div class="card-icon blue">🎧</div>
-          <h3>In-Ear, TWS &amp; Steam Audio HRTF</h3>
-          <p>
+          <h3 data-i18n="b2_h3">In-Ear, TWS &amp; Steam Audio HRTF</h3>
+          <p data-i18n-html="b2_p">
             Detecta automaticamente seu fone Bluetooth, USB-C DAC ou P2 3.5mm exibindo o codec real (LDAC, aptX HD, LC3, AAC, PCM). Simula palco 3D com modelo binaural KEMAR da Valve (±30° ITD/ILD) e permite <strong>reorganizar os botões do fone</strong> (1x, 2x, 3x, Avançar/Voltar e recomeçar faixa nos primeiros 3s).
           </p>
           <div class="mini-tags">
             <span class="mini-tag">Steam Audio HRTF</span>
             <span class="mini-tag">Wide Soundstage</span>
             <span class="mini-tag">Crossfeed</span>
-            <span class="mini-tag">Atalhos TWS Custom</span>
+            <span class="mini-tag" data-i18n="b2_t4">Atalhos TWS Custom</span>
           </div>
         </div>
 
         <div class="bento-card spotlight-card narrow reveal">
           <div class="card-icon cyan">📡</div>
-          <h3>Lab de Áudio a 60 FPS</h3>
-          <p>
+          <h3 data-i18n="b3_h3">Lab de Áudio a 60 FPS</h3>
+          <p data-i18n-html="b3_p">
             Quatro instrumentos profissionais em Quad View ou tela cheia: <strong>Osciloscópio</strong> estéreo com trigger zero-crossing, <strong>Espectrograma FFT 1024-pt</strong> (64 bandas), <strong>Waveform Split</strong> em 4 faixas Butterworth e <strong>Goniômetro Lissajous</strong> com correlação de fase.
           </p>
           <div class="live-canvas-box">
@@ -1976,46 +2566,46 @@
 
         <div class="bento-card spotlight-card wide reveal delay-1">
           <div class="card-icon green">📊</div>
-          <h3>Estatísticas de Audição em Tela Cheia</h3>
-          <p>
+          <h3 data-i18n="b4_h3">Estatísticas de Audição em Tela Cheia</h3>
+          <p data-i18n-html="b4_p">
             Acompanhe seus hábitos musicais com filtros de <strong>Hoje</strong>, <strong>Semanal</strong>, <strong>Mensal (mês atual)</strong> e <strong>Anual</strong>. Tempo total ouvido em tempo real, gráfico de atividade, sequência ativa (<em>streak</em>), horário de pico, período favorito e rankings de artistas, álbuns e músicas mais tocadas.
           </p>
           <div class="mini-stats-bars" aria-hidden="true">
-            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 46%; animation-delay: 0s;"></div><span>Seg</span></div>
-            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 72%; animation-delay: 0.25s;"></div><span>Ter</span></div>
-            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 58%; animation-delay: 0.5s;"></div><span>Qua</span></div>
-            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 92%; animation-delay: 0.75s;"></div><span>Qui</span></div>
-            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 68%; animation-delay: 1.0s;"></div><span>Sex</span></div>
-            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 100%; animation-delay: 1.25s; background: linear-gradient(180deg, #ff4d72, rgba(225,75,106,0.35));"></div><span>Sáb</span></div>
-            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 82%; animation-delay: 1.5s;"></div><span>Dom</span></div>
+            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 46%; animation-delay: 0s;"></div><span data-i18n="day_mon">Seg</span></div>
+            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 72%; animation-delay: 0.25s;"></div><span data-i18n="day_tue">Ter</span></div>
+            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 58%; animation-delay: 0.5s;"></div><span data-i18n="day_wed">Qua</span></div>
+            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 92%; animation-delay: 0.75s;"></div><span data-i18n="day_thu">Qui</span></div>
+            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 68%; animation-delay: 1.0s;"></div><span data-i18n="day_fri">Sex</span></div>
+            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 100%; animation-delay: 1.25s; background: linear-gradient(180deg, #ff4d72, rgba(225,75,106,0.35));"></div><span data-i18n="day_sat">Sáb</span></div>
+            <div class="stat-bar-col"><div class="stat-bar-fill" style="height: 82%; animation-delay: 1.5s;"></div><span data-i18n="day_sun">Dom</span></div>
           </div>
           <div class="mini-tags">
-            <span class="mini-tag">Hoje • Semanal • Mensal • Anual</span>
-            <span class="mini-tag">100% Local</span>
-            <span class="mini-tag">Streak &amp; Horário de Pico</span>
+            <span class="mini-tag" data-i18n="b4_t1">Hoje • Semanal • Mensal • Anual</span>
+            <span class="mini-tag" data-i18n="b4_t2">100% Local</span>
+            <span class="mini-tag" data-i18n="b4_t3">Streak &amp; Horário de Pico</span>
           </div>
         </div>
 
         <div class="bento-card spotlight-card third reveal">
           <div class="card-icon">🧩</div>
-          <h3>Widget Personalizável</h3>
-          <p>
+          <h3 data-i18n="b5_h3">Widget Personalizável</h3>
+          <p data-i18n="b5_p">
             Prévia em tempo real nas configurações com 5 temas (Translúcido, AMOLED, Escuro, Claro, Fosco), 3 formatos de capa, modo só texto e selo de codec.
           </p>
         </div>
 
         <div class="bento-card spotlight-card third reveal delay-1">
           <div class="card-icon gold">🎨</div>
-          <h3>5 Temas &amp; Fonte Inter</h3>
-          <p>
+          <h3 data-i18n="b6_h3">5 Temas &amp; Fonte Inter</h3>
+          <p data-i18n-html="b6_p">
             Automático, Claro, Escuro, Vinho e Preto AMOLED puro com economia real em OLED — combinados à legibilidade da fonte <strong>Inter</strong> com subset otimizado.
           </p>
         </div>
 
         <div class="bento-card spotlight-card third reveal delay-2">
           <div class="card-icon blue">⏱️</div>
-          <h3>Fade 60 dB &amp; Sleep Timer</h3>
-          <p>
+          <h3 data-i18n="b7_h3">Fade 60 dB &amp; Sleep Timer</h3>
+          <p data-i18n-html="b7_p">
             Transição gradual exponencial em decibéis (1s–5s), intervalo entre faixas (1s–15s) e Sleep Timer preciso imune ao <em>doze mode</em> (15/30/45/60 min ou 5–120 min).
           </p>
         </div>
@@ -2027,9 +2617,9 @@
   <section class="section" id="otimizacoes">
     <div class="container">
       <div class="section-header center reveal">
-        <div class="section-kicker">Escovação de Bits</div>
-        <h2 class="section-title">Obsessão por cada byte e cada milissegundo.</h2>
-        <p class="section-desc">
+        <div class="section-kicker" data-i18n="opt_kicker">Escovação de Bits</div>
+        <h2 class="section-title" data-i18n="opt_title">Obsessão por cada byte e cada milissegundo.</h2>
+        <p class="section-desc" data-i18n="opt_desc">
           Sem frameworks inchados, sem bibliotecas de rede pesadas e sem desperdício no coletor de lixo. Desempenho cirúrgico pensado para rodar liso do Android 8 ao Android 17.
         </p>
       </div>
@@ -2037,57 +2627,57 @@
       <div class="metrics-strip reveal" id="metricsStrip">
         <div class="metric-box spotlight-card">
           <div class="metric-val gold" data-count="2.5" data-prefix="~" data-suffix=" MB" data-decimals="1">~2,5 MB</div>
-          <div class="metric-label">APK Universal completo com R8</div>
+          <div class="metric-label" data-i18n="m1_lbl">APK Universal completo com R8</div>
         </div>
         <div class="metric-box spotlight-card">
           <div class="metric-val cyan" data-count="64" data-suffix="-bit">64-bit</div>
-          <div class="metric-label">Pipeline DSP unificado em blocos de 512</div>
+          <div class="metric-label" data-i18n="m2_lbl">Pipeline DSP unificado em blocos de 512</div>
         </div>
         <div class="metric-box spotlight-card">
           <div class="metric-val" data-count="0" data-suffix=" alloc">0 alloc</div>
-          <div class="metric-label">Por frame no Lab de Áudio e Reação da Capa</div>
+          <div class="metric-label" data-i18n="m3_lbl">Por frame no Lab de Áudio e Reação da Capa</div>
         </div>
         <div class="metric-box spotlight-card">
           <div class="metric-val" data-count="980" data-suffix=" B">980 B</div>
-          <div class="metric-label">Por faixa no WaveformCache V2 uint16</div>
+          <div class="metric-label" data-i18n="m4_lbl">Por faixa no WaveformCache V2 uint16</div>
         </div>
       </div>
 
       <div class="opt-grid">
         <div class="opt-item spotlight-card reveal">
           <span class="opt-code">R8 + subset-fonts.sh</span>
-          <h4>APK Ultra-Enxuto &lt; 3 MB</h4>
-          <p>Tree-shaking agressivo, <code>localeFilters</code> limitado aos 8 idiomas reais, regras ProGuard cirúrgicas no Jaudiotagger e subsetting das fontes Inter.</p>
+          <h4 data-i18n="o1_h4">APK Ultra-Enxuto &lt; 3 MB</h4>
+          <p data-i18n-html="o1_p">Tree-shaking agressivo, <code>localeFilters</code> limitado aos 8 idiomas reais, regras ProGuard cirúrgicas no Jaudiotagger e subsetting das fontes Inter.</p>
         </div>
 
         <div class="opt-item spotlight-card reveal delay-1">
           <span class="opt-code">ParametricEqAudioProcessor</span>
-          <h4>DSP 64-bit com Loop Inversion</h4>
-          <p>EQ, Spatial HRTF e Mono rodam num único estágio Double com rampa suave, <em>denormal flush</em>, limitador -0.13 dBFS e <em>TPDF dither</em> sem alocações.</p>
+          <h4 data-i18n="o2_h4">DSP 64-bit com Loop Inversion</h4>
+          <p data-i18n-html="o2_p">EQ, Spatial HRTF e Mono rodam num único estágio Double com rampa suave, <em>denormal flush</em>, limitador -0.13 dBFS e <em>TPDF dither</em> sem alocações.</p>
         </div>
 
         <div class="opt-item spotlight-card reveal delay-2">
           <span class="opt-code">AudioLabManager + drawWithCache</span>
-          <h4>Triple-Buffer &amp; Decimação 4×–16×</h4>
-          <p>Pool de 3 snapshots para 0 GC a 60 FPS no Lab, decimação no detector de graves (140 Hz) e shader radial pré-alocado na Reação da Capa.</p>
+          <h4 data-i18n="o3_h4">Triple-Buffer &amp; Decimação 4×–16×</h4>
+          <p data-i18n="o3_p">Pool de 3 snapshots para 0 GC a 60 FPS no Lab, decimação no detector de graves (140 Hz) e shader radial pré-alocado na Reação da Capa.</p>
         </div>
 
         <div class="opt-item spotlight-card reveal">
           <span class="opt-code">ALLOCATOR_HARDWARE + LruCache</span>
-          <h4>Capas Direto na VRAM</h4>
-          <p>Hardware Bitmaps no Android 9+, quantização de 16 px na grade para evitar duplicatas e limite dinâmico de RAM (8–32 MB) conforme o aparelho.</p>
+          <h4 data-i18n="o4_h4">Capas Direto na VRAM</h4>
+          <p data-i18n="o4_p">Hardware Bitmaps no Android 9+, quantização de 16 px na grade para evitar duplicatas e limite dinâmico de RAM (8–32 MB) conforme o aparelho.</p>
         </div>
 
         <div class="opt-item spotlight-card reveal delay-1">
           <span class="opt-code">O(log N) + Bitwise SHA-256</span>
-          <h4>Letras &amp; Estatísticas Instantâneas</h4>
-          <p>Busca binária nas letras a 20 Hz, SHA-256 com tabela hex sem <code>Formatter</code>, agregação de estatísticas em passo único e lookup O(1) em <code>songsByKey</code>.</p>
+          <h4 data-i18n="o5_h4">Letras &amp; Estatísticas Instantâneas</h4>
+          <p data-i18n-html="o5_p">Busca binária nas letras a 20 Hz, SHA-256 com tabela hex sem <code>Formatter</code>, agregação de estatísticas em passo único e lookup O(1) em <code>songsByKey</code>.</p>
         </div>
 
         <div class="opt-item spotlight-card reveal delay-2">
           <span class="opt-code">derivedStateOf + WaveformCache V2</span>
-          <h4>Compose Cirúrgico &amp; Cache Rápido</h4>
-          <p>Chaves memoizadas nas listas, recomposição isolada apenas nas 2 linhas afetadas ao trocar de faixa e cache binário V2 com índice em memória.</p>
+          <h4 data-i18n="o6_h4">Compose Cirúrgico &amp; Cache Rápido</h4>
+          <p data-i18n="o6_p">Chaves memoizadas nas listas, recomposição isolada apenas nas 2 linhas afetadas ao trocar de faixa e cache binário V2 com índice em memória.</p>
         </div>
       </div>
     </div>
@@ -2097,9 +2687,9 @@
   <section class="devs-section" id="devs">
     <div class="container">
       <div class="section-header center reveal">
-        <div class="section-kicker">Quem Faz o Semifusa</div>
-        <h2 class="section-title">Desenvolvimento &amp; Atribuições</h2>
-        <p class="section-desc">
+        <div class="section-kicker" data-i18n="devs_kicker">Quem Faz o Semifusa</div>
+        <h2 class="section-title" data-i18n="devs_title">Desenvolvimento &amp; Atribuições</h2>
+        <p class="section-desc" data-i18n="devs_desc">
           Passe o mouse (ou toque no celular) sobre os cartões abaixo para expandir suavemente os detalhes do desenvolvimento e da base de código utilizada.
         </p>
       </div>
@@ -2112,34 +2702,34 @@
               <img src="https://github.com/FelipePF.png?size=240" alt="Foto de perfil do GitHub de FelipePF" loading="lazy" onerror="this.remove()" />
             </div>
             <div class="dev-meta">
-              <span class="dev-role-badge">Criador &amp; Desenvolvedor</span>
+              <span class="dev-role-badge" data-i18n="d1_role">Criador &amp; Desenvolvedor</span>
               <div class="dev-name">FelipePF</div>
-              <div class="dev-tagline">Usuário Linux &amp; Audiófilo</div>
+              <div class="dev-tagline" data-i18n="d1_tag">Usuário Linux &amp; Audiófilo</div>
             </div>
           </div>
 
           <div class="dev-hint">
-            <span>Passe o mouse para conhecer mais</span>
+            <span data-i18n="d1_hint">Passe o mouse para conhecer mais</span>
             <span class="dev-hint-chevron" aria-hidden="true">⌄</span>
           </div>
 
           <div class="dev-expand-wrapper">
             <div class="dev-expand-inner">
               <div class="dev-divider"></div>
-              <p class="dev-bio">
+              <p class="dev-bio" data-i18n-html="d1_bio">
                 Criador e desenvolvedor do <strong>Semifusa</strong>, entusiasta de Linux e áudio de alta fidelidade. Projetou o aplicativo para entregar em smartphones e celulares dobráveis máxima velocidade, transparência sonora e respeito absoluto à biblioteca local — mantendo o APK abaixo de 3 MB sem abrir mão de recursos avançados.
               </p>
               <ul class="dev-highlights">
-                <li>Arquitetura Android completa em Kotlin, Jetpack Compose e Media3/ExoPlayer com suporte nativo a foldables (50/50).</li>
-                <li>Motor de DSP unificado em 64 bits (Equalizador Paramétrico RBJ, Áudio Espacial Steam Audio HRTF, Mono e Fade exponencial 60 dB).</li>
-                <li>Lab de Áudio 60 FPS, Estatísticas em tela cheia, Letras sincronizadas via LRCLIB (com Letras em foco), Grade de Álbuns e controles personalizáveis de fone/TWS.</li>
-                <li>Foco constante em escovação de bits, zero telemetria e compatibilidade do Android 8 ao Android 17.</li>
+                <li data-i18n="d1_h1">Arquitetura Android completa em Kotlin, Jetpack Compose e Media3/ExoPlayer com suporte nativo a foldables (50/50).</li>
+                <li data-i18n="d1_h2">Motor de DSP unificado em 64 bits (Equalizador Paramétrico RBJ, Áudio Espacial Steam Audio HRTF, Mono e Fade exponencial 60 dB).</li>
+                <li data-i18n="d1_h3">Lab de Áudio 60 FPS, Estatísticas em tela cheia, Letras sincronizadas via LRCLIB (com Letras em foco), Grade de Álbuns e controles personalizáveis de fone/TWS.</li>
+                <li data-i18n="d1_h4">Foco constante em escovação de bits, zero telemetria e compatibilidade do Android 8 ao Android 17.</li>
               </ul>
               <div class="dev-links">
                 <a href="https://github.com/FelipePF" target="_blank" rel="noopener noreferrer" class="dev-link-btn" onclick="event.stopPropagation()">
                   GitHub @FelipePF ↗
                 </a>
-                <a href="https://github.com/FelipePF/Semifusa-android-player" target="_blank" rel="noopener noreferrer" class="dev-link-btn" onclick="event.stopPropagation()">
+                <a href="https://github.com/FelipePF/Semifusa-android-player" target="_blank" rel="noopener noreferrer" class="dev-link-btn" onclick="event.stopPropagation()" data-i18n="d1_repo">
                   Repositório do Semifusa ↗
                 </a>
               </div>
@@ -2154,32 +2744,32 @@
               <img src="https://github.com/MMarco94.png?size=240" alt="Foto de perfil do GitHub de MMarco94" loading="lazy" onerror="this.remove()" />
             </div>
             <div class="dev-meta">
-              <span class="dev-role-badge orig">Código-Base de Referência</span>
+              <span class="dev-role-badge orig" data-i18n="d2_role">Código-Base de Referência</span>
               <div class="dev-name">MMarco94</div>
-              <div class="dev-tagline">Código-fonte inicial usado como base (GPL v3.0)</div>
+              <div class="dev-tagline" data-i18n="d2_tag">Código-fonte inicial usado como base (GPL v3.0)</div>
             </div>
           </div>
 
           <div class="dev-hint">
-            <span>Passe o mouse para ver a atribuição de código</span>
+            <span data-i18n="d2_hint">Passe o mouse para ver a atribuição de código</span>
             <span class="dev-hint-chevron" aria-hidden="true">⌄</span>
           </div>
 
           <div class="dev-expand-wrapper">
             <div class="dev-expand-inner">
               <div class="dev-divider"></div>
-              <p class="dev-bio">
+              <p class="dev-bio" data-i18n-html="d2_bio">
                 Apenas o código-base aberto publicado por <strong>MMarco94</strong> sob licença GNU GPL v3.0 serviu como ponto de partida técnico para estruturas iniciais de leitura de biblioteca e paleta de cores. O <strong>Semifusa</strong> segue desenvolvimento próprio e independente para Android, com identidade visual, motor de áudio e recursos exclusivos.
               </p>
               <ul class="dev-highlights">
-                <li>Atribuição mantida em conformidade com a licença aberta GNU GPL v3.0 apenas pelo código-base inicial usado como fonte.</li>
-                <li>O Semifusa não é um produto oficial nem mantido por MMarco94 — toda a arquitetura Android, DSP 64-bit e interface atual pertencem ao projeto Semifusa.</li>
+                <li data-i18n="d2_h1">Atribuição mantida em conformidade com a licença aberta GNU GPL v3.0 apenas pelo código-base inicial usado como fonte.</li>
+                <li data-i18n="d2_h2">O Semifusa não é um produto oficial nem mantido por MMarco94 — toda a arquitetura Android, DSP 64-bit e interface atual pertencem ao projeto Semifusa.</li>
               </ul>
               <div class="dev-links">
                 <a href="https://github.com/MMarco94" target="_blank" rel="noopener noreferrer" class="dev-link-btn" onclick="event.stopPropagation()">
                   GitHub @MMarco94 ↗
                 </a>
-                <a href="https://github.com/MMarco94/tambourine-music-player" target="_blank" rel="noopener noreferrer" class="dev-link-btn" onclick="event.stopPropagation()">
+                <a href="https://github.com/MMarco94/tambourine-music-player" target="_blank" rel="noopener noreferrer" class="dev-link-btn" onclick="event.stopPropagation()" data-i18n="d2_ref">
                   Código-base de referência ↗
                 </a>
               </div>
@@ -2194,9 +2784,9 @@
   <section class="devices-section" id="dispositivos">
     <div class="container">
       <div class="section-header center reveal">
-        <div class="section-kicker">Compatibilidade Verificada</div>
-        <h2 class="section-title">Dispositivos testados em campo.</h2>
-        <p class="section-desc">
+        <div class="section-kicker" data-i18n="dev_kicker">Compatibilidade Verificada</div>
+        <h2 class="section-title" data-i18n="dev_title">Dispositivos testados em campo.</h2>
+        <p class="section-desc" data-i18n="dev_desc">
           Validado fisicamente em smartphones tradicionais e celulares dobráveis, com suporte completo do Android 8.0 (API 26) até o Android 17.
         </p>
       </div>
@@ -2208,7 +2798,7 @@
               <div class="brand-icon" aria-hidden="true">S</div>
               <div class="brand-name">Samsung</div>
             </div>
-            <span class="brand-count">2 testados</span>
+            <span class="brand-count" data-i18n="dev_count_2">2 testados</span>
           </div>
           <ul class="device-list">
             <li class="device-row">
@@ -2216,14 +2806,14 @@
                 <span class="device-check" aria-hidden="true">✓</span>
                 Galaxy Z Fold 6
               </span>
-              <span class="device-tag fold">Dobrável • Tela 50/50</span>
+              <span class="device-tag fold" data-i18n="dev_tag_fold">Dobrável • Tela 50/50</span>
             </li>
             <li class="device-row">
               <span class="device-model">
                 <span class="device-check" aria-hidden="true">✓</span>
                 Galaxy A56
               </span>
-              <span class="device-tag">Smartphone</span>
+              <span class="device-tag" data-i18n="dev_tag_phone">Smartphone</span>
             </li>
           </ul>
         </div>
@@ -2234,7 +2824,7 @@
               <div class="brand-icon moto" aria-hidden="true">M</div>
               <div class="brand-name">Motorola</div>
             </div>
-            <span class="brand-count">1 testado</span>
+            <span class="brand-count" data-i18n="dev_count_1">1 testado</span>
           </div>
           <ul class="device-list">
             <li class="device-row">
@@ -2242,7 +2832,7 @@
                 <span class="device-check" aria-hidden="true">✓</span>
                 Moto G7 Plus
               </span>
-              <span class="device-tag">Smartphone</span>
+              <span class="device-tag" data-i18n="dev_tag_phone">Smartphone</span>
             </li>
           </ul>
         </div>
@@ -2250,7 +2840,7 @@
 
       <div class="compat-notice reveal delay-1" role="note">
         <div class="compat-notice-icon" aria-hidden="true">i</div>
-        <p>
+        <p data-i18n-html="dev_notice">
           <strong>O Semifusa não roda apenas nesses modelos.</strong> Os dispositivos listados acima são somente os aparelhos nos quais o aplicativo foi testado fisicamente até o momento. Por usar APIs padrão do Android e APK universal leve, ele é compatível com qualquer smartphone, tablet ou dobrável rodando <strong>Android 8.0 (API 26) até o Android 17</strong>, de qualquer fabricante.
         </p>
       </div>
@@ -2263,15 +2853,241 @@
         <img src="assets/logo.png" alt="Logo Semifusa" />
         <span>Semifusa</span>
       </div>
-      <p>
+      <p data-i18n-html="footer_text">
         <strong>Semifusa</strong> — Cada nota, otimizada. • Código aberto sob licença <a href="LICENSE">GNU GPL v3.0</a> • Fonte <a href="LICENSE-INTER.txt">Inter (SIL OFL 1.1)</a> • Letras via <a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>.
       </p>
     </div>
   </footer>
 
+  <script src="assets/i18n.js"></script>
   <script>
     (function () {
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // 0A. Internationalization (pt-BR snapshotted directly from DOM so zero Portuguese text is ever lost)
+      const i18nBundle = window.SEMIFUSA_I18N || { languages: [{ code: 'pt-BR', short: 'PT', label: 'Português (Brasil)' }], translations: {} };
+      const ptBase = {
+        page_title: document.title,
+        page_desc: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
+        theme_to_light: 'Alternar para modo claro',
+        theme_to_dark: 'Alternar para modo escuro',
+        lang_aria: 'Selecionar idioma',
+        fold_state_scroll: 'Role para desdobrar',
+        fold_state_unfolding: 'Desdobrando tela...',
+        fold_state_open: 'Tela Aberta • 50/50',
+      };
+      const i18nTextNodes = Array.from(document.querySelectorAll('[data-i18n]'));
+      const i18nHtmlNodes = Array.from(document.querySelectorAll('[data-i18n-html]'));
+      i18nTextNodes.forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (k && !(k in ptBase)) ptBase[k] = el.textContent;
+      });
+      i18nHtmlNodes.forEach(el => {
+        const k = el.getAttribute('data-i18n-html');
+        if (k && !(k in ptBase)) ptBase[k] = el.innerHTML;
+      });
+
+      let currentLang = 'pt-BR';
+      function t(key) {
+        if (currentLang === 'pt-BR') return ptBase[key] || '';
+        const dict = i18nBundle.translations[currentLang];
+        return (dict && dict[key]) || ptBase[key] || '';
+      }
+
+      const langSwitcher = document.getElementById('langSwitcher');
+      const langToggleBtn = document.getElementById('langToggleBtn');
+      const langCurrentCode = document.getElementById('langCurrentCode');
+      const langMenu = document.getElementById('langMenu');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const themeColorMeta = document.getElementById('themeColorMeta');
+
+      function updateThemeButtonLabel() {
+        if (!themeToggleBtn) return;
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const lbl = isLight ? t('theme_to_dark') : t('theme_to_light');
+        themeToggleBtn.setAttribute('aria-label', lbl);
+        themeToggleBtn.setAttribute('title', lbl);
+      }
+
+      let onLangUpdated = null;
+      function applyLanguage(code, persist) {
+        const valid = i18nBundle.languages.some(l => l.code === code) ? code : 'pt-BR';
+        currentLang = valid;
+        document.documentElement.setAttribute('lang', valid);
+        document.title = t('page_title');
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc) metaDesc.setAttribute('content', t('page_desc'));
+
+        i18nTextNodes.forEach(el => {
+          const k = el.getAttribute('data-i18n');
+          if (k) el.textContent = t(k);
+        });
+        i18nHtmlNodes.forEach(el => {
+          const k = el.getAttribute('data-i18n-html');
+          if (k) el.innerHTML = t(k);
+        });
+
+        const meta = i18nBundle.languages.find(l => l.code === valid) || i18nBundle.languages[0];
+        if (langCurrentCode && meta) langCurrentCode.textContent = meta.short;
+        if (langToggleBtn) langToggleBtn.setAttribute('aria-label', t('lang_aria'));
+        if (langMenu) {
+          langMenu.querySelectorAll('.lang-option').forEach(btn => {
+            const active = btn.dataset.lang === valid;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-selected', String(active));
+          });
+        }
+        updateThemeButtonLabel();
+        if (typeof onLangUpdated === 'function') onLangUpdated();
+        if (persist) {
+          try { localStorage.setItem('semifusa-lang', valid); } catch (e) {}
+        }
+      }
+
+      if (langMenu) {
+        i18nBundle.languages.forEach(lang => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'lang-option';
+          btn.setAttribute('role', 'option');
+          btn.dataset.lang = lang.code;
+          btn.innerHTML = `<span>${lang.label}</span><span class="lang-option-code">${lang.short}</span>`;
+          btn.addEventListener('click', () => {
+            applyLanguage(lang.code, true);
+            if (langSwitcher) langSwitcher.classList.remove('open');
+            if (langToggleBtn) langToggleBtn.setAttribute('aria-expanded', 'false');
+          });
+          langMenu.appendChild(btn);
+        });
+      }
+
+      if (langToggleBtn && langSwitcher) {
+        langToggleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = langSwitcher.classList.toggle('open');
+          langToggleBtn.setAttribute('aria-expanded', String(open));
+        });
+        document.addEventListener('click', (e) => {
+          if (!langSwitcher.contains(e.target)) {
+            langSwitcher.classList.remove('open');
+            langToggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            langSwitcher.classList.remove('open');
+            langToggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      // 0B. Dark / Light theme toggle with persistence
+      function isLightTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'light';
+      }
+      function setTheme(theme) {
+        if (theme === 'light') {
+          document.documentElement.setAttribute('data-theme', 'light');
+          if (themeColorMeta) themeColorMeta.setAttribute('content', '#f6f6fa');
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+          if (themeColorMeta) themeColorMeta.setAttribute('content', '#070609');
+        }
+        updateThemeButtonLabel();
+        try { localStorage.setItem('semifusa-theme', theme); } catch (e) {}
+      }
+      if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+          setTheme(isLightTheme() ? 'dark' : 'light');
+        });
+      }
+
+      // Restore saved language (default pt-BR)
+      try {
+        const savedLang = localStorage.getItem('semifusa-lang');
+        applyLanguage(savedLang || 'pt-BR', false);
+      } catch (e) {
+        applyLanguage('pt-BR', false);
+      }
+
+      // 0C. Twinkling Cosmic Starfield (dark mode only; zero GPU/CPU cost in light mode)
+      const starCanvas = document.getElementById('starfieldCanvas');
+      const starCtx = starCanvas ? starCanvas.getContext('2d') : null;
+      let stars = [];
+      let starW = 0, starH = 0;
+
+      function rebuildStars() {
+        if (!starCanvas || !starCtx) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        starW = window.innerWidth;
+        starH = window.innerHeight;
+        starCanvas.width = Math.round(starW * dpr);
+        starCanvas.height = Math.round(starH * dpr);
+        starCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const count = Math.min(115, Math.max(55, Math.round((starW * starH) / 15500)));
+        const tints = [
+          [255, 255, 255],
+          [255, 255, 255],
+          [214, 232, 255],
+          [232, 222, 255],
+          [255, 242, 218],
+        ];
+        stars = Array.from({ length: count }, (_, idx) => {
+          const tint = tints[idx % tints.length];
+          const bright = idx % 8 === 0;
+          return {
+            x: Math.random() * starW,
+            y: Math.random() * starH,
+            r: bright ? 1.25 + Math.random() * 0.85 : 0.55 + Math.random() * 0.85,
+            minA: bright ? 0.16 : 0.08,
+            maxA: bright ? 0.92 : 0.55 + Math.random() * 0.25,
+            speed: 0.55 + Math.random() * 1.45,
+            phase: Math.random() * Math.PI * 2,
+            cross: bright && idx % 16 === 0,
+            rgb: `${tint[0]},${tint[1]},${tint[2]}`,
+          };
+        });
+      }
+
+      function drawStarfield(tSec) {
+        if (!starCtx || isLightTheme()) return;
+        starCtx.clearRect(0, 0, starW, starH);
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const wave = reducedMotion ? 0.6 : 0.5 + 0.5 * Math.sin(tSec * s.speed + s.phase);
+          const alpha = s.minA + (s.maxA - s.minA) * (wave * wave);
+          starCtx.fillStyle = `rgba(${s.rgb},${alpha.toFixed(3)})`;
+          starCtx.beginPath();
+          starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          starCtx.fill();
+
+          if (s.cross && alpha > 0.42) {
+            const arm = s.r * (2.6 + wave * 2.2);
+            starCtx.strokeStyle = `rgba(${s.rgb},${(alpha * 0.45).toFixed(3)})`;
+            starCtx.lineWidth = 0.7;
+            starCtx.beginPath();
+            starCtx.moveTo(s.x - arm, s.y);
+            starCtx.lineTo(s.x + arm, s.y);
+            starCtx.moveTo(s.x, s.y - arm);
+            starCtx.lineTo(s.x, s.y + arm);
+            starCtx.stroke();
+          }
+        }
+      }
+
+      if (starCanvas) {
+        rebuildStars();
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            rebuildStars();
+            if (reducedMotion) drawStarfield(0);
+          }, 150);
+        }, { passive: true });
+        if (reducedMotion) drawStarfield(0);
+      }
 
       // 1. Reveal observer with smooth blur + lift
       const reveals = document.querySelectorAll('.reveal');
@@ -2449,11 +3265,19 @@
       if (reducedMotion && foldAngleVal && foldBarFill && foldStateLabel) {
         foldAngleVal.textContent = '180°';
         foldBarFill.style.transform = 'scaleX(1)';
-        foldStateLabel.textContent = 'Tela Aberta • 50/50';
+        foldStateLabel.textContent = t('fold_state_open');
       }
 
+      onLangUpdated = () => {
+        lastFoldStateText = '';
+        if (reducedMotion && foldStateLabel) {
+          foldStateLabel.textContent = t('fold_state_open');
+        }
+      };
+
       function tick(timeMs) {
-        const t = timeMs * 0.001;
+        const tSec = timeMs * 0.001;
+        drawStarfield(tSec);
 
         // Butter-smooth LERP interpolation for scroll & tilt
         smoothScroll += (targetScroll - smoothScroll) * 0.12;
@@ -2548,9 +3372,9 @@
             }
             if (foldStateLabel) {
               const stateTxt =
-                openAngle >= 174 ? 'Tela Aberta • 50/50' :
-                openAngle >= 105 ? 'Desdobrando tela...' :
-                'Role para desdobrar';
+                openAngle >= 174 ? t('fold_state_open') :
+                openAngle >= 105 ? t('fold_state_unfolding') :
+                t('fold_state_scroll');
               if (stateTxt !== lastFoldStateText) {
                 foldStateLabel.textContent = stateTxt;
                 lastFoldStateText = stateTxt;
@@ -2577,13 +3401,13 @@
           }
 
           const bands = [
-            { x: 0.08, g: 0.34 + Math.sin(t * 1.1) * 0.1 },
-            { x: 0.21, g: 0.18 + Math.cos(t * 0.9) * 0.08 },
-            { x: 0.35, g: -0.16 + Math.sin(t * 1.0 + 1) * 0.07 },
-            { x: 0.50, g: 0.10 + Math.cos(t * 1.2) * 0.09 },
-            { x: 0.65, g: 0.28 + Math.sin(t * 0.95 + 2) * 0.1 },
-            { x: 0.80, g: 0.16 + Math.cos(t * 1.05 + 1) * 0.08 },
-            { x: 0.92, g: 0.24 + Math.sin(t * 0.85) * 0.09 },
+            { x: 0.08, g: 0.34 + Math.sin(tSec * 1.1) * 0.1 },
+            { x: 0.21, g: 0.18 + Math.cos(tSec * 0.9) * 0.08 },
+            { x: 0.35, g: -0.16 + Math.sin(tSec * 1.0 + 1) * 0.07 },
+            { x: 0.50, g: 0.10 + Math.cos(tSec * 1.2) * 0.09 },
+            { x: 0.65, g: 0.28 + Math.sin(tSec * 0.95 + 2) * 0.1 },
+            { x: 0.80, g: 0.16 + Math.cos(tSec * 1.05 + 1) * 0.08 },
+            { x: 0.92, g: 0.24 + Math.sin(tSec * 0.85) * 0.09 },
           ];
 
           const grad = ctx.createLinearGradient(0, 0, w, 0);
@@ -2645,7 +3469,7 @@
           const bw = w / bars;
           for (let i = 0; i < bars; i++) {
             const norm = i / bars;
-            const env = Math.exp(-norm * 1.35) * (0.4 + 0.55 * Math.abs(Math.sin(t * 2.6 + i * 0.44)));
+            const env = Math.exp(-norm * 1.35) * (0.4 + 0.55 * Math.abs(Math.sin(tSec * 2.6 + i * 0.44)));
             const bh = env * h * 0.82;
             ctx.fillStyle = `rgba(0, 229, 255, ${(0.12 + env * 0.28).toFixed(2)})`;
             ctx.fillRect(i * bw + 2, h - bh, bw - 4, bh);
@@ -2656,8 +3480,8 @@
             for (let x = 0; x <= w; x += 3) {
               const nx = x / w;
               const y = h * 0.48 +
-                (Math.sin(nx * 14 + t * 4.5 + phaseShift) * 20 +
-                 Math.sin(nx * 29 - t * 7.2 + phaseShift) * 9) *
+                (Math.sin(nx * 14 + tSec * 4.5 + phaseShift) * 20 +
+                 Math.sin(nx * 29 - tSec * 7.2 + phaseShift) * 9) *
                 Math.sin(nx * Math.PI) * ampScale;
               if (x === 0) ctx.moveTo(x, y);
               else ctx.lineTo(x, y);

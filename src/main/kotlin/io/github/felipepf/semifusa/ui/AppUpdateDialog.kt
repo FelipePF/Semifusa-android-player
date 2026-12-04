@@ -6,14 +6,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -21,22 +26,34 @@ import androidx.compose.ui.unit.dp
 import io.github.felipepf.semifusa.R
 import io.github.felipepf.semifusa.generated.resources.*
 import io.github.felipepf.semifusa.utils.AppReleaseInfo
+import io.github.felipepf.semifusa.utils.AppUpdateManager
+import io.github.felipepf.semifusa.utils.UpdateDownloadState
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 @Composable
 fun AppUpdateDialog(
     release: AppReleaseInfo,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+    val cs = rememberCoroutineScope()
+    val downloadState by AppUpdateManager.downloadState.collectAsState()
+
     val versionTransition = stringResource(
         Res.string.update_version_transition,
         release.currentVersion,
         release.latestVersion,
     )
 
+    val isDownloading = downloadState is UpdateDownloadState.Downloading
+
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            if (!isDownloading) onDismiss()
+        },
         icon = {
             Image(
                 painter = painterResource(R.drawable.ic_app_logo),
@@ -97,7 +114,7 @@ fun AppUpdateDialog(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 260.dp)
+                        .heightIn(max = 240.dp)
                 ) {
                     val notes = release.releaseNotes.ifBlank {
                         stringResource(Res.string.update_no_release_notes)
@@ -112,6 +129,58 @@ fun AppUpdateDialog(
                     )
                 }
 
+                when (val dl = downloadState) {
+                    is UpdateDownloadState.Downloading -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val pctText = dl.progress?.let { "${(it * 100f).roundToInt()}%" } ?: ""
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(Res.string.update_downloading),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                if (pctText.isNotEmpty()) {
+                                    Text(
+                                        text = pctText,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                            if (dl.progress != null) {
+                                LinearProgressIndicator(
+                                    progress = { dl.progress },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            } else {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                    is UpdateDownloadState.NeedsInstallPermission -> {
+                        Text(
+                            text = stringResource(Res.string.update_install_permission_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    is UpdateDownloadState.Error -> {
+                        Text(
+                            text = dl.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    else -> {}
+                }
+
                 TextButton(
                     onClick = {
                         try {
@@ -122,7 +191,7 @@ fun AppUpdateDialog(
                     modifier = Modifier.align(Alignment.End)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.OpenInNew,
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
@@ -132,26 +201,41 @@ fun AppUpdateDialog(
             }
         },
         confirmButton = {
+            val readyApk = (downloadState as? UpdateDownloadState.ReadyToInstall)?.apkFile
+                ?: (downloadState as? UpdateDownloadState.NeedsInstallPermission)?.apkFile
+
             Button(
+                enabled = !isDownloading,
                 onClick = {
-                    try {
-                        uriHandler.openUri(release.apkDownloadUrl ?: release.releaseUrl)
-                    } catch (_: Exception) {
+                    if (readyApk != null && readyApk.isFile) {
+                        AppUpdateManager.launchApkInstaller(context, readyApk)
+                    } else {
+                        AppUpdateManager.resetDownloadError()
+                        cs.launch {
+                            AppUpdateManager.downloadAndInstallUpdate(context, release)
+                        }
                     }
-                    onDismiss()
                 }
             ) {
                 Icon(
-                    imageVector = Icons.Default.Download,
+                    imageVector = if (readyApk != null) Icons.Default.InstallMobile else Icons.Default.Download,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.update_action_download))
+                Text(
+                    stringResource(
+                        if (release.apkDownloadUrl != null) Res.string.update_action_install_now
+                        else Res.string.update_action_download
+                    )
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                enabled = !isDownloading,
+                onClick = onDismiss
+            ) {
                 Text(stringResource(Res.string.action_close))
             }
         },

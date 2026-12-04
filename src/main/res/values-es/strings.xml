@@ -327,4 +327,9 @@
     <string name="update_check_error_notif_text">No se pudo conectar con GitHub (versión actual: v%1$s).</string>
     <string name="update_last_checked">Última comprobación: %1$s</string>
     <string name="update_current_version">Versión instalada: v%1$s</string>
+    <string name="update_downloading">Descargando actualización…</string>
+    <string name="update_action_install_now">Instalar actualización</string>
+    <string name="update_install_permission_hint">Activa "Permitir desde esta fuente" en Ajustes y vuelve para instalar.</string>
+    <string name="update_download_error">Error al descargar el APK. Inténtalo de nuevo o descárgalo desde GitHub.</string>
+    <string name="update_install_error">No se pudo abrir el instalador de Android.</string>
 </resources>

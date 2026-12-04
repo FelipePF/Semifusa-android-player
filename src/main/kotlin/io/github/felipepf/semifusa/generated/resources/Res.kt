@@ -394,6 +394,11 @@ val Res.string.update_check_error_desc get() = R.string.update_check_error_desc
 val Res.string.update_check_error_notif_text get() = R.string.update_check_error_notif_text
 val Res.string.update_last_checked get() = R.string.update_last_checked
 val Res.string.update_current_version get() = R.string.update_current_version
+val Res.string.update_downloading get() = R.string.update_downloading
+val Res.string.update_action_install_now get() = R.string.update_action_install_now
+val Res.string.update_install_permission_hint get() = R.string.update_install_permission_hint
+val Res.string.update_download_error get() = R.string.update_download_error
+val Res.string.update_install_error get() = R.string.update_install_error
 
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue

@@ -328,4 +328,9 @@
     <string name="update_check_error_notif_text">Нет связи с GitHub (текущая версия: v%1$s).</string>
     <string name="update_last_checked">Последняя проверка: %1$s</string>
     <string name="update_current_version">Установленная версия: v%1$s</string>
+    <string name="update_downloading">Загрузка обновления…</string>
+    <string name="update_action_install_now">Установить обновление</string>
+    <string name="update_install_permission_hint">Включите "Разрешить из этого источника" в настройках и вернитесь.</string>
+    <string name="update_download_error">Не удалось скачать APK. Повторите попытку или скачайте с GitHub.</string>
+    <string name="update_install_error">Не удалось открыть установщик Android.</string>
 </resources>

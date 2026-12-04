@@ -1,6 +1,7 @@
 package io.github.felipepf.semifusa.data
 
 import io.github.felipepf.semifusa.AppContextHolder
+import io.github.felipepf.semifusa.BuildConfig
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,7 +50,7 @@ private data class CachedLyricsRecord(
 object OnlineLyricsRepository {
 
     private const val API_BASE = "https://lrclib.net/api"
-    private const val USER_AGENT = "Semifusa/1.5.7 (Android Music Player)"
+    private const val USER_AGENT = "Semifusa/${BuildConfig.VERSION_NAME} (Android Music Player)"
     private const val CONNECT_TIMEOUT_MS = 6000
     private const val READ_TIMEOUT_MS = 8000
 

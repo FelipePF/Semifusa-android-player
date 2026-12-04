@@ -1839,13 +1839,19 @@ fun AppSettingsWindow(close: () -> Unit) {
                                                     }
                                                     Button(
                                                         onClick = {
-                                                            try {
-                                                                uriHandler.openUri(release.apkDownloadUrl ?: release.releaseUrl)
-                                                            } catch (_: Exception) {}
+                                                            AppUpdateManager.openDialog(release)
+                                                            cs.launch {
+                                                                AppUpdateManager.downloadAndInstallUpdate(context, release)
+                                                            }
                                                         },
                                                         modifier = Modifier.weight(1f)
                                                     ) {
-                                                        Text(stringResource(Res.string.update_action_download))
+                                                        Text(
+                                                            stringResource(
+                                                                if (release.apkDownloadUrl != null) Res.string.update_action_install_now
+                                                                else Res.string.update_action_download
+                                                            )
+                                                        )
                                                     }
                                                 }
                                             }

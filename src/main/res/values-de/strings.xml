@@ -325,4 +325,9 @@
     <string name="update_check_error_notif_text">Verbindung zu GitHub fehlgeschlagen (aktuell: v%1$s).</string>
     <string name="update_last_checked">Zuletzt geprüft: %1$s</string>
     <string name="update_current_version">Installierte Version: v%1$s</string>
+    <string name="update_downloading">Update wird heruntergeladen…</string>
+    <string name="update_action_install_now">Update installieren</string>
+    <string name="update_install_permission_hint">Aktiviere "Dieser Quelle vertrauen" in den Einstellungen und kehre zurück.</string>
+    <string name="update_download_error">APK-Download fehlgeschlagen. Bitte erneut versuchen oder über GitHub laden.</string>
+    <string name="update_install_error">Android-Installer konnte nicht gestartet werden.</string>
 </resources>

@@ -47,3 +47,6 @@ local.properties
 # Private logs and project context notes
 changeapp.txt
 sample_imagens/
+
+# Permanent release signing keystore (NEVER commit to Git!)
+keystore/

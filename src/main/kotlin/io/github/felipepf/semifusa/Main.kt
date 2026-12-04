@@ -35,6 +35,7 @@ import io.github.felipepf.semifusa.data.toLibrary
 import io.github.felipepf.semifusa.ui.*
 import io.github.felipepf.semifusa.utils.AppUpdateManager
 import io.github.felipepf.semifusa.utils.Preferences
+import io.github.felipepf.semifusa.utils.UpdateDownloadState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -133,6 +134,7 @@ class MainActivity : ComponentActivity() {
         io.github.felipepf.semifusa.data.PlaylistManager.loadPlaylists()
         AppUpdateManager.schedulePeriodicChecks(applicationContext)
         AppState.appScope.launch(Dispatchers.IO) {
+            AppUpdateManager.cleanupOldUpdateApks(applicationContext)
             delay(2500L)
             AppUpdateManager.checkAutomaticallyIfDue(applicationContext)
         }
@@ -280,6 +282,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val pending = AppUpdateManager.downloadState.value
+        if (pending is UpdateDownloadState.NeedsInstallPermission &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            packageManager.canRequestPackageInstalls()
+        ) {
+            AppUpdateManager.launchApkInstaller(this, pending.apkFile)
         }
     }
 

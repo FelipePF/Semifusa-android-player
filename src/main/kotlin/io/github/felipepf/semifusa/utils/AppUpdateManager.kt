@@ -16,8 +16,11 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import io.github.felipepf.semifusa.AppContextHolder
+import io.github.felipepf.semifusa.BuildConfig
 import io.github.felipepf.semifusa.MainActivity
 import io.github.felipepf.semifusa.R
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
@@ -57,10 +61,22 @@ sealed class UpdateCheckState {
     data class Error(val message: String) : UpdateCheckState()
 }
 
+sealed class UpdateDownloadState {
+    data object Idle : UpdateDownloadState()
+    data class Downloading(
+        val progress: Float?,
+        val downloadedBytes: Long,
+        val totalBytes: Long,
+    ) : UpdateDownloadState()
+    data class ReadyToInstall(val apkFile: File) : UpdateDownloadState()
+    data class NeedsInstallPermission(val apkFile: File) : UpdateDownloadState()
+    data class Error(val message: String) : UpdateDownloadState()
+}
+
 object AppUpdateManager {
 
-    private const val REPO_OWNER = "FelipePF"
-    private const val REPO_NAME = "Semifusa-android-player"
+    private const val REPO_OWNER = BuildConfig.GITHUB_OWNER
+    private const val REPO_NAME = BuildConfig.GITHUB_REPO
     private const val LATEST_RELEASE_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest"
     private const val RELEASES_LIST_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases?per_page=1"
     private const val RELEASES_WEB_URL = "https://github.com/$REPO_OWNER/$REPO_NAME/releases"
@@ -82,9 +98,13 @@ object AppUpdateManager {
     private const val EXTRA_APK_DOWNLOAD_URL = "extra_apk_download_url"
 
     private val isCheckingAtomic = AtomicBoolean(false)
+    private val isDownloadingAtomic = AtomicBoolean(false)
 
     private val _state = MutableStateFlow<UpdateCheckState>(UpdateCheckState.Idle)
     val state: StateFlow<UpdateCheckState> = _state
+
+    private val _downloadState = MutableStateFlow<UpdateDownloadState>(UpdateDownloadState.Idle)
+    val downloadState: StateFlow<UpdateDownloadState> = _downloadState
 
     private val _dialogRelease = MutableStateFlow<AppReleaseInfo?>(null)
     val dialogRelease: StateFlow<AppReleaseInfo?> = _dialogRelease
@@ -94,6 +114,24 @@ object AppUpdateManager {
 
     fun dismissDialog() {
         _dialogRelease.value = null
+    }
+
+    fun resetDownloadError() {
+        if (_downloadState.value is UpdateDownloadState.Error) {
+            _downloadState.value = UpdateDownloadState.Idle
+        }
+    }
+
+    fun cleanupOldUpdateApks(context: Context) {
+        try {
+            val dir = File(context.applicationContext.cacheDir, "updates")
+            if (dir.isDirectory) {
+                dir.listFiles()?.forEach { file ->
+                    if (file.isFile) file.delete()
+                }
+            }
+        } catch (_: Exception) {
+        }
     }
 
     fun openDialog(release: AppReleaseInfo? = lastKnownUpdate) {
@@ -106,7 +144,7 @@ object AppUpdateManager {
         if (intent?.action != ACTION_OPEN_UPDATE_DIALOG) return
         val fromExtras = intent.getStringExtra(EXTRA_LATEST_VERSION)?.takeIf { it.isNotBlank() }?.let { latest ->
             AppReleaseInfo(
-                currentVersion = intent.getStringExtra(EXTRA_CURRENT_VERSION) ?: "1.5.7",
+                currentVersion = intent.getStringExtra(EXTRA_CURRENT_VERSION) ?: BuildConfig.VERSION_NAME,
                 latestVersion = latest,
                 tagName = intent.getStringExtra(EXTRA_TAG_NAME) ?: "v$latest",
                 releaseTitle = intent.getStringExtra(EXTRA_RELEASE_TITLE) ?: "v$latest",
@@ -132,9 +170,9 @@ object AppUpdateManager {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
-            info.versionName?.takeIf { it.isNotBlank() } ?: "1.5.7"
+            info.versionName?.takeIf { it.isNotBlank() } ?: BuildConfig.VERSION_NAME
         } catch (_: Exception) {
-            "1.5.7"
+            BuildConfig.VERSION_NAME
         }
     }
 
@@ -358,7 +396,46 @@ object AppUpdateManager {
         data class Failure(val reason: String) : FetchResult()
     }
 
+    private val SEMVER_3_REGEX = Regex("""(?:^|[^0-9])v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)""", RegexOption.IGNORE_CASE)
+    private val SEMVER_2_REGEX = Regex("""(?:^|[^0-9])v?(\d+\.\d+(?:-[0-9A-Za-z.]+)?)""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Extracts a version string from release metadata.
+     * Supports standard tags ("v0.0.5", "0.0.5-beta.1") as well as codename tags ("Venter")
+     * by inspecting the tag first, then the APK asset filename, then the release title.
+     */
+    fun extractVersionCandidate(tagName: String, apkAssetName: String?, releaseTitle: String): String {
+        val candidates = listOfNotNull(
+            tagName.takeIf { it.isNotBlank() },
+            apkAssetName?.removeSuffix(".apk")?.removeSuffix(".APK")?.takeIf { it.isNotBlank() },
+            releaseTitle.takeIf { it.isNotBlank() },
+        )
+        for (source in candidates) {
+            val match3 = SEMVER_3_REGEX.find(source)?.groupValues?.getOrNull(1)
+            if (!match3.isNullOrBlank()) return match3
+        }
+        for (source in candidates) {
+            val match2 = SEMVER_2_REGEX.find(source)?.groupValues?.getOrNull(1)
+            if (!match2.isNullOrBlank()) return match2
+        }
+        return normalizeVersion(tagName)
+    }
+
     private fun fetchLatestRelease(currentVersion: String): FetchResult {
+        val installedIsPreRelease = currentVersion.contains('-')
+
+        // If user is on a beta/pre-release build, check the newest release (including pre-releases) first
+        if (installedIsPreRelease) {
+            val listResp = httpGet(RELEASES_LIST_API, currentVersion)
+            if (listResp.code == 200 && listResp.body != null) {
+                val arr = JSONArray(listResp.body)
+                if (arr.length() > 0) {
+                    val parsed = parseReleaseJson(arr.getJSONObject(0), currentVersion)
+                    if (parsed != null) return FetchResult.Found(parsed)
+                }
+            }
+        }
+
         val latestResp = httpGet(LATEST_RELEASE_API, currentVersion)
         if (latestResp.code == 200 && latestResp.body != null) {
             val parsed = parseReleaseJson(JSONObject(latestResp.body), currentVersion)
@@ -410,15 +487,13 @@ object AppUpdateManager {
 
     private fun parseReleaseJson(json: JSONObject, currentVersion: String): AppReleaseInfo? {
         val tag = json.optString("tag_name", "").trim()
-        val normalized = normalizeVersion(tag)
-        if (normalized.isEmpty()) return null
-
-        val releaseName = json.optString("name", "").trim().ifEmpty { "v$normalized" }
+        val rawName = json.optString("name", "").trim()
         val rawBody = json.optString("body", "")
         val notes = formatReleaseNotes(rawBody)
         val htmlUrl = json.optString("html_url", "").trim().ifEmpty { RELEASES_WEB_URL }
 
         var apkUrl: String? = null
+        var apkName: String? = null
         val assets = json.optJSONArray("assets")
         if (assets != null) {
             for (i in 0 until assets.length()) {
@@ -427,20 +502,201 @@ object AppUpdateManager {
                 val dl = asset.optString("browser_download_url", "")
                 if (name.endsWith(".apk", ignoreCase = true) && dl.isNotBlank()) {
                     apkUrl = dl
+                    apkName = name
                     break
                 }
             }
         }
 
+        val extractedVersion = extractVersionCandidate(
+            tagName = tag,
+            apkAssetName = apkName,
+            releaseTitle = rawName,
+        )
+        if (extractedVersion.isEmpty()) return null
+
+        val releaseName = rawName.ifEmpty { "v$extractedVersion" }
+
         return AppReleaseInfo(
             currentVersion = currentVersion,
-            latestVersion = normalized,
-            tagName = tag,
+            latestVersion = extractedVersion,
+            tagName = tag.ifEmpty { "v$extractedVersion" },
             releaseTitle = releaseName,
             releaseNotes = notes,
             releaseUrl = htmlUrl,
             apkDownloadUrl = apkUrl,
         )
+    }
+
+    /**
+     * Downloads the release APK directly into cacheDir/updates/ with progress updates
+     * and triggers the native Android package installer via FileProvider.
+     */
+    suspend fun downloadAndInstallUpdate(context: Context, release: AppReleaseInfo) {
+        val apkUrl = release.apkDownloadUrl
+        if (apkUrl.isNullOrBlank()) {
+            openExternalUrl(context, release.releaseUrl)
+            return
+        }
+
+        val appCtx = context.applicationContext
+        val updatesDir = File(appCtx.cacheDir, "updates").apply { mkdirs() }
+        val safeVer = release.latestVersion.replace(Regex("[^0-9A-Za-z._-]"), "_")
+        val destFile = File(updatesDir, "semifusa-$safeVer.apk")
+
+        // If already downloaded and non-empty, launch installer immediately
+        if (destFile.isFile && destFile.length() > 100_000L) {
+            launchApkInstaller(context, destFile)
+            return
+        }
+
+        if (!isDownloadingAtomic.compareAndSet(false, true)) return
+        _downloadState.value = UpdateDownloadState.Downloading(progress = null, downloadedBytes = 0L, totalBytes = -1L)
+
+        try {
+            val currentVersion = getInstalledVersionName(appCtx)
+            val tmpFile = File(updatesDir, "semifusa-$safeVer.apk.tmp")
+
+            val success = withContext(Dispatchers.IO) {
+                // Remove stale APKs from previous attempts
+                updatesDir.listFiles()?.forEach { f ->
+                    if (f != destFile) f.delete()
+                }
+                downloadFileFollowingRedirects(apkUrl, currentVersion, tmpFile) { downloaded, total ->
+                    val progress = if (total > 0L) (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f) else null
+                    _downloadState.value = UpdateDownloadState.Downloading(
+                        progress = progress,
+                        downloadedBytes = downloaded,
+                        totalBytes = total,
+                    )
+                }
+            }
+
+            if (success && tmpFile.isFile && tmpFile.length() > 100_000L) {
+                if (destFile.exists()) destFile.delete()
+                if (!tmpFile.renameTo(destFile)) {
+                    tmpFile.copyTo(destFile, overwrite = true)
+                    tmpFile.delete()
+                }
+                launchApkInstaller(context, destFile)
+            } else {
+                tmpFile.delete()
+                _downloadState.value = UpdateDownloadState.Error(
+                    appCtx.getString(R.string.update_download_error)
+                )
+            }
+        } catch (_: Exception) {
+            _downloadState.value = UpdateDownloadState.Error(
+                appCtx.getString(R.string.update_download_error)
+            )
+        } finally {
+            isDownloadingAtomic.set(false)
+        }
+    }
+
+    private fun downloadFileFollowingRedirects(
+        startUrl: String,
+        currentVersion: String,
+        destFile: File,
+        onProgress: (downloaded: Long, total: Long) -> Unit,
+    ): Boolean {
+        var currentUrl = startUrl
+        var redirects = 0
+        while (redirects < 6) {
+            val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                instanceFollowRedirects = false
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = 20_000
+                setRequestProperty("User-Agent", "Semifusa/$currentVersion (Android Music Player)")
+                setRequestProperty("Accept", "application/octet-stream, application/vnd.android.package-archive, */*")
+            }
+            try {
+                val code = conn.responseCode
+                if (code in listOf(301, 302, 303, 307, 308)) {
+                    val loc = conn.getHeaderField("Location") ?: return false
+                    currentUrl = URL(URL(currentUrl), loc).toString()
+                    redirects++
+                    continue
+                }
+                if (code !in 200..299) return false
+
+                val total = conn.contentLengthLong
+                var downloaded = 0L
+                var lastEmit = 0L
+                val buffer = ByteArray(16 * 1024)
+                conn.inputStream.use { input ->
+                    destFile.outputStream().use { output ->
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read <= 0) break
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            if (downloaded - lastEmit >= 32 * 1024 || (total > 0L && downloaded == total)) {
+                                lastEmit = downloaded
+                                onProgress(downloaded, total)
+                            }
+                        }
+                    }
+                }
+                onProgress(downloaded, total)
+                return true
+            } finally {
+                conn.disconnect()
+            }
+        }
+        return false
+    }
+
+    fun launchApkInstaller(context: Context, apkFile: File) {
+        if (!apkFile.isFile) {
+            _downloadState.value = UpdateDownloadState.Idle
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            _downloadState.value = UpdateDownloadState.NeedsInstallPermission(apkFile)
+            try {
+                val settingsIntent = Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${context.packageName}")
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(settingsIntent)
+            } catch (_: Exception) {
+            }
+            return
+        }
+
+        _downloadState.value = UpdateDownloadState.ReadyToInstall(apkFile)
+        try {
+            val contentUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                apkFile
+            )
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(contentUri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(installIntent)
+        } catch (_: Exception) {
+            _downloadState.value = UpdateDownloadState.Error(
+                context.applicationContext.getString(R.string.update_install_error)
+            )
+        }
+    }
+
+    private fun openExternalUrl(context: Context, url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {
+        }
     }
 
     private fun canPostNotifications(context: Context): Boolean {
