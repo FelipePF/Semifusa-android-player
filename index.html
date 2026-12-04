@@ -1625,6 +1625,180 @@
       color: #fff;
     }
 
+    /* Soft frosted-glass blur on floating cards so twinkling stars stay readable behind text */
+    .story-step,
+    .bento-card,
+    .metric-box,
+    .opt-item,
+    .dev-card,
+    .brand-card,
+    .compat-notice,
+    .tester-card {
+      backdrop-filter: blur(16px) saturate(135%);
+      -webkit-backdrop-filter: blur(16px) saturate(135%);
+    }
+
+    .spec-chip {
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .story-step {
+      background: rgba(11, 10, 17, 0.54);
+    }
+
+    .story-step.active {
+      background: rgba(15, 13, 22, 0.72);
+    }
+
+    .bento-card {
+      background: linear-gradient(180deg, rgba(22, 20, 30, 0.66), rgba(11, 10, 17, 0.62));
+    }
+
+    .metric-box {
+      background: rgba(14, 13, 21, 0.62);
+    }
+
+    .opt-item {
+      background: rgba(14, 13, 21, 0.60);
+    }
+
+    .dev-card {
+      background: linear-gradient(165deg, rgba(24, 21, 33, 0.68), rgba(11, 10, 17, 0.64));
+    }
+
+    .dev-card.featured {
+      background:
+        radial-gradient(480px 260px at 100% 0%, rgba(225, 75, 106, 0.18), transparent 65%),
+        linear-gradient(165deg, rgba(26, 22, 34, 0.72), rgba(11, 10, 17, 0.66));
+    }
+
+    .brand-card {
+      background: linear-gradient(165deg, rgba(22, 20, 30, 0.66), rgba(11, 10, 17, 0.62));
+    }
+
+    .compat-notice {
+      background:
+        radial-gradient(500px 180px at 0% 50%, rgba(56, 189, 248, 0.14), transparent 70%),
+        rgba(12, 12, 20, 0.64);
+    }
+
+    /* BETA TESTERS SECTION */
+    .testers-section {
+      padding: 20px 0 116px;
+      position: relative;
+    }
+
+    .testers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 440px));
+      justify-content: center;
+      gap: 22px;
+    }
+
+    .tester-card {
+      border-radius: var(--radius-lg);
+      padding: 28px 30px;
+      background:
+        radial-gradient(420px 200px at 100% 0%, rgba(88, 101, 242, 0.16), transparent 68%),
+        linear-gradient(165deg, rgba(22, 20, 32, 0.70), rgba(11, 10, 17, 0.64));
+      border: 1px solid rgba(88, 101, 242, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: transform 0.5s var(--ease-apple), border-color 0.4s ease, box-shadow 0.5s var(--ease-apple);
+    }
+
+    .tester-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(121, 134, 255, 0.54);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.52), 0 0 38px rgba(88, 101, 242, 0.16);
+    }
+
+    .tester-head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .tester-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 17px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #5865F2, #3b46b5);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 10px 26px rgba(88, 101, 242, 0.36);
+    }
+
+    .tester-avatar svg {
+      width: 28px;
+      height: 28px;
+      fill: currentColor;
+    }
+
+    .tester-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(88, 101, 242, 0.2);
+      color: #a5b4fc;
+      margin-bottom: 5px;
+    }
+
+    .tester-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .tester-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .tester-thanks {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .tester-discord-btn {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(88, 101, 242, 0.20);
+      border: 1px solid rgba(121, 134, 255, 0.36);
+      color: #e0e7ff;
+      transition: background 0.25s ease, transform 0.3s var(--ease-apple);
+    }
+
+    .tester-discord-btn:hover {
+      background: rgba(88, 101, 242, 0.36);
+      transform: translateY(-2px);
+    }
+
+    .tester-discord-btn svg {
+      width: 15px;
+      height: 15px;
+      fill: currentColor;
+    }
+
     footer {
       border-top: 1px solid var(--border);
       padding: 44px 24px 60px;
@@ -2191,6 +2365,34 @@
 
     html[data-theme="light"] .compat-notice strong {
       color: #111118;
+    }
+
+    html[data-theme="light"] .tester-card {
+      background:
+        radial-gradient(420px 200px at 100% 0%, rgba(88, 101, 242, 0.10), transparent 68%),
+        linear-gradient(165deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.86));
+      border-color: rgba(88, 101, 242, 0.24);
+      box-shadow: 0 8px 26px rgba(17, 17, 26, 0.05);
+    }
+
+    html[data-theme="light"] .tester-card:hover {
+      border-color: rgba(88, 101, 242, 0.45);
+      box-shadow: 0 24px 54px rgba(17, 17, 26, 0.11);
+    }
+
+    html[data-theme="light"] .tester-badge {
+      background: rgba(88, 101, 242, 0.12);
+      color: #4338ca;
+    }
+
+    html[data-theme="light"] .tester-discord-btn {
+      background: rgba(88, 101, 242, 0.11);
+      border-color: rgba(88, 101, 242, 0.28);
+      color: #3730a3;
+    }
+
+    html[data-theme="light"] .tester-discord-btn:hover {
+      background: rgba(88, 101, 242, 0.20);
     }
 
     html[data-theme="light"] .footer-brand img {
@@ -2849,6 +3051,42 @@
         <p data-i18n-html="dev_notice">
           <strong>O Semifusa não roda apenas nesses modelos.</strong> Os dispositivos listados acima são somente os aparelhos nos quais o aplicativo foi testado fisicamente até o momento. Por usar APIs padrão do Android e APK universal leve, ele é compatível com qualquer smartphone, tablet ou dobrável rodando <strong>Android 8.0 (API 26) até o Android 17</strong>, de qualquer fabricante.
         </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BETA TESTERS THANKS -->
+  <section class="testers-section" id="testers">
+    <div class="container">
+      <div class="section-header center reveal">
+        <div class="section-kicker" data-i18n="testers_kicker">Comunidade &amp; Testes</div>
+        <h2 class="section-title" data-i18n="testers_title">Agradecimento aos Beta Testers.</h2>
+        <p class="section-desc" data-i18n="testers_desc">
+          Um obrigado especial a quem dedicou tempo testando versões beta do Semifusa em campo, reportando detalhes e ajudando a lapidar cada nota do aplicativo.
+        </p>
+      </div>
+
+      <div class="testers-grid">
+        <article class="tester-card spotlight-card reveal">
+          <div class="tester-head">
+            <div class="tester-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+            </div>
+            <div>
+              <span class="tester-badge" data-i18n="tester_badge_1">Beta Tester #01</span>
+              <!-- Você pode trocar o nome exibido abaixo pelo apelido do usuário se desejar -->
+              <div class="tester-name" data-i18n="tester_1_name">Usuário Discord</div>
+              <div class="tester-id">ID: 285067476780187648</div>
+            </div>
+          </div>
+          <p class="tester-thanks" data-i18n="tester_1_thanks">
+            Obrigado pelos testes antecipados, feedback valioso e apoio durante o desenvolvimento das versões beta do Semifusa.
+          </p>
+          <a href="https://discord.com/users/285067476780187648" target="_blank" rel="noopener noreferrer" class="tester-discord-btn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+            <span data-i18n="tester_discord_btn">Perfil no Discord ↗</span>
+          </a>
+        </article>
       </div>
     </div>
   </section>
