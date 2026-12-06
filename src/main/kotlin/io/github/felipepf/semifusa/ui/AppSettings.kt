@@ -150,16 +150,20 @@ fun AppSettingsWindow(close: () -> Unit) {
             cs.launch(Dispatchers.IO) {
                 val resolvedPath = resolveTreeUriToPath(treeUri)
                 if (resolvedPath != null) {
+                    Preferences.scanDeviceMusic.set(false)
                     LibraryCache.invalidate()
                     Preferences.libraryFolder.set(resolvedPath)
+                    Preferences.requestLibraryRescan()
                 } else {
                     val docTree = DocumentFile.fromTreeUri(context, treeUri)
                     if (docTree != null) {
                         val importDir = File(context.filesDir, "imported_music/${docTree.name ?: "folder"}")
                         importDir.mkdirs()
                         copyDocumentTree(context, docTree, importDir)
+                        Preferences.scanDeviceMusic.set(false)
                         LibraryCache.invalidate()
                         Preferences.libraryFolder.set(importDir.toPath())
+                        Preferences.requestLibraryRescan()
                     }
                 }
             }
@@ -2000,22 +2004,14 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                                     ) {
-                                        Box(
+                                        Image(
+                                            painter = painterResource(R.drawable.avatar_felipepf),
+                                            contentDescription = "FelipePF",
+                                            contentScale = ContentScale.Crop,
                                             modifier = Modifier
-                                                .size(40.dp)
-                                                .background(
-                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                                                    shape = CircleShape
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Terminal,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
+                                                .size(44.dp)
+                                                .clip(CircleShape)
+                                        )
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "FelipePF",
@@ -2068,22 +2064,14 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                                     ) {
-                                        Box(
+                                        Image(
+                                            painter = painterResource(R.drawable.avatar_mmarco94),
+                                            contentDescription = "MMarco94",
+                                            contentScale = ContentScale.Crop,
                                             modifier = Modifier
-                                                .size(40.dp)
-                                                .background(
-                                                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                                                    shape = CircleShape
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Code,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.secondary,
-                                                modifier = Modifier.size(22.dp)
-                                            )
-                                        }
+                                                .size(44.dp)
+                                                .clip(CircleShape)
+                                        )
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "MMarco94",

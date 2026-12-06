@@ -54,12 +54,16 @@ class LiveLibrary(
         val rawImages = mutableMapOf<Path, Deferred<AlbumCover?>>()
         val rawLyrics = mutableMapOf<Path, Lyrics>()
 
-        // 1. Scan Android MediaStore if enabled
-        if (Preferences.scanDeviceMusic.get()) {
-            scanMediaStore(decoder, rawMetadatas)
-        }
+        val scanWholeDevice = Preferences.scanDeviceMusic.get()
 
-        // 2. Scan custom folders/files in roots
+        // 1. Scan Android MediaStore: whole device if enabled, or strictly scoped to chosen roots (recursively)
+        scanMediaStore(
+            decoder = decoder,
+            rawMetadatas = rawMetadatas,
+            allowedRoots = if (scanWholeDevice) null else roots,
+        )
+
+        // 2. Scan custom folders/files in roots recursively (picks up covers, .lrc, .m3u and non-indexed audio)
         for (root in roots) {
             try {
                 if (root.exists()) {
@@ -81,11 +85,39 @@ class LiveLibrary(
         flowCollector.emit(library)
     }
 
+    private fun normalizePathForPrefix(pathStr: String): String {
+        val cleaned = pathStr.trim().replace('\\', '/').trimEnd('/')
+        return if (cleaned.startsWith("/sdcard/")) {
+            "/storage/emulated/0/" + cleaned.removePrefix("/sdcard/")
+        } else if (cleaned == "/sdcard") {
+            "/storage/emulated/0"
+        } else {
+            cleaned
+        }
+    }
+
+    private fun isInsideAllowedRoots(filePath: String?, normalizedRoots: List<String>): Boolean {
+        if (filePath.isNullOrBlank() || normalizedRoots.isEmpty()) return false
+        val normalizedFile = normalizePathForPrefix(filePath)
+        for (root in normalizedRoots) {
+            if (normalizedFile == root || normalizedFile.startsWith("$root/")) {
+                return true
+            }
+        }
+        return false
+    }
+
     private suspend fun scanMediaStore(
         decoder: CoversDecoder,
         rawMetadatas: MutableMap<Path, RawMetadataSong>,
+        allowedRoots: Set<Path>?,
     ) {
         val ctx = AppContextHolder.appContext ?: return
+        val normalizedRoots = allowedRoots?.map {
+            normalizePathForPrefix(it.toAbsolutePath().normalize().toString())
+        }?.filter { it.isNotEmpty() }
+        if (normalizedRoots != null && normalizedRoots.isEmpty()) return
+
         try {
             val baseProjection = mutableListOf(
                 MediaStore.Audio.Media._ID,
@@ -122,8 +154,11 @@ class LiveLibrary(
                 val albumIdCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ID)
 
                 while (cursor.moveToNext()) {
-                    val id = cursor.getLong(idCol)
                     val filePath = if (dataCol >= 0) cursor.getString(dataCol) else null
+                    if (normalizedRoots != null && !isInsideAllowedRoots(filePath, normalizedRoots)) {
+                        continue
+                    }
+                    val id = cursor.getLong(idCol)
                     val title = if (titleCol >= 0) cursor.getString(titleCol) else null
                     val album = if (albumCol >= 0) cursor.getString(albumCol) else null
                     val artist = if (artistCol >= 0) cursor.getString(artistCol) else null

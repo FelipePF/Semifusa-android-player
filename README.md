@@ -1,5 +1,4 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Logo oficial do Semifusa" width="128" />
 </p>
 
 # Semifusa
@@ -8,7 +7,7 @@ _Cada nota, otimizada._
 
 Um reprodutor de música local audiófilo, rápido e extremamente otimizado para **Android** (`.apk`) — focado em velocidade, precisão sonora e leveza abaixo de 3 MB.
 
-### 📥 Download e Instalação no Android
+### Download e Instalação no Android
 
 Baixe o arquivo instalável **`.apk`** na aba [Releases](https://github.com/FelipePF/Semifusa-android-player/releases) (ou diretamente pelo arquivo [`semifusa-android.apk`](semifusa-android.apk) na raiz do repositório) e instale no seu dispositivo Android (compatível com Android 8.0 / API 26 ou superior).
 
@@ -137,7 +136,7 @@ O projeto passa continuamente por auditorias de CPU, RAM, GPU, I/O e bytecode, m
 
 ---
 
-## 🌍 Traduções
+## Traduções
 
 O aplicativo está traduzido para:
 
@@ -154,7 +153,7 @@ Para adicionar ou editar uma tradução, edite o arquivo `strings.xml` na pasta 
 
 ---
 
-## 📄 Licenças e Créditos de Terceiros
+## Licenças e Créditos de Terceiros
 
 - **Código-fonte do Semifusa:** Licenciado sob a [GNU General Public License v3.0](LICENSE).
 - **Família Tipográfica Inter:** Copyright (c) 2016 The Inter Project Authors (Rasmus Andersson). Distribuída e licenciada sob a [SIL Open Font License 1.1](LICENSE-INTER.txt).
@@ -162,6 +161,6 @@ Para adicionar ou editar uma tradução, edite o arquivo `strings.xml` na pasta 
 
 ---
 
-## 🔗 Atribuição de Código-Base (GPL v3.0)
+## Atribuição de Código-Base (GPL v3.0)
 
 O **Semifusa** é um projeto independente desenvolvido para Android por [FelipePF](https://github.com/FelipePF). Em conformidade com a licença aberta GNU GPL v3.0, registra-se que parte da base inicial de código-fonte publicada por [MMarco94](https://github.com/MMarco94) ([repositório de referência](https://github.com/MMarco94/tambourine-music-player)) foi utilizada como ponto de partida técnico para estruturas iniciais de leitura de biblioteca e cores adaptativas, evoluindo desde então de forma autônoma em arquitetura, motor de DSP 64-bit, interface e recursos exclusivos.

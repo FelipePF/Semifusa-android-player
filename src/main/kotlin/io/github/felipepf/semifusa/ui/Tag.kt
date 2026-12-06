@@ -64,6 +64,7 @@ fun Tag(
     selectedIcon: ImageVector?,
     reset: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    compactIconOnTop: Boolean = false,
     onClick: () -> Unit,
 ) {
     BaseTag(
@@ -76,33 +77,59 @@ fun Tag(
                 Modifier.height(IntrinsicSize.Max).heightIn(min = 48.dp).animateContentSize(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    Modifier.weight(1f, fill = false).padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(icon, description, Modifier.size(20.dp))
-                    Spacer(Modifier.width(4.dp))
-                    if (showAsSubtitle) {
-                        Column {
-                            SingleLineText(description, style = MaterialTheme.typography.labelLarge)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                if (selectedLabel != null) {
-                                    SingleLineText(
-                                        selectedLabel,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        modifier = Modifier.weight(1f, fill = false),
-                                    )
-                                }
-                                if (selectedIcon != null) {
-                                    Icon(selectedIcon, null, Modifier.size(14.dp))
-                                }
+                if (compactIconOnTop) {
+                    Column(
+                        Modifier.weight(1f, fill = false).padding(horizontal = 8.dp, vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(icon, description, Modifier.size(18.dp))
+                        Spacer(Modifier.height(2.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (selectedLabel != null) {
+                                SingleLineText(
+                                    selectedLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                            }
+                            if (selectedIcon != null) {
+                                Icon(selectedIcon, null, Modifier.size(13.dp))
                             }
                         }
-                    } else if (selectedLabel != null) {
-                        SingleLineText(selectedLabel, style = MaterialTheme.typography.labelLarge)
+                    }
+                } else {
+                    Row(
+                        Modifier.weight(1f, fill = false).padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(icon, description, Modifier.size(20.dp))
+                        Spacer(Modifier.width(4.dp))
+                        if (showAsSubtitle) {
+                            Column {
+                                SingleLineText(description, style = MaterialTheme.typography.labelLarge)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    if (selectedLabel != null) {
+                                        SingleLineText(
+                                            selectedLabel,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                    }
+                                    if (selectedIcon != null) {
+                                        Icon(selectedIcon, null, Modifier.size(14.dp))
+                                    }
+                                }
+                            }
+                        } else if (selectedLabel != null) {
+                            SingleLineText(selectedLabel, style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
                 if (reset != null) {

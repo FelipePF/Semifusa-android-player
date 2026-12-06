@@ -201,9 +201,9 @@ fun LibraryHeader(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            artistRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false))
-                            albumRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false))
-                            songRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false))
+                            artistRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                            albumRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                            songRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
                         }
                         if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null || options.queryFilter.isNotEmpty()) {
                             FlowRow(
@@ -388,6 +388,7 @@ private interface OptionsRenderer : TabRenderer {
         currentTab: LibraryHeaderTab?,
         setTab: (LibraryHeaderTab?) -> Unit,
         modifier: Modifier = Modifier,
+        compactIconOnTop: Boolean = false,
     ) {
         Tag(
             active = currentTab == null || tab == currentTab,
@@ -403,6 +404,7 @@ private interface OptionsRenderer : TabRenderer {
                 null
             },
             modifier = modifier,
+            compactIconOnTop = compactIconOnTop,
             onClick = {
                 setTab(if (tab == currentTab) null else tab)
             },

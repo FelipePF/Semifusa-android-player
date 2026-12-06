@@ -1,5 +1,8 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.Properties
+import javax.imageio.ImageIO
 
 val appProps = Properties().apply {
     val propsFile = rootProject.file("app.properties")
@@ -149,4 +152,131 @@ dependencies {
     // Music metadata & playlist readers
     implementation("net.jthink:jaudiotagger:3.0.1")
     implementation("com.github.bjoernpetersen:m3u-parser:1.4.0")
+}
+
+val fetchDevAvatars by tasks.registering {
+    group = "semifusa"
+    description = "Baixa as fotos de perfil públicas mais recentes dos devs no GitHub somente quando houver alteração (via ETag)."
+    outputs.upToDateWhen { false }
+
+    val outDir = layout.projectDirectory.dir("src/main/res/drawable-nodpi").asFile
+    val etagFile = layout.buildDirectory.file("tmp/dev_avatars_etags.properties").get().asFile
+    val avatars = mapOf(
+        "avatar_felipepf.png" to "https://github.com/FelipePF.png?size=160",
+        "avatar_mmarco94.png" to "https://github.com/MMarco94.png?size=160",
+    )
+
+    doLast {
+        outDir.mkdirs()
+        if (gradle.startParameter.isOffline) {
+            logger.lifecycle("[fetchDevAvatars] Modo offline ativo; mantendo avatares locais existentes.")
+            return@doLast
+        }
+
+        val etags = Properties().apply {
+            if (etagFile.exists()) {
+                etagFile.inputStream().use(::load)
+            }
+        }
+        var etagsChanged = false
+
+        avatars.forEach { (fileName, startUrl) ->
+            val target = outDir.resolve(fileName)
+            val tmp = outDir.resolve("$fileName.tmp")
+            val savedEtag = if (target.exists()) etags.getProperty(fileName)?.trim() else null
+            try {
+                var currentUrl = startUrl
+                var redirects = 0
+                var downloaded = false
+                var notModified = false
+                var responseEtag: String? = null
+
+                while (redirects < 5) {
+                    val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        instanceFollowRedirects = false
+                        connectTimeout = 6000
+                        readTimeout = 10000
+                        setRequestProperty("User-Agent", "Semifusa-Build/$appVersionName")
+                        if (!savedEtag.isNullOrBlank()) {
+                            setRequestProperty("If-None-Match", savedEtag)
+                        }
+                    }
+                    try {
+                        val code = conn.responseCode
+                        if (code in listOf(301, 302, 303, 307, 308)) {
+                            val loc = conn.getHeaderField("Location") ?: break
+                            currentUrl = URL(URL(currentUrl), loc).toString()
+                            redirects++
+                            continue
+                        }
+                        if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                            notModified = true
+                            break
+                        }
+                        if (code in 200..299) {
+                            responseEtag = conn.getHeaderField("ETag")?.trim()
+                            conn.inputStream.use { input ->
+                                tmp.outputStream().use { output -> input.copyTo(output) }
+                            }
+                            downloaded = tmp.length() > 200L
+                        }
+                        break
+                    } finally {
+                        conn.disconnect()
+                    }
+                }
+
+                when {
+                    notModified -> {
+                        tmp.delete()
+                        logger.lifecycle("[fetchDevAvatars] $fileName sem alterações (304 Not Modified).")
+                    }
+                    downloaded -> {
+                        val decoded = ImageIO.read(tmp)
+                        tmp.delete()
+                        if (decoded != null) {
+                            val pngTmp = outDir.resolve("$fileName.png.tmp")
+                            ImageIO.write(decoded, "png", pngTmp)
+                            val newBytes = pngTmp.readBytes()
+                            val isSameContent = target.exists() && target.readBytes().contentEquals(newBytes)
+                            if (isSameContent) {
+                                pngTmp.delete()
+                                logger.lifecycle("[fetchDevAvatars] $fileName idêntico ao local; arquivo preservado.")
+                            } else {
+                                if (target.exists()) target.delete()
+                                if (!pngTmp.renameTo(target)) {
+                                    pngTmp.copyTo(target, overwrite = true)
+                                    pngTmp.delete()
+                                }
+                                logger.lifecycle("[fetchDevAvatars] Atualizado $fileName (${target.length()} bytes)")
+                            }
+                            if (!responseEtag.isNullOrBlank() && responseEtag != savedEtag) {
+                                etags.setProperty(fileName, responseEtag)
+                                etagsChanged = true
+                            }
+                        } else {
+                            logger.warn("[fetchDevAvatars] Imagem inválida para $fileName; mantendo arquivo local se existir.")
+                        }
+                    }
+                    else -> {
+                        tmp.delete()
+                        logger.warn("[fetchDevAvatars] Não foi possível baixar $fileName; mantendo arquivo local se existir.")
+                    }
+                }
+            } catch (e: Exception) {
+                tmp.delete()
+                logger.warn("[fetchDevAvatars] Falha ao baixar $fileName (${e.message}); mantendo arquivo local.")
+            }
+        }
+
+        if (etagsChanged) {
+            etagFile.parentFile?.mkdirs()
+            etagFile.outputStream().use { etags.store(it, "GitHub avatar ETags") }
+        }
+    }
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(fetchDevAvatars)
 }
