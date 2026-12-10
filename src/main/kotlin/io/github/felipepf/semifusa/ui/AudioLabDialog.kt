@@ -23,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -30,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -99,7 +102,8 @@ fun AudioLabWindow(
         }
     }
 
-    val snapshot by AudioLabManager.snapshotFlow.collectAsState()
+    // Keep as State<AudioLabSnapshot> so reads happen only in Draw phase (Canvas) -> 0 UI recompositions at 60 FPS
+    val snapshotState = AudioLabManager.snapshotFlow.collectAsState()
     val currentlyPlaying = PlaybackService.getCurrentSong()
     var selectedTab by remember { mutableStateOf(AudioLabTab.QUAD_VIEW) }
 
@@ -205,13 +209,13 @@ fun AudioLabWindow(
             ) {
                 when (selectedTab) {
                     AudioLabTab.QUAD_VIEW -> QuadVisualizerView(
-                        snapshot = snapshot,
+                        snapshotState = snapshotState,
                         onSelectTab = { selectedTab = it }
                     )
-                    AudioLabTab.OSCILLOSCOPE -> DetailedOscilloscopeView(snapshot = snapshot)
-                    AudioLabTab.SPECTROGRAM -> DetailedSpectrogramView(snapshot = snapshot)
-                    AudioLabTab.WAVEFORM_SPLIT -> DetailedWaveformSplitView(snapshot = snapshot)
-                    AudioLabTab.GONIOMETER -> DetailedGoniometerView(snapshot = snapshot)
+                    AudioLabTab.OSCILLOSCOPE -> DetailedOscilloscopeView(snapshotState = snapshotState)
+                    AudioLabTab.SPECTROGRAM -> DetailedSpectrogramView(snapshotState = snapshotState)
+                    AudioLabTab.WAVEFORM_SPLIT -> DetailedWaveformSplitView(snapshotState = snapshotState)
+                    AudioLabTab.GONIOMETER -> DetailedGoniometerView(snapshotState = snapshotState)
                 }
             }
 
@@ -285,7 +289,7 @@ private fun ScrollableTabChips(
 // -------------------------------------------------------------
 @Composable
 private fun QuadVisualizerView(
-    snapshot: AudioLabSnapshot,
+    snapshotState: State<AudioLabSnapshot>,
     onSelectTab: (AudioLabTab) -> Unit
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -306,7 +310,7 @@ private fun QuadVisualizerView(
                         .fillMaxHeight(),
                     onClick = { onSelectTab(AudioLabTab.OSCILLOSCOPE) }
                 ) {
-                    OscilloscopeCanvas(snapshot = snapshot, isCompact = true)
+                    OscilloscopeCanvas(snapshotState = snapshotState, isCompact = true)
                 }
 
                 VisualizerCard(
@@ -316,7 +320,7 @@ private fun QuadVisualizerView(
                         .fillMaxHeight(),
                     onClick = { onSelectTab(AudioLabTab.GONIOMETER) }
                 ) {
-                    GoniometerCanvas(snapshot = snapshot, isCompact = true)
+                    GoniometerCanvas(snapshotState = snapshotState, isCompact = true)
                 }
 
                 VisualizerCard(
@@ -326,7 +330,7 @@ private fun QuadVisualizerView(
                         .fillMaxHeight(),
                     onClick = { onSelectTab(AudioLabTab.SPECTROGRAM) }
                 ) {
-                    SpectrogramCanvas(snapshot = snapshot, isCompact = true)
+                    SpectrogramCanvas(snapshotState = snapshotState, isCompact = true)
                 }
 
                 VisualizerCard(
@@ -336,7 +340,7 @@ private fun QuadVisualizerView(
                         .fillMaxHeight(),
                     onClick = { onSelectTab(AudioLabTab.WAVEFORM_SPLIT) }
                 ) {
-                    WaveformSplitCanvas(snapshot = snapshot, isCompact = true)
+                    WaveformSplitCanvas(snapshotState = snapshotState, isCompact = true)
                 }
             }
         } else {
@@ -359,7 +363,7 @@ private fun QuadVisualizerView(
                             .fillMaxHeight(),
                         onClick = { onSelectTab(AudioLabTab.OSCILLOSCOPE) }
                     ) {
-                        OscilloscopeCanvas(snapshot = snapshot, isCompact = true)
+                        OscilloscopeCanvas(snapshotState = snapshotState, isCompact = true)
                     }
 
                     VisualizerCard(
@@ -369,7 +373,7 @@ private fun QuadVisualizerView(
                             .fillMaxHeight(),
                         onClick = { onSelectTab(AudioLabTab.GONIOMETER) }
                     ) {
-                        GoniometerCanvas(snapshot = snapshot, isCompact = true)
+                        GoniometerCanvas(snapshotState = snapshotState, isCompact = true)
                     }
                 }
 
@@ -386,7 +390,7 @@ private fun QuadVisualizerView(
                             .fillMaxHeight(),
                         onClick = { onSelectTab(AudioLabTab.SPECTROGRAM) }
                     ) {
-                        SpectrogramCanvas(snapshot = snapshot, isCompact = true)
+                        SpectrogramCanvas(snapshotState = snapshotState, isCompact = true)
                     }
 
                     VisualizerCard(
@@ -397,7 +401,7 @@ private fun QuadVisualizerView(
                         onClick = { onSelectTab(AudioLabTab.WAVEFORM_SPLIT) }
                     ) {
                         Box(Modifier.fillMaxSize()) {
-                            WaveformSplitCanvas(snapshot = snapshot, isCompact = true)
+                            WaveformSplitCanvas(snapshotState = snapshotState, isCompact = true)
                             // Compact color indicators (M, L, M, H) in the top-right
                             Row(
                                 modifier = Modifier
@@ -498,7 +502,7 @@ private fun VisualizerCard(
 // 1. OSCILLOSCOPE (Time Domain Dual-Trace with Zero-Crossing)
 // -------------------------------------------------------------
 @Composable
-private fun DetailedOscilloscopeView(snapshot: AudioLabSnapshot) {
+private fun DetailedOscilloscopeView(snapshotState: State<AudioLabSnapshot>) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = CardSurfaceBg,
@@ -537,7 +541,7 @@ private fun DetailedOscilloscopeView(snapshot: AudioLabSnapshot) {
                     .clip(RoundedCornerShape(8.dp))
                     .background(DarkStudioBg)
             ) {
-                OscilloscopeCanvas(snapshot = snapshot, isCompact = false)
+                OscilloscopeCanvas(snapshotState = snapshotState, isCompact = false)
             }
         }
     }
@@ -574,106 +578,94 @@ private fun TraceBadge(label: String, color: Color) {
 
 @Composable
 private fun OscilloscopeCanvas(
-    snapshot: AudioLabSnapshot,
+    snapshotState: State<AudioLabSnapshot>,
     isCompact: Boolean
 ) {
     val pathL = remember { Path() }
     val pathR = remember { Path() }
 
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val midY = h / 2f
+    Spacer(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                val midY = h * 0.5f
+                val midX = w * 0.5f
+                val strokeL = Stroke(width = if (isCompact) 1.5f else 2.2f)
+                val strokeR = Stroke(width = if (isCompact) 1.3f else 1.8f)
+                val colorR = ColorMagenta.copy(alpha = 0.85f)
+                val gridCenterColor = GridColor.copy(alpha = 0.9f)
+                val gridVertColor = GridColor.copy(alpha = 0.6f)
+                val yScale = midY * 0.85f
 
-        // Draw Oscilloscope Reticle Grid
-        drawOscilloscopeGrid(w, h, isCompact)
+                onDrawBehind {
+                    // Draw Oscilloscope Reticle Grid (zero allocations)
+                    drawLine(gridCenterColor, Offset(0f, midY), Offset(w, midY), strokeWidth = 1.2f)
+                    drawLine(gridVertColor, Offset(midX, 0f), Offset(midX, h), strokeWidth = 1f)
+                    if (!isCompact) {
+                        drawLine(GridSubtleColor, Offset(0f, 0.15f * h), Offset(w, 0.15f * h), strokeWidth = 0.8f)
+                        drawLine(GridSubtleColor, Offset(0f, 0.35f * h), Offset(w, 0.35f * h), strokeWidth = 0.8f)
+                        drawLine(GridSubtleColor, Offset(0f, 0.65f * h), Offset(w, 0.65f * h), strokeWidth = 0.8f)
+                        drawLine(GridSubtleColor, Offset(0f, 0.85f * h), Offset(w, 0.85f * h), strokeWidth = 0.8f)
+                        val segW = w / 8f
+                        for (s in 1 until 8) {
+                            val gx = segW * s
+                            drawLine(GridSubtleColor, Offset(gx, 0f), Offset(gx, h), strokeWidth = 0.8f)
+                        }
+                    }
 
-        val leftData = snapshot.leftWaveform
-        val rightData = snapshot.rightWaveform
-        val count = leftData.size
-        if (count < 2) return@Canvas
+                    val snapshot = snapshotState.value
+                    val leftData = snapshot.leftWaveform
+                    val rightData = snapshot.rightWaveform
+                    val count = leftData.size
+                    if (count < 2) return@onDrawBehind
 
-        val dx = w / (count - 1).toFloat()
+                    val dx = w / (count - 1).toFloat()
+                    // Pixel-aware decimation: avoids subpixel over-tessellation in compact cards
+                    val stride = (count / (w * 0.5f).coerceAtLeast(32f)).toInt().coerceAtLeast(1)
 
-        // 1. Trace Left Channel (Cyan)
-        pathL.reset()
-        for (i in 0 until count) {
-            val x = i * dx
-            val sample = leftData[i].coerceIn(-1.5f, 1.5f)
-            val y = midY - (sample * midY * 0.85f)
-            if (i == 0) pathL.moveTo(x, y) else pathL.lineTo(x, y)
-        }
-        drawPath(
-            path = pathL,
-            color = ColorCyan,
-            style = Stroke(width = if (isCompact) 1.5f else 2.2f)
-        )
+                    // 1. Trace Left Channel (Cyan) - rewind() keeps native SkPath vertex buffer allocated
+                    pathL.rewind()
+                    var i = 0
+                    while (i < count) {
+                        val x = i * dx
+                        val sample = leftData[i].coerceIn(-1.5f, 1.5f)
+                        val y = midY - (sample * yScale)
+                        if (i == 0) pathL.moveTo(x, y) else pathL.lineTo(x, y)
+                        i += stride
+                    }
+                    if (i - stride != count - 1) {
+                        val last = count - 1
+                        pathL.lineTo(w, midY - (leftData[last].coerceIn(-1.5f, 1.5f) * yScale))
+                    }
+                    drawPath(path = pathL, color = ColorCyan, style = strokeL)
 
-        // 2. Trace Right Channel (Magenta)
-        pathR.reset()
-        for (i in 0 until count) {
-            val x = i * dx
-            val sample = rightData[i].coerceIn(-1.5f, 1.5f)
-            val y = midY - (sample * midY * 0.85f)
-            if (i == 0) pathR.moveTo(x, y) else pathR.lineTo(x, y)
-        }
-        drawPath(
-            path = pathR,
-            color = ColorMagenta.copy(alpha = 0.85f),
-            style = Stroke(width = if (isCompact) 1.3f else 1.8f)
-        )
-    }
-}
-
-private fun DrawScope.drawOscilloscopeGrid(w: Float, h: Float, isCompact: Boolean) {
-    val midY = h / 2f
-    val midX = w / 2f
-
-    // Center Zero Voltage Axis
-    drawLine(
-        color = GridColor.copy(alpha = 0.9f),
-        start = Offset(0f, midY),
-        end = Offset(w, midY),
-        strokeWidth = 1.2f
+                    // 2. Trace Right Channel (Magenta)
+                    pathR.rewind()
+                    i = 0
+                    while (i < count) {
+                        val x = i * dx
+                        val sample = rightData[i].coerceIn(-1.5f, 1.5f)
+                        val y = midY - (sample * yScale)
+                        if (i == 0) pathR.moveTo(x, y) else pathR.lineTo(x, y)
+                        i += stride
+                    }
+                    if (i - stride != count - 1) {
+                        val last = count - 1
+                        pathR.lineTo(w, midY - (rightData[last].coerceIn(-1.5f, 1.5f) * yScale))
+                    }
+                    drawPath(path = pathR, color = colorR, style = strokeR)
+                }
+            }
     )
-    drawLine(
-        color = GridColor.copy(alpha = 0.6f),
-        start = Offset(midX, 0f),
-        end = Offset(midX, h),
-        strokeWidth = 1f
-    )
-
-    if (!isCompact) {
-        // Horizontal voltage divisions: +/- 0.5 and +/- 1.0
-        val quarters = listOf(0.15f * h, 0.35f * h, 0.65f * h, 0.85f * h)
-        for (y in quarters) {
-            drawLine(
-                color = GridSubtleColor,
-                start = Offset(0f, y),
-                end = Offset(w, y),
-                strokeWidth = 0.8f
-            )
-        }
-
-        // Vertical time divisions (8 segments)
-        val segs = 8
-        for (s in 1 until segs) {
-            val x = (w / segs) * s
-            drawLine(
-                color = GridSubtleColor,
-                start = Offset(x, 0f),
-                end = Offset(x, h),
-                strokeWidth = 0.8f
-            )
-        }
-    }
 }
 
 // -------------------------------------------------------------
 // 2. SPECTROGRAM (Log FFT Spectrum with Ballistic Peak Decay)
 // -------------------------------------------------------------
 @Composable
-private fun DetailedSpectrogramView(snapshot: AudioLabSnapshot) {
+private fun DetailedSpectrogramView(snapshotState: State<AudioLabSnapshot>) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = CardSurfaceBg,
@@ -700,24 +692,7 @@ private fun DetailedSpectrogramView(snapshot: AudioLabSnapshot) {
                     )
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = ColorGreen.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, ColorGreen.copy(alpha = 0.4f))
-                ) {
-                    val peakHz = snapshot.peakFreqHz.roundToInt()
-                    val peakDb = snapshot.peakDb
-                    Text(
-                        text = "${peakHz} Hz • ${String.format("%.1f", peakDb)} dB",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
-                            color = ColorGreen
-                        ),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
+                SpectrogramPeakBadge(snapshotState)
             }
 
             Box(
@@ -727,7 +702,7 @@ private fun DetailedSpectrogramView(snapshot: AudioLabSnapshot) {
                     .clip(RoundedCornerShape(8.dp))
                     .background(DarkStudioBg)
             ) {
-                SpectrogramCanvas(snapshot = snapshot, isCompact = false)
+                SpectrogramCanvas(snapshotState = snapshotState, isCompact = false)
             }
 
             // Frequency Scale Axis Labels
@@ -737,7 +712,7 @@ private fun DetailedSpectrogramView(snapshot: AudioLabSnapshot) {
                     .padding(top = 4.dp, start = 4.dp, end = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                val freqs = listOf("30Hz", "100Hz", "500Hz", "1kHz", "5kHz", "10kHz", "20kHz")
+                val freqs = remember { listOf("30Hz", "100Hz", "500Hz", "1kHz", "5kHz", "10kHz", "20kHz") }
                 freqs.forEach { f ->
                     Text(
                         text = f,
@@ -753,69 +728,112 @@ private fun DetailedSpectrogramView(snapshot: AudioLabSnapshot) {
 }
 
 @Composable
+private fun SpectrogramPeakBadge(snapshotState: State<AudioLabSnapshot>) {
+    val snapshot = snapshotState.value
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = ColorGreen.copy(alpha = 0.15f),
+        border = BorderStroke(1.dp, ColorGreen.copy(alpha = 0.4f))
+    ) {
+        val peakHz = snapshot.peakFreqHz.roundToInt()
+        val peakDb = snapshot.peakDb
+        Text(
+            text = "${peakHz} Hz • ${String.format("%.1f", peakDb)} dB",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                color = ColorGreen
+            ),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
 private fun SpectrogramCanvas(
-    snapshot: AudioLabSnapshot,
+    snapshotState: State<AudioLabSnapshot>,
     isCompact: Boolean
 ) {
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val bands = snapshot.spectrumBands
-        val numBands = bands.size
-        if (numBands == 0) return@Canvas
-
-        // Draw horizontal decibel reference lines
-        val dBLines = listOf(0.25f * h, 0.5f * h, 0.75f * h)
-        for (lineY in dBLines) {
-            drawLine(
-                color = GridSubtleColor,
-                start = Offset(0f, lineY),
-                end = Offset(w, lineY),
-                strokeWidth = 0.8f
-            )
-        }
-
-        val barSlotWidth = w / numBands
-        val barGap = if (isCompact) 1f else 2f
-        val barWidth = (barSlotWidth - barGap).coerceAtLeast(1.5f)
-
-        for (i in 0 until numBands) {
-            val magnitude = bands[i].coerceIn(0f, 1f)
-            val barHeight = magnitude * (h - 4f)
-            val left = i * barSlotWidth + (barGap / 2f)
-            val top = h - barHeight
-
-            // Smooth 3-stop vertical studio gradient: Green -> Yellow -> Red
-            val gradient = Brush.verticalGradient(
-                colors = listOf(ColorRed, ColorAmber, ColorGreen),
-                startY = 0f,
-                endY = h
-            )
-
-            drawRect(
-                brush = gradient,
-                topLeft = Offset(left, top),
-                size = Size(barWidth, barHeight)
-            )
-
-            // High-precision white peak cap indicator
-            if (magnitude > 0.05f) {
-                drawLine(
-                    color = Color.White.copy(alpha = 0.9f),
-                    start = Offset(left, top),
-                    end = Offset(left + barWidth, top),
-                    strokeWidth = if (isCompact) 1.2f else 1.8f
-                )
-            }
+    // Pre-allocated peak cap line buffer (up to 128 bands * 4 floats) -> 1 batched drawLines call per frame
+    val peakLineBuffer = remember { FloatArray(128 * 4) }
+    val peakPaint = remember(isCompact) {
+        android.graphics.Paint().apply {
+            color = Color.White.copy(alpha = 0.9f).toArgb()
+            strokeWidth = if (isCompact) 1.2f else 1.8f
+            isAntiAlias = false
         }
     }
+
+    Spacer(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                val dBY1 = 0.25f * h
+                val dBY2 = 0.50f * h
+                val dBY3 = 0.75f * h
+                // Single cached LinearGradient shader reused across all 64 bars & all frames (was 3,840 shaders/sec!)
+                val cachedGradient = Brush.verticalGradient(
+                    colors = listOf(ColorRed, ColorAmber, ColorGreen),
+                    startY = 0f,
+                    endY = h.coerceAtLeast(1f)
+                )
+                val barGap = if (isCompact) 1f else 2f
+                val halfGap = barGap * 0.5f
+                val maxBarH = (h - 4f).coerceAtLeast(0f)
+
+                onDrawBehind {
+                    drawLine(GridSubtleColor, Offset(0f, dBY1), Offset(w, dBY1), strokeWidth = 0.8f)
+                    drawLine(GridSubtleColor, Offset(0f, dBY2), Offset(w, dBY2), strokeWidth = 0.8f)
+                    drawLine(GridSubtleColor, Offset(0f, dBY3), Offset(w, dBY3), strokeWidth = 0.8f)
+
+                    val bands = snapshotState.value.spectrumBands
+                    val numBands = bands.size
+                    if (numBands == 0) return@onDrawBehind
+
+                    val barSlotWidth = w / numBands
+                    val barWidth = (barSlotWidth - barGap).coerceAtLeast(1.5f)
+                    var peakCount = 0
+                    val maxPeakSlots = peakLineBuffer.size / 4
+
+                    for (i in 0 until numBands) {
+                        val magnitude = bands[i].coerceIn(0f, 1f)
+                        val barHeight = magnitude * maxBarH
+                        val left = i * barSlotWidth + halfGap
+                        val top = h - barHeight
+
+                        drawRect(
+                            brush = cachedGradient,
+                            topLeft = Offset(left, top),
+                            size = Size(barWidth, barHeight)
+                        )
+
+                        if (magnitude > 0.05f && peakCount < maxPeakSlots) {
+                            val idx = peakCount shl 2
+                            peakLineBuffer[idx] = left
+                            peakLineBuffer[idx + 1] = top
+                            peakLineBuffer[idx + 2] = left + barWidth
+                            peakLineBuffer[idx + 3] = top
+                            peakCount++
+                        }
+                    }
+
+                    // Single batched GPU draw call for all peak caps
+                    if (peakCount > 0) {
+                        drawContext.canvas.nativeCanvas.drawLines(peakLineBuffer, 0, peakCount shl 2, peakPaint)
+                    }
+                }
+            }
+    )
 }
 
 // -------------------------------------------------------------
 // 3. WAVEFORM SPLIT (Master, Low, Mid, High Bands)
 // -------------------------------------------------------------
 @Composable
-private fun DetailedWaveformSplitView(snapshot: AudioLabSnapshot) {
+private fun DetailedWaveformSplitView(snapshotState: State<AudioLabSnapshot>) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = CardSurfaceBg,
@@ -892,7 +910,7 @@ private fun DetailedWaveformSplitView(snapshot: AudioLabSnapshot) {
                     .clip(RoundedCornerShape(8.dp))
                     .background(DarkStudioBg)
             ) {
-                WaveformSplitCanvas(snapshot = snapshot, isCompact = false)
+                WaveformSplitCanvas(snapshotState = snapshotState, isCompact = false)
 
                 // 4 Overlay studio badges anchored to each strip
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -1000,7 +1018,7 @@ private fun WaveformLegendPill(
 
 @Composable
 private fun WaveformSplitCanvas(
-    snapshot: AudioLabSnapshot,
+    snapshotState: State<AudioLabSnapshot>,
     isCompact: Boolean
 ) {
     val masterPath = remember { Path() }
@@ -1008,69 +1026,66 @@ private fun WaveformSplitCanvas(
     val midPath = remember { Path() }
     val highPath = remember { Path() }
 
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val stripH = h / 4f
+    Spacer(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                val stripH = h * 0.25f
+                val halfStrip = stripH * 0.5f
+                val yScale = halfStrip * 0.88f
+                val stroke = Stroke(width = if (isCompact) 1.2f else 1.8f)
 
-        val layers = listOf(
-            Triple(snapshot.mainWaveform, Color.White, "MASTER"),
-            Triple(snapshot.lowWaveform, ColorViolet, "LOW < 250Hz"),
-            Triple(snapshot.midWaveform, ColorAmber, "MID 250-4k"),
-            Triple(snapshot.highWaveform, ColorCyan, "HIGH > 4k")
-        )
+                fun DrawScope.drawStrip(
+                    idx: Int,
+                    waveform: FloatArray,
+                    color: Color,
+                    path: Path,
+                ) {
+                    val yOffset = idx * stripH
+                    val stripMidY = yOffset + halfStrip
+                    if (idx > 0) {
+                        drawLine(GridColor, Offset(0f, yOffset), Offset(w, yOffset), strokeWidth = 1f)
+                    }
+                    drawLine(GridSubtleColor, Offset(0f, stripMidY), Offset(w, stripMidY), strokeWidth = 0.8f)
 
-        val paths = listOf(masterPath, lowPath, midPath, highPath)
+                    val count = waveform.size
+                    if (count < 2) return
+                    val dx = w / (count - 1).toFloat()
+                    val stride = (count / (w * 0.5f).coerceAtLeast(32f)).toInt().coerceAtLeast(1)
 
-        for (idx in layers.indices) {
-            val (waveform, color, _) = layers[idx]
-            val path = paths[idx]
-            val yOffset = idx * stripH
-            val stripMidY = yOffset + (stripH / 2f)
-
-            // Separator and centerline
-            if (idx > 0) {
-                drawLine(
-                    color = GridColor,
-                    start = Offset(0f, yOffset),
-                    end = Offset(w, yOffset),
-                    strokeWidth = 1f
-                )
-            }
-            drawLine(
-                color = GridSubtleColor,
-                start = Offset(0f, stripMidY),
-                end = Offset(w, stripMidY),
-                strokeWidth = 0.8f
-            )
-
-            val count = waveform.size
-            if (count >= 2) {
-                val dx = w / (count - 1).toFloat()
-                path.reset()
-
-                for (i in 0 until count) {
-                    val x = i * dx
-                    val sample = waveform[i].coerceIn(-1.5f, 1.5f)
-                    val y = stripMidY - (sample * (stripH / 2f) * 0.88f)
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    path.rewind()
+                    var i = 0
+                    while (i < count) {
+                        val x = i * dx
+                        val y = stripMidY - (waveform[i].coerceIn(-1.5f, 1.5f) * yScale)
+                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        i += stride
+                    }
+                    if (i - stride != count - 1) {
+                        val last = count - 1
+                        path.lineTo(w, stripMidY - (waveform[last].coerceIn(-1.5f, 1.5f) * yScale))
+                    }
+                    drawPath(path = path, color = color, style = stroke)
                 }
 
-                drawPath(
-                    path = path,
-                    color = color,
-                    style = Stroke(width = if (isCompact) 1.2f else 1.8f)
-                )
+                onDrawBehind {
+                    val snapshot = snapshotState.value
+                    drawStrip(0, snapshot.mainWaveform, Color.White, masterPath)
+                    drawStrip(1, snapshot.lowWaveform, ColorViolet, lowPath)
+                    drawStrip(2, snapshot.midWaveform, ColorAmber, midPath)
+                    drawStrip(3, snapshot.highWaveform, ColorCyan, highPath)
+                }
             }
-        }
-    }
+    )
 }
 
 // -------------------------------------------------------------
 // 4. GONIOMETER (Mid/Side Lissajous Vector Scope & Phase Meter)
 // -------------------------------------------------------------
 @Composable
-private fun DetailedGoniometerView(snapshot: AudioLabSnapshot) {
+private fun DetailedGoniometerView(snapshotState: State<AudioLabSnapshot>) {
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = CardSurfaceBg,
@@ -1098,29 +1113,7 @@ private fun DetailedGoniometerView(snapshot: AudioLabSnapshot) {
                     )
                 )
 
-                val corr = snapshot.phaseCorrelation
-                val corrColor = when {
-                    corr < 0f -> ColorRed
-                    corr < 0.4f -> ColorAmber
-                    else -> ColorGreen
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = corrColor.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, corrColor.copy(alpha = 0.5f))
-                ) {
-                    Text(
-                        text = "r = ${String.format("%+.2f", corr)}",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            color = corrColor
-                        ),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-                }
+                PhaseCorrelationBadge(snapshotState)
             }
 
             // Vector Scope Canvas
@@ -1131,19 +1124,46 @@ private fun DetailedGoniometerView(snapshot: AudioLabSnapshot) {
                     .clip(RoundedCornerShape(8.dp))
                     .background(DarkStudioBg)
             ) {
-                GoniometerCanvas(snapshot = snapshot, isCompact = false)
+                GoniometerCanvas(snapshotState = snapshotState, isCompact = false)
             }
 
             Spacer(Modifier.height(8.dp))
 
-            // Linear Phase Correlation Bar
-            PhaseCorrelationBar(correlation = snapshot.phaseCorrelation)
+            // Linear Phase Correlation Bar (reads State in Draw phase only)
+            PhaseCorrelationBar(snapshotState = snapshotState)
         }
     }
 }
 
 @Composable
-private fun PhaseCorrelationBar(correlation: Float) {
+private fun PhaseCorrelationBadge(snapshotState: State<AudioLabSnapshot>) {
+    val corr = snapshotState.value.phaseCorrelation
+    val corrColor = when {
+        corr < 0f -> ColorRed
+        corr < 0.4f -> ColorAmber
+        else -> ColorGreen
+    }
+
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = corrColor.copy(alpha = 0.15f),
+        border = BorderStroke(1.dp, corrColor.copy(alpha = 0.5f))
+    ) {
+        Text(
+            text = "r = ${String.format("%+.2f", corr)}",
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 11.sp,
+                color = corrColor
+            ),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun PhaseCorrelationBar(snapshotState: State<AudioLabSnapshot>) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -1184,9 +1204,10 @@ private fun PhaseCorrelationBar(correlation: Float) {
                 .clip(RoundedCornerShape(6.dp))
                 .background(Color(0xFF0F141D))
         ) {
+            val correlation = snapshotState.value.phaseCorrelation
             val w = size.width
             val h = size.height
-            val midX = w / 2f
+            val midX = w * 0.5f
 
             // Zero line
             drawLine(
@@ -1197,7 +1218,7 @@ private fun PhaseCorrelationBar(correlation: Float) {
             )
 
             // Normalized pointer X: -1.0 -> 0px, 0.0 -> midX, +1.0 -> w
-            val pointerX = ((correlation.coerceIn(-1f, 1f) + 1f) / 2f) * w
+            val pointerX = ((correlation.coerceIn(-1f, 1f) + 1f) * 0.5f) * w
 
             val pointerColor = when {
                 correlation < 0f -> ColorRed
@@ -1233,76 +1254,59 @@ private fun PhaseCorrelationBar(correlation: Float) {
 
 @Composable
 private fun GoniometerCanvas(
-    snapshot: AudioLabSnapshot,
+    snapshotState: State<AudioLabSnapshot>,
     isCompact: Boolean
 ) {
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val cx = w / 2f
-        val cy = h / 2f
-        val radius = (minOf(w, h) / 2f) * 0.85f
-
-        // 1. Draw Polar Scope Reticle
-        drawCircle(
-            color = GridSubtleColor,
-            radius = radius * 0.5f,
-            center = Offset(cx, cy),
-            style = Stroke(width = 0.8f)
-        )
-        drawCircle(
-            color = GridColor,
-            radius = radius,
-            center = Offset(cx, cy),
-            style = Stroke(width = 1f)
-        )
-
-        // Mid/Side Axes (Vertical = M, Horizontal = S)
-        drawLine(
-            color = GridColor.copy(alpha = 0.7f),
-            start = Offset(cx, cy - radius),
-            end = Offset(cx, cy + radius),
-            strokeWidth = 1f
-        )
-        drawLine(
-            color = GridColor.copy(alpha = 0.7f),
-            start = Offset(cx - radius, cy),
-            end = Offset(cx + radius, cy),
-            strokeWidth = 1f
-        )
-
-        // 45-degree Diagonal Stereo Axes (Left and Right)
-        val diag = (radius * 0.7071f)
-        drawLine(
-            color = GridSubtleColor,
-            start = Offset(cx - diag, cy + diag),
-            end = Offset(cx + diag, cy - diag),
-            strokeWidth = 0.8f
-        )
-        drawLine(
-            color = GridSubtleColor,
-            start = Offset(cx - diag, cy - diag),
-            end = Offset(cx + diag, cy + diag),
-            strokeWidth = 0.8f
-        )
-
-        // 2. Draw Lissajous Mid/Side Points
-        val lx = snapshot.lissajousX
-        val ly = snapshot.lissajousY
-        val ptsCount = lx.size
-        if (ptsCount == 0) return@Canvas
-
-        val pointColor = ColorCyan.copy(alpha = if (isCompact) 0.65f else 0.85f)
-        val pointRadius = if (isCompact) 1.5f else 2.0f
-
-        for (i in 0 until ptsCount) {
-            val px = cx + (lx[i] * radius)
-            val py = cy - (ly[i] * radius) // invert Y for screen coords
-            drawCircle(
-                color = pointColor,
-                radius = pointRadius,
-                center = Offset(px, py)
-            )
+    // Pre-allocated point coordinates buffer (256 points * 2 floats) -> 1 single GPU drawPoints batch per frame
+    val pointsBuffer = remember { FloatArray(512) }
+    val pointPaint = remember(isCompact) {
+        android.graphics.Paint().apply {
+            color = ColorCyan.copy(alpha = if (isCompact) 0.65f else 0.85f).toArgb()
+            strokeWidth = if (isCompact) 3.0f else 4.0f
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            isAntiAlias = true
         }
     }
+
+    Spacer(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                val cx = w * 0.5f
+                val cy = h * 0.5f
+                val center = Offset(cx, cy)
+                val radius = (minOf(w, h) * 0.5f) * 0.85f
+                val halfRadius = radius * 0.5f
+                val diag = radius * 0.7071f
+                val innerStroke = Stroke(width = 0.8f)
+                val outerStroke = Stroke(width = 1f)
+                val axisColor = GridColor.copy(alpha = 0.7f)
+
+                onDrawBehind {
+                    // 1. Draw Polar Scope Reticle (zero per-frame Stroke/Offset allocations)
+                    drawCircle(GridSubtleColor, radius = halfRadius, center = center, style = innerStroke)
+                    drawCircle(GridColor, radius = radius, center = center, style = outerStroke)
+                    drawLine(axisColor, Offset(cx, cy - radius), Offset(cx, cy + radius), strokeWidth = 1f)
+                    drawLine(axisColor, Offset(cx - radius, cy), Offset(cx + radius, cy), strokeWidth = 1f)
+                    drawLine(GridSubtleColor, Offset(cx - diag, cy + diag), Offset(cx + diag, cy - diag), strokeWidth = 0.8f)
+                    drawLine(GridSubtleColor, Offset(cx - diag, cy - diag), Offset(cx + diag, cy + diag), strokeWidth = 0.8f)
+
+                    // 2. Draw all 256 Lissajous points in 1 single batched GPU draw call (was 256 drawCircle calls/frame!)
+                    val snapshot = snapshotState.value
+                    val lx = snapshot.lissajousX
+                    val ly = snapshot.lissajousY
+                    val ptsCount = minOf(lx.size, ly.size, pointsBuffer.size ushr 1)
+                    if (ptsCount <= 0) return@onDrawBehind
+
+                    for (i in 0 until ptsCount) {
+                        val idx = i shl 1
+                        pointsBuffer[idx] = cx + (lx[i] * radius)
+                        pointsBuffer[idx + 1] = cy - (ly[i] * radius)
+                    }
+                    drawContext.canvas.nativeCanvas.drawPoints(pointsBuffer, 0, ptsCount shl 1, pointPaint)
+                }
+            }
+    )
 }

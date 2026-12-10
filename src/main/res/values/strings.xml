@@ -112,6 +112,13 @@
     <string name="theme_light_desc">Clean light appearance</string>
     <string name="theme_amoled_desc">Pure black background, battery saver</string>
     <string name="theme_wine_desc">Deep dark burgundy red</string>
+    <string name="theme_custom_image">Custom image</string>
+    <string name="theme_custom_image_desc">Use your own photo as the app background</string>
+    <string name="custom_bg_choose_image">Choose image</string>
+    <string name="custom_bg_change_image">Change image</string>
+    <string name="custom_bg_no_image">No image selected</string>
+    <string name="custom_bg_blur">Blur</string>
+    <string name="custom_bg_darken">Darken</string>
 
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_desc">Themes and app colors</string>

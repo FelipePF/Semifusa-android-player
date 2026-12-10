@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.felipepf.semifusa.LocalAppearanceSettings
+import io.github.felipepf.semifusa.LocalUiActive
 import io.github.felipepf.semifusa.audio.PlayerController
 import io.github.felipepf.semifusa.data.*
 import io.github.felipepf.semifusa.generated.resources.*
@@ -100,7 +101,11 @@ fun App(
         colorScheme = mainImage?.colorScheme?.auto() ?: MaterialTheme.colorScheme,
         shapes = SemifusaTheme.shapes,
     ) {
-        Surface(color = MaterialTheme.colorScheme.background) {
+        // AlbumCoverBackground already fills 100% of the screen opaquely; Transparent avoids a redundant full-screen overdraw pass
+        Surface(
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+        ) {
             AlbumCoverBackground(mainImage, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize()) {
                 val libUIState by derivedStateOf {
@@ -305,36 +310,49 @@ private fun MainContent(
             )
         }
     } else {
+        val parentUiActive = LocalUiActive.current
         HorizontalPager(
             state = pagerState,
             modifier = modifier,
             beyondViewportPageCount = 1,
             key = { page -> pagerPanels[page] },
         ) { page ->
-            PanelContent(
-                panel = pagerPanels[page],
-                libraryExtended = libraryExtended,
-                listOptions = listOptions,
-                setListOptions = setListOptions,
-                openSettings = openSettings,
-                closeApp = closeApp,
-                libraryTab = libraryTab,
-                selectLibraryTab = selectLibraryTab,
-                isAlbumGridMode = isAlbumGridMode,
-                setAlbumGridMode = setAlbumGridMode,
-                onAlbumClickFromGrid = onAlbumClickFromGrid,
-                onClearGridEntryArtistFilter = onClearGridEntryArtistFilter,
-                libraryScrollState = libraryScrollState,
-                albumGridState = albumGridState,
-                cs = cs,
-                player = player,
-                large = false,
-                isLandscape = isLandscape,
-                showLyrics = showLyrics,
-                setShowLyrics = { showLyrics = it },
-                selectedPanel = selectedPanel,
-                selectPanel = selectPanel,
-            )
+            // Gate per-page GPU/animation loops so off-screen beyondViewport pages (e.g. PlayerUI) stay idle
+            val isPageActive by remember(pagerState, page, parentUiActive) {
+                derivedStateOf {
+                    parentUiActive && (
+                        pagerState.currentPage == page ||
+                            pagerState.targetPage == page ||
+                            pagerState.isScrollInProgress
+                        )
+                }
+            }
+            CompositionLocalProvider(LocalUiActive provides isPageActive) {
+                PanelContent(
+                    panel = pagerPanels[page],
+                    libraryExtended = libraryExtended,
+                    listOptions = listOptions,
+                    setListOptions = setListOptions,
+                    openSettings = openSettings,
+                    closeApp = closeApp,
+                    libraryTab = libraryTab,
+                    selectLibraryTab = selectLibraryTab,
+                    isAlbumGridMode = isAlbumGridMode,
+                    setAlbumGridMode = setAlbumGridMode,
+                    onAlbumClickFromGrid = onAlbumClickFromGrid,
+                    onClearGridEntryArtistFilter = onClearGridEntryArtistFilter,
+                    libraryScrollState = libraryScrollState,
+                    albumGridState = albumGridState,
+                    cs = cs,
+                    player = player,
+                    large = false,
+                    isLandscape = isLandscape,
+                    showLyrics = showLyrics,
+                    setShowLyrics = { showLyrics = it },
+                    selectedPanel = selectedPanel,
+                    selectPanel = selectPanel,
+                )
+            }
         }
     }
 }

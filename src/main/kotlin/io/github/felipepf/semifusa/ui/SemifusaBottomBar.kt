@@ -23,9 +23,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,11 +75,12 @@ fun SemifusaBottomBar(
         },
         label = "islandBorderColor",
     )
-    val blurBgAlpha by animateFloatAsState(
+    val blurBgAlphaState = animateFloatAsState(
         targetValue = if (!isAmoled && currentSong?.cover != null) 0.30f else 0f,
         animationSpec = tween(300),
         label = "islandBlurAlpha",
     )
+    val blurredCover = if (!isAmoled) rememberBlurredCover(currentSong?.cover) else null
 
     val navPanels = remember(panels) {
         buildList {
@@ -116,21 +119,19 @@ fun SemifusaBottomBar(
             Box(
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (!isAmoled && currentSong?.cover != null && blurBgAlpha > 0f) {
-                    Box(
+                if (!isAmoled && blurredCover != null) {
+                    Image(
+                        bitmap = blurredCover,
+                        contentDescription = null,
                         modifier = Modifier
                             .matchParentSize()
-                            .clip(islandShape)
-                            .blur(28.dp),
-                    ) {
-                        Image(
-                            bitmap = currentSong.cover.previewImage,
-                            contentDescription = null,
-                            modifier = Modifier.matchParentSize(),
-                            contentScale = ContentScale.Crop,
-                            alpha = blurBgAlpha,
-                        )
-                    }
+                            .graphicsLayer {
+                                alpha = blurBgAlphaState.value
+                                compositingStrategy = CompositingStrategy.ModulateAlpha
+                            },
+                        contentScale = ContentScale.Crop,
+                        filterQuality = FilterQuality.Low,
+                    )
                 }
 
                 Column(
@@ -251,11 +252,9 @@ private fun MiniPlayerContent(
         ) {
             AlbumCover(
                 cover = song.cover,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(10.dp)),
+                modifier = Modifier.size(44.dp),
                 shape = RoundedCornerShape(10.dp),
-                elevation = 2.dp,
+                elevation = 0.dp,
                 overlay = {
                     if (song.cover == null) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

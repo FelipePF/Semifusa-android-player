@@ -1,5 +1,59 @@
-# Coarse Baseline Profile for the app's own code (hot + startup + post-startup).
-# Library profiles (Compose, Media3, ...) are merged automatically from their AARs.
-# Replace with a Macrobenchmark-generated profile for tighter results.
-HSPLio/github/felipepf/semifusa/**;->**(**)**
-Lio/github/felipepf/semifusa/**;
+# Surgical Baseline Profile for Semifusa hot paths (startup + playback + scroll + DSP).
+# Library profiles (Jetpack Compose, Material3, Media3, Activity) are merged automatically from their AARs.
+# ProfileInstaller applies this profile on every fresh install or update (including GitHub Releases sideloads).
+
+# App entry point, MainActivity & resources
+HSPLio/github/felipepf/semifusa/*;->**(**)**
+Lio/github/felipepf/semifusa/*;
+HSPLio/github/felipepf/semifusa/generated/**;->**(**)**
+Lio/github/felipepf/semifusa/generated/**;
+
+# Hot audio DSP, ExoPlayer controller, waveforms & Audio Lab
+HSPLio/github/felipepf/semifusa/audio/**;->**(**)**
+Lio/github/felipepf/semifusa/audio/**;
+
+# Hot library data models, sorting, search & queue
+HSPLio/github/felipepf/semifusa/data/**;->**(**)**
+Lio/github/felipepf/semifusa/data/**;
+
+# Color quantization & utilities
+HSPLio/github/felipepf/semifusa/color/**;->**(**)**
+Lio/github/felipepf/semifusa/color/**;
+HSPLio/github/felipepf/semifusa/utils/**;->**(**)**
+Lio/github/felipepf/semifusa/utils/**;
+
+# Hot UI screens & list/player composables (keeps cold settings/about out of hot odex)
+HSPLio/github/felipepf/semifusa/ui/AppKt*;->**(**)**
+Lio/github/felipepf/semifusa/ui/AppKt*;
+HSPLio/github/felipepf/semifusa/ui/Panel*;->**(**)**
+Lio/github/felipepf/semifusa/ui/Panel*;
+HSPLio/github/felipepf/semifusa/ui/PlayerUI*;->**(**)**
+Lio/github/felipepf/semifusa/ui/PlayerUI*;
+HSPLio/github/felipepf/semifusa/ui/SongListUI*;->**(**)**
+Lio/github/felipepf/semifusa/ui/SongListUI*;
+HSPLio/github/felipepf/semifusa/ui/SongRow*;->**(**)**
+Lio/github/felipepf/semifusa/ui/SongRow*;
+HSPLio/github/felipepf/semifusa/ui/SongQueueUI*;->**(**)**
+Lio/github/felipepf/semifusa/ui/SongQueueUI*;
+HSPLio/github/felipepf/semifusa/ui/Album*;->**(**)**
+Lio/github/felipepf/semifusa/ui/Album*;
+HSPLio/github/felipepf/semifusa/ui/ArtistRow*;->**(**)**
+Lio/github/felipepf/semifusa/ui/ArtistRow*;
+HSPLio/github/felipepf/semifusa/ui/BigSongRow*;->**(**)**
+Lio/github/felipepf/semifusa/ui/BigSongRow*;
+HSPLio/github/felipepf/semifusa/ui/Library*;->**(**)**
+Lio/github/felipepf/semifusa/ui/Library*;
+HSPLio/github/felipepf/semifusa/ui/Lyrics*;->**(**)**
+Lio/github/felipepf/semifusa/ui/Lyrics*;
+HSPLio/github/felipepf/semifusa/ui/Spectrometers*;->**(**)**
+Lio/github/felipepf/semifusa/ui/Spectrometers*;
+HSPLio/github/felipepf/semifusa/ui/TambourineBottomBar*;->**(**)**
+Lio/github/felipepf/semifusa/ui/TambourineBottomBar*;
+HSPLio/github/felipepf/semifusa/ui/BasicComponents*;->**(**)**
+Lio/github/felipepf/semifusa/ui/BasicComponents*;
+HSPLio/github/felipepf/semifusa/ui/Theme*;->**(**)**
+Lio/github/felipepf/semifusa/ui/Theme*;
+HSPLio/github/felipepf/semifusa/ui/PlaylistsUI*;->**(**)**
+Lio/github/felipepf/semifusa/ui/PlaylistsUI*;
+HSPLio/github/felipepf/semifusa/ui/AudioLab*;->**(**)**
+Lio/github/felipepf/semifusa/ui/AudioLab*;

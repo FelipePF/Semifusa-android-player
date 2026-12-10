@@ -557,7 +557,7 @@ private fun LazyItemScope.QueueSongRowItem(
                     cover = song.cover,
                     modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(6.dp),
-                    elevation = 2.dp,
+                    elevation = 0.dp,
                     overlay = {
                         if (isCurrentSong) {
                             SmallFakeSpectrometers(

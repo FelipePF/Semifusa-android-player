@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -37,6 +38,14 @@ private const val MIN_FREQ = 20.0f
 private const val MAX_FREQ = 20000.0f
 private const val MIN_DB = -15.0f
 private const val MAX_DB = 15.0f
+
+// Pre-allocated Skia PathEffects & grid constants (0 native allocations per drag frame)
+private val EQ_DASH_HORIZONTAL = PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
+private val EQ_DASH_VERTICAL = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+private val EQ_DB_LEVELS = floatArrayOf(12f, 6f, 0f, -6f, -12f)
+private val EQ_DB_LABELS = arrayOf("+12", "+6", "0", "-6", "-12")
+private val EQ_GRID_FREQS = floatArrayOf(50f, 100f, 250f, 1000f, 4000f, 10000f)
+private val EQ_GRID_FREQ_LABELS = arrayOf("50", "100", "250", "1k", "4k", "10k")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -463,8 +472,11 @@ private fun FrequencyResponseCanvas(
     val logMax = ln(MAX_FREQ)
 
     var draggingBandId by remember { mutableStateOf<Int?>(null) }
+    // Reusable native SkPaths (0 JNI allocations during band drag)
+    val curvePath = remember { Path() }
+    val fillPath = remember { Path() }
 
-    Canvas(
+    Spacer(
         modifier = Modifier
             .fillMaxSize()
             .pointerInput(bands) {
@@ -472,7 +484,7 @@ private fun FrequencyResponseCanvas(
                     val w = size.width.toFloat()
                     val h = size.height.toFloat()
 
-                    // Check if tapped near any band dot (within 32dp)
+                    // Check if tapped near any band dot (within 36dp)
                     val touchRadius = 36.dp.toPx()
                     var closestBand: ParametricBand? = null
                     var minDist = Float.MAX_VALUE
@@ -542,136 +554,118 @@ private fun FrequencyResponseCanvas(
                     onDragCancel = { draggingBandId = null }
                 )
             }
-    ) {
-        val w = size.width
-        val h = size.height
-
-        // 1. Draw Grid lines (dB lines: +12, +6, 0, -6, -12)
-        val dbLevels = listOf(12f, 6f, 0f, -6f, -12f)
-        for (db in dbLevels) {
-            val y = ((MAX_DB - db) / (MAX_DB - MIN_DB)) * h
-            val isZero = db == 0f
-            drawLine(
-                color = if (isZero) zeroLineColor else gridColor,
-                start = Offset(0f, y),
-                end = Offset(w, y),
-                strokeWidth = if (isZero) 1.5f else 1f,
-                pathEffect = if (isZero) null else PathEffect.dashPathEffect(floatArrayOf(8f, 8f))
-            )
-
-            // Draw dB label
-            drawContext.canvas.nativeCanvas.drawText(
-                "${if (db > 0) "+" else ""}${db.toInt()}",
-                12f,
-                y - 4f,
-                textPaint
-            )
-        }
-
-        // Draw Frequency vertical grid lines (50, 100, 250, 1k, 4k, 10k)
-        val gridFreqs = listOf(50f, 100f, 250f, 1000f, 4000f, 10000f)
-        for (freq in gridFreqs) {
-            val normX = (ln(freq) - logMin) / (logMax - logMin)
-            val x = normX * w
-            drawLine(
-                color = gridColor,
-                start = Offset(x, 0f),
-                end = Offset(x, h),
-                strokeWidth = 1f,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
-            )
-
-            val label = formatFreqShort(freq)
-            drawContext.canvas.nativeCanvas.drawText(
-                label,
-                x - 20f,
-                h - 10f,
-                textPaint
-            )
-        }
-
-        // 2. Compute Response Curve Points across width
-        val path = Path()
-        val fillPath = Path()
-        val zeroY = ((MAX_DB - 0f) / (MAX_DB - MIN_DB)) * h
-
-        val stepPx = 3f
-        var first = true
-
-        var x = 0f
-        while (x <= w) {
-            val normX = x / w
-            val freq = exp(logMin + normX * (logMax - logMin))
-            val magDb = ParametricEqManager.calculateMagnitudeResponseDb(freq, bands, preampDb)
-            val normY = (MAX_DB - magDb) / (MAX_DB - MIN_DB)
-            val y = normY * h
-
-            if (first) {
-                path.moveTo(x, y)
-                fillPath.moveTo(x, zeroY)
-                fillPath.lineTo(x, y)
-                first = false
-            } else {
-                path.lineTo(x, y)
-                fillPath.lineTo(x, y)
-            }
-            x += stepPx
-        }
-        fillPath.lineTo(w, zeroY)
-        fillPath.close()
-
-        // Draw soft gradient fill
-        drawPath(
-            path = fillPath,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    primaryColor.copy(alpha = 0.25f),
-                    primaryColor.copy(alpha = 0.03f)
-                ),
-                startY = 0f,
-                endY = h
-            )
-        )
-
-        // Draw curve stroke
-        drawPath(
-            path = path,
-            color = primaryColor,
-            style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
-
-        // 3. Draw Band Marker Nodes (Dots 1 to 8)
-        for (band in bands) {
-            val normX = (ln(band.frequencyHz) - logMin) / (logMax - logMin)
-            val px = normX * w
-            val normY = (MAX_DB - band.gainDb) / (MAX_DB - MIN_DB)
-            val py = normY * h
-
-            val isSelected = band.id == selectedBandId
-            val centerOffset = Offset(px.toFloat(), py.toFloat())
-
-            if (isSelected) {
-                // Outer glow ring
-                drawCircle(
-                    color = primaryColor.copy(alpha = 0.35f),
-                    radius = 16.dp.toPx(),
-                    center = centerOffset
+            .drawWithCache {
+                val w = size.width
+                val h = size.height
+                val invDbRange = 1f / (MAX_DB - MIN_DB)
+                val invLogRange = 1f / (logMax - logMin)
+                val zeroY = ((MAX_DB - 0f) * invDbRange) * h
+                val dbYs = FloatArray(EQ_DB_LEVELS.size) { ((MAX_DB - EQ_DB_LEVELS[it]) * invDbRange) * h }
+                val freqXs = FloatArray(EQ_GRID_FREQS.size) { ((ln(EQ_GRID_FREQS[it]) - logMin) * invLogRange) * w }
+                val fillGradient = Brush.verticalGradient(
+                    colors = listOf(
+                        primaryColor.copy(alpha = 0.25f),
+                        primaryColor.copy(alpha = 0.03f)
+                    ),
+                    startY = 0f,
+                    endY = h.coerceAtLeast(1f)
                 )
+                val curveStroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                val glowColor = primaryColor.copy(alpha = 0.35f)
+                val glowRadius = 16.dp.toPx()
+                val selOuterRadius = 8.dp.toPx()
+                val unselOuterRadius = 6.dp.toPx()
+                val selInnerRadius = 3.5.dp.toPx()
+                val unselInnerRadius = 2.5.dp.toPx()
+
+                onDrawBehind {
+                    // 1. Draw Grid lines (zero per-frame PathEffect/List allocations)
+                    for (i in EQ_DB_LEVELS.indices) {
+                        val y = dbYs[i]
+                        val isZero = EQ_DB_LEVELS[i] == 0f
+                        drawLine(
+                            color = if (isZero) zeroLineColor else gridColor,
+                            start = Offset(0f, y),
+                            end = Offset(w, y),
+                            strokeWidth = if (isZero) 1.5f else 1f,
+                            pathEffect = if (isZero) null else EQ_DASH_HORIZONTAL
+                        )
+                        drawContext.canvas.nativeCanvas.drawText(EQ_DB_LABELS[i], 12f, y - 4f, textPaint)
+                    }
+
+                    for (i in EQ_GRID_FREQS.indices) {
+                        val x = freqXs[i]
+                        drawLine(
+                            color = gridColor,
+                            start = Offset(x, 0f),
+                            end = Offset(x, h),
+                            strokeWidth = 1f,
+                            pathEffect = EQ_DASH_VERTICAL
+                        )
+                        drawContext.canvas.nativeCanvas.drawText(EQ_GRID_FREQ_LABELS[i], x - 20f, h - 10f, textPaint)
+                    }
+
+                    // 2. Compute Response Curve Points across width (6px step halves biquad evals, visually identical with Round join)
+                    curvePath.rewind()
+                    fillPath.rewind()
+
+                    val stepPx = 6f
+                    val invW = if (w > 0f) 1f / w else 0f
+                    var first = true
+                    var x = 0f
+                    while (x <= w) {
+                        val freq = exp(logMin + (x * invW) * (logMax - logMin))
+                        val magDb = ParametricEqManager.calculateMagnitudeResponseDb(freq, bands, preampDb)
+                        val y = ((MAX_DB - magDb) * invDbRange) * h
+
+                        if (first) {
+                            curvePath.moveTo(x, y)
+                            fillPath.moveTo(x, zeroY)
+                            fillPath.lineTo(x, y)
+                            first = false
+                        } else {
+                            curvePath.lineTo(x, y)
+                            fillPath.lineTo(x, y)
+                        }
+                        x += stepPx
+                    }
+                    if (w > 0f) {
+                        val endMagDb = ParametricEqManager.calculateMagnitudeResponseDb(MAX_FREQ, bands, preampDb)
+                        val endY = ((MAX_DB - endMagDb) * invDbRange) * h
+                        curvePath.lineTo(w, endY)
+                        fillPath.lineTo(w, endY)
+                    }
+                    fillPath.lineTo(w, zeroY)
+                    fillPath.close()
+
+                    // Draw cached gradient fill and stroke
+                    drawPath(path = fillPath, brush = fillGradient)
+                    drawPath(path = curvePath, color = primaryColor, style = curveStroke)
+
+                    // 3. Draw Band Marker Nodes (Dots 1 to 8)
+                    for (band in bands) {
+                        val px = ((ln(band.frequencyHz) - logMin) * invLogRange) * w
+                        val py = ((MAX_DB - band.gainDb) * invDbRange) * h
+                        val isSelected = band.id == selectedBandId
+                        val centerOffset = Offset(px, py)
+
+                        if (isSelected) {
+                            drawCircle(color = glowColor, radius = glowRadius, center = centerOffset)
+                        }
+                        drawCircle(
+                            color = if (band.enabled) primaryColor else Color.Gray,
+                            radius = if (isSelected) selOuterRadius else unselOuterRadius,
+                            center = centerOffset
+                        )
+                        drawCircle(
+                            color = Color.White,
+                            radius = if (isSelected) selInnerRadius else unselInnerRadius,
+                            center = centerOffset
+                        )
+                    }
+                }
             }
-
-            drawCircle(
-                color = if (band.enabled) primaryColor else Color.Gray,
-                radius = if (isSelected) 8.dp.toPx() else 6.dp.toPx(),
-                center = centerOffset
-            )
-
-            drawCircle(
-                color = Color.White,
-                radius = if (isSelected) 3.5.dp.toPx() else 2.5.dp.toPx(),
-                center = centerOffset
-            )
-        }
-    }
+    )
 }
 
 private fun formatFreq(freq: Float): String {

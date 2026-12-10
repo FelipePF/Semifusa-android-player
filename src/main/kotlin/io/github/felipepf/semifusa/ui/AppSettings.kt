@@ -56,8 +56,10 @@ import io.github.felipepf.semifusa.utils.HeadsetButtonAction
 import io.github.felipepf.semifusa.utils.Preferences
 import io.github.felipepf.semifusa.utils.UpdateCheckFrequency
 import io.github.felipepf.semifusa.utils.UpdateCheckState
+import io.github.felipepf.semifusa.utils.importCustomBackgroundImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
@@ -88,6 +90,9 @@ fun AppSettingsWindow(close: () -> Unit) {
     val libraryFolder by Preferences.libraryFolder.state
     val fontScale by Preferences.fontScale.state
     val theme by Preferences.theme.state
+    val customBgPath by Preferences.customBackgroundImagePath.state
+    val customBgBlur by Preferences.customBackgroundBlur.state
+    val customBgDim by Preferences.customBackgroundDim.state
     val showAudioSpecs by Preferences.showAudioSpecs.state
     val realWaveform by Preferences.realWaveform.state
     val appLanguage by Preferences.appLanguage.state
@@ -205,6 +210,22 @@ fun AppSettingsWindow(close: () -> Unit) {
         contract = ActivityResultContracts.RequestPermission()
     ) { _ ->
         AudioOutputMonitor.refresh()
+    }
+
+    val customBgPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            cs.launch(Dispatchers.IO) {
+                val savedPath = importCustomBackgroundImage(context, uri)
+                if (savedPath != null) {
+                    withContext(Dispatchers.Main) {
+                        Preferences.customBackgroundImagePath.set(savedPath)
+                        Preferences.theme.set(SemifusaTheme.UserPreference.CUSTOM_IMAGE)
+                    }
+                }
+            }
+        }
     }
 
     BackHandler(enabled = true) {
@@ -364,13 +385,20 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     SemifusaTheme.UserPreference.DARK to (Res.string.theme_dark to Res.string.theme_dark_desc),
                                     SemifusaTheme.UserPreference.AMOLED to (Res.string.theme_amoled to Res.string.theme_amoled_desc),
                                     SemifusaTheme.UserPreference.WINE to (Res.string.theme_wine to Res.string.theme_wine_desc),
+                                    SemifusaTheme.UserPreference.CUSTOM_IMAGE to (Res.string.theme_custom_image to Res.string.theme_custom_image_desc),
                                 )
 
                                 for ((pref, labels) in themes) {
                                     val (nameRes, descRes) = labels
                                     val isSelected = theme == pref
+                                    val onSelectTheme: () -> Unit = {
+                                        Preferences.theme.set(pref)
+                                        if (pref == SemifusaTheme.UserPreference.CUSTOM_IMAGE && customBgPath.isBlank()) {
+                                            customBgPickerLauncher.launch("image/*")
+                                        }
+                                    }
                                     Surface(
-                                        onClick = { Preferences.theme.set(pref) },
+                                        onClick = onSelectTheme,
                                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
@@ -396,8 +424,171 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             }
                                             RadioButton(
                                                 selected = isSelected,
-                                                onClick = { Preferences.theme.set(pref) }
+                                                onClick = onSelectTheme
                                             )
+                                        }
+                                    }
+                                }
+
+                                AnimatedVisibility(
+                                    visible = theme == SemifusaTheme.UserPreference.CUSTOM_IMAGE,
+                                    enter = expandVertically() + fadeIn(),
+                                    exit = shrinkVertically() + fadeOut(),
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(14.dp),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(132.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(MaterialTheme.colorScheme.surface)
+                                                    .clickable { customBgPickerLauncher.launch("image/*") },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                if (customBgPath.isNotBlank()) {
+                                                    CustomBackgroundImage(
+                                                        path = customBgPath,
+                                                        blurFraction = customBgBlur,
+                                                        dimFraction = customBgDim,
+                                                        modifier = Modifier.fillMaxSize(),
+                                                    )
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.Center,
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(Res.string.app_name),
+                                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                                            color = Color.White,
+                                                        )
+                                                        Text(
+                                                            text = "${stringResource(Res.string.custom_bg_blur)} ${(customBgBlur * 100f).roundToInt()}% • ${stringResource(Res.string.custom_bg_darken)} ${(customBgDim * 100f).roundToInt()}%",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = Color.White.copy(alpha = 0.85f),
+                                                        )
+                                                    }
+                                                } else {
+                                                    Column(
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Image,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            modifier = Modifier.size(30.dp),
+                                                        )
+                                                        Text(
+                                                            text = stringResource(Res.string.custom_bg_no_image),
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                    }
+                                                }
+                                            }
+
+                                            FilledTonalButton(
+                                                onClick = { customBgPickerLauncher.launch("image/*") },
+                                                modifier = Modifier.fillMaxWidth(),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.PhotoLibrary,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(
+                                                    text = stringResource(
+                                                        if (customBgPath.isBlank()) Res.string.custom_bg_choose_image
+                                                        else Res.string.custom_bg_change_image
+                                                    )
+                                                )
+                                            }
+
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.BlurOn,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.size(18.dp),
+                                                        )
+                                                        Text(
+                                                            text = stringResource(Res.string.custom_bg_blur),
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = "${(customBgBlur * 100f).roundToInt()}%",
+                                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                    )
+                                                }
+                                                Slider(
+                                                    value = customBgBlur,
+                                                    onValueChange = { Preferences.customBackgroundBlur.set(it) },
+                                                    valueRange = 0f..1f,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                )
+                                            }
+
+                                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Brightness6,
+                                                            contentDescription = null,
+                                                            tint = MaterialTheme.colorScheme.primary,
+                                                            modifier = Modifier.size(18.dp),
+                                                        )
+                                                        Text(
+                                                            text = stringResource(Res.string.custom_bg_darken),
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            color = MaterialTheme.colorScheme.onSurface,
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = "${(customBgDim * 100f).roundToInt()}%",
+                                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                    )
+                                                }
+                                                Slider(
+                                                    value = customBgDim,
+                                                    onValueChange = { Preferences.customBackgroundDim.set(it) },
+                                                    valueRange = 0f..1f,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                )
+                                            }
                                         }
                                     }
                                 }

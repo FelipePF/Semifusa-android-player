@@ -51,6 +51,8 @@ import kotlin.time.Clock
 val APP_EXECUTION_START = Clock.System.now()
 val playerController = staticCompositionLocalOf<PlayerController> { throw IllegalStateException() }
 val LocalAppearanceSettings = compositionLocalOf<AppearanceSettings> { throw IllegalStateException() }
+/** False when covered by a full-screen window (AudioLab/Settings/Stats) or off-screen in HorizontalPager. */
+val LocalUiActive = compositionLocalOf { true }
 
 object AppContextHolder {
     @Volatile
@@ -248,17 +250,20 @@ class MainActivity : ComponentActivity() {
                     shapes = SemifusaTheme.shapes,
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        Scaled {
-                            LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")
-                            App(
-                                library = library,
-                                selectedPanel = selectedPanel,
-                                selectPanel = { selectedPanel = it },
-                                openSettings = { openSettings = true },
-                                closeApp = { moveTaskToBack(true) },
-                                libraryTab = libraryTab,
-                                selectLibraryTab = { libraryTab = it },
-                            )
+                        val isMainUiActive = !openSettings && !openAudioLab && !openStats
+                        CompositionLocalProvider(LocalUiActive provides isMainUiActive) {
+                            Scaled {
+                                LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")
+                                App(
+                                    library = library,
+                                    selectedPanel = selectedPanel,
+                                    selectPanel = { selectedPanel = it },
+                                    openSettings = { openSettings = true },
+                                    closeApp = { moveTaskToBack(true) },
+                                    libraryTab = libraryTab,
+                                    selectLibraryTab = { libraryTab = it },
+                                )
+                            }
                         }
                         if (openSettings) {
                             AppSettingsWindow { openSettings = false }
@@ -283,6 +288,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // Compose paints 100% of the window; clearing DecorView's default windowBackground eliminates 1 full-screen overdraw pass per frame
+        window.setBackgroundDrawable(null)
     }
 
     override fun onResume() {

@@ -11,8 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import io.github.felipepf.semifusa.utils.animateOrSnapFloatAsState
 import kotlin.math.pow
 
@@ -49,13 +49,13 @@ fun <T> PanelContainer(
         allPanels.forEach { panel ->
             key(panel) {
                 val info = panelsData.getValue(panel)
-                val alpha by animateFloatAsState(if (info.visible) 1f else 0f)
+                val alphaState = animateFloatAsState(if (info.visible) 1f else 0f)
                 val bgAlpha by animateFloatAsState(info.bgAlpha)
 
-                val sw = animateOrSnapFloatAsState((alpha == 0f) to info.startWeight.toFloat())
-                val ew = animateOrSnapFloatAsState((alpha == 0f) to info.endWeight.toFloat())
-                if (alpha > 0) {
-                    Row(Modifier.matchParentSize().alpha(alpha)) {
+                val sw = animateOrSnapFloatAsState((alphaState.value == 0f) to info.startWeight.toFloat())
+                val ew = animateOrSnapFloatAsState((alphaState.value == 0f) to info.endWeight.toFloat())
+                if (alphaState.value > 0f) {
+                    Row(Modifier.matchParentSize().graphicsLayer { alpha = alphaState.value }) {
                         if (sw.value > 0) Spacer(Modifier.weight(sw.value))
                         Box(Modifier.weight(1f).fillMaxHeight().background(Color.Black.copy(alpha = bgAlpha))) {
                             key(panel) {

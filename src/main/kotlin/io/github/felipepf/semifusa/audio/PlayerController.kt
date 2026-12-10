@@ -438,12 +438,13 @@ class PlayerController(
     }
 
     @Composable
-    fun Position(): androidx.compose.runtime.State<Duration> {
-        return Position { it }
+    fun Position(enabled: Boolean = true): androidx.compose.runtime.State<Duration> {
+        return Position(enabled = enabled) { it }
     }
 
     @Composable
     fun <T> Position(
+        enabled: Boolean = true,
         transform: (Duration) -> T
     ): androidx.compose.runtime.State<T> {
         val ret = remember {
@@ -451,7 +452,7 @@ class PlayerController(
                 transform(observableState.calculateCurrentPosition(Clock.System.now()))
             )
         }
-        ObservePosition {
+        ObservePosition(enabled = enabled) {
             ret.value = transform(it)
         }
         return ret
@@ -459,6 +460,7 @@ class PlayerController(
 
     @Composable
     fun ObservePosition(
+        enabled: Boolean = true,
         onPositionChange: (Duration) -> Unit,
     ) {
         val currentCallback by rememberUpdatedState(onPositionChange)
@@ -466,7 +468,8 @@ class PlayerController(
         val currentPositionState = observableState.position
         val currentPlaying = observableState.currentlyPlaying
 
-        LaunchedEffect(isPaused, currentPositionState, currentPlaying) {
+        LaunchedEffect(enabled, isPaused, currentPositionState, currentPlaying) {
+            if (!enabled) return@LaunchedEffect
             currentCallback(observableState.calculateCurrentPosition(Clock.System.now()))
             if (!isPaused && currentPlaying != null) {
                 while (isActive) {

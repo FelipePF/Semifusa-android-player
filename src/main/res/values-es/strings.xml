@@ -94,6 +94,13 @@
     <string name="theme_light_desc">Apariencia clara y limpia</string>
     <string name="theme_amoled_desc">Fondo negro puro, ahorro de batería</string>
     <string name="theme_wine_desc">Rojo vino muy oscuro</string>
+    <string name="theme_custom_image">Imagen personalizada</string>
+    <string name="theme_custom_image_desc">Usa tu propia foto como fondo de la aplicación</string>
+    <string name="custom_bg_choose_image">Elegir imagen</string>
+    <string name="custom_bg_change_image">Cambiar imagen</string>
+    <string name="custom_bg_no_image">Ninguna imagen seleccionada</string>
+    <string name="custom_bg_blur">Desenfoque (Blur)</string>
+    <string name="custom_bg_darken">Oscurecer</string>
 
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_appearance_desc">Temas y colores de la aplicación</string>

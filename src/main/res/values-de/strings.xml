@@ -93,6 +93,13 @@
     <string name="theme_light_desc">Klares, helles Design</string>
     <string name="theme_amoled_desc">Reines Schwarz, spart Akku</string>
     <string name="theme_wine_desc">Sehr dunkles Weinrot</string>
+    <string name="theme_custom_image">Eigenes Bild</string>
+    <string name="theme_custom_image_desc">Eigenes Foto als App-Hintergrund verwenden</string>
+    <string name="custom_bg_choose_image">Bild auswählen</string>
+    <string name="custom_bg_change_image">Bild ändern</string>
+    <string name="custom_bg_no_image">Kein Bild ausgewählt</string>
+    <string name="custom_bg_blur">Unschärfe (Blur)</string>
+    <string name="custom_bg_darken">Abdunkeln</string>
 
     <string name="settings_appearance">Aussehen</string>
     <string name="settings_appearance_desc">Themen und App-Farben</string>

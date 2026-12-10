@@ -138,7 +138,7 @@ fun AlbumGridUI(
                         album.cover,
                         Modifier.fillMaxWidth(),
                         MaterialTheme.shapes.medium,
-                        elevation = 8.dp,
+                        elevation = 0.dp,
                         fullResolutionSource = songsByAlbum[album]?.firstOrNull(),
                         matchScreenPixels = true,
                     )

@@ -7,6 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.debugInspectorInfo
 import androidx.compose.ui.unit.Constraints
@@ -177,6 +179,7 @@ fun <T> FadeIn(
     contentKey: (T) -> Any? = { it },
     modifier: Modifier = Modifier,
     childLimit: Int = DEFAULT_FADE_IN_CHILDREN,
+    modulateAlpha: Boolean = false,
     content: @Composable (T) -> Unit,
 ) {
     data class StateWithKey<T>(val key: Any?, val state: T)
@@ -239,7 +242,14 @@ fun <T> FadeIn(
     Box(modifier) {
         visibilityMap.forEach { (target, visibility) ->
             key(target.key) {
-                Box(Modifier.alpha(visibility)) {
+                Box(
+                    Modifier.graphicsLayer {
+                        alpha = visibility
+                        if (modulateAlpha) {
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
+                    }
+                ) {
                     content(target.state)
                 }
             }

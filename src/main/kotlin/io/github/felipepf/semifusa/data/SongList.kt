@@ -1,5 +1,8 @@
 package io.github.felipepf.semifusa.data
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class SongListOptions(
     val artistSorter: ArtistSorter = ArtistSorter.ALPHABETICAL,
     val albumSorter: AlbumSorter = AlbumSorter.DATE,
@@ -62,17 +65,23 @@ data class SongListOptions(
     }
 }
 
+@Immutable
 sealed interface SongListItem {
 
+    @Immutable
     data class ArtistListItem(
         val artist: Artist, val songs: List<Song>
     ) : io.github.felipepf.semifusa.data.SongListItem
 
+    @Immutable
     data class AlbumListItem(
         val album: Album, val songs: List<Song>
     ) : io.github.felipepf.semifusa.data.SongListItem
 
+    @Immutable
     data class SongListItem(val song: Song) : io.github.felipepf.semifusa.data.SongListItem
+
+    @Immutable
     data class QueuedSongListItem(val indexInQueue: Int, val song: Song) :
         io.github.felipepf.semifusa.data.SongListItem
 }

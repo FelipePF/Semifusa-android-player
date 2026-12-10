@@ -14,6 +14,7 @@ import io.github.felipepf.semifusa.R
 import io.github.felipepf.semifusa.generated.resources.Res
 import io.github.felipepf.semifusa.generated.resources.theme_amoled
 import io.github.felipepf.semifusa.generated.resources.theme_auto
+import io.github.felipepf.semifusa.generated.resources.theme_custom_image
 import io.github.felipepf.semifusa.generated.resources.theme_dark
 import io.github.felipepf.semifusa.generated.resources.theme_light
 import io.github.felipepf.semifusa.generated.resources.theme_wine
@@ -37,6 +38,7 @@ object SemifusaTheme {
         DARK(Res.string.theme_dark),
         AMOLED(Res.string.theme_amoled),
         WINE(Res.string.theme_wine),
+        CUSTOM_IMAGE(Res.string.theme_custom_image),
     }
 
     val shapes: Shapes = Shapes(
@@ -67,6 +69,7 @@ object SemifusaTheme {
                 UserPreference.DARK -> dark
                 UserPreference.AMOLED -> amoled
                 UserPreference.WINE -> wine
+                UserPreference.CUSTOM_IMAGE -> dark
                 UserPreference.AUTO -> when (LocalAppearanceSettings.current.colorScheme) {
                     AppearanceSettings.ColorSchemePreference.LIGHT -> light
                     AppearanceSettings.ColorSchemePreference.NO_PREFERENCE -> light

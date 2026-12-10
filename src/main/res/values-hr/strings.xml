@@ -96,6 +96,13 @@
     <string name="theme_light_desc">Čist i svijetao izgled</string>
     <string name="theme_amoled_desc">Čista crna pozadina, štedi bateriju</string>
     <string name="theme_wine_desc">Vrlo tamnocrvena boja vina</string>
+    <string name="theme_custom_image">Prilagođena slika</string>
+    <string name="theme_custom_image_desc">Koristite vlastitu fotografiju kao pozadinu</string>
+    <string name="custom_bg_choose_image">Odaberi sliku</string>
+    <string name="custom_bg_change_image">Promijeni sliku</string>
+    <string name="custom_bg_no_image">Nijedna slika nije odabrana</string>
+    <string name="custom_bg_blur">Zamućenje (Blur)</string>
+    <string name="custom_bg_darken">Zatamni</string>
 
     <string name="settings_appearance">Izgled</string>
     <string name="settings_appearance_desc">Teme i boje aplikacije</string>

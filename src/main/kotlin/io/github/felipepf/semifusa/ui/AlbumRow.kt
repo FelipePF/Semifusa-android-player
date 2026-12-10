@@ -54,7 +54,7 @@ fun AlbumRow(
                 album.cover,
                 Modifier.size(albumSize),
                 MaterialTheme.shapes.medium,
-                elevation = 8.dp,
+                elevation = 0.dp,
                 onClick = {
                     songs.firstOrNull()?.let { firstSong ->
                         controller.play(firstSong, shuffle = false)

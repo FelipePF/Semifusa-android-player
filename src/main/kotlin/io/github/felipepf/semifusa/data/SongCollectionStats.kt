@@ -1,7 +1,9 @@
 package io.github.felipepf.semifusa.data
 
+import androidx.compose.runtime.Immutable
 import kotlin.time.Duration
 
+@Immutable
 data class SongCollectionStats(
     val songsCount: Int,
     val totalLength: Duration,

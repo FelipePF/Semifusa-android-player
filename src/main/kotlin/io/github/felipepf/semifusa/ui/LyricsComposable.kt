@@ -15,8 +15,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -88,12 +89,18 @@ fun SynchronizedLyricsComposable(
         LyricsContainer(ss) {
             itemsIndexed(lyrics.lines) { index, line ->
                 val isActive = index == activeIndex
-                val alpha by animateFloatAsState(if (isActive) 1f else .3f)
+                val alphaState = animateFloatAsState(if (isActive) 1f else .3f)
                 Surface(shape = MaterialTheme.shapes.small, color = Color.Transparent) {
                     Text(
                         line.content,
                         style = lyricsStyle,
-                        modifier = Modifier.alpha(alpha).clickable { setPosition(line.start) }.padding(8.dp),
+                        modifier = Modifier
+                            .graphicsLayer {
+                                alpha = alphaState.value
+                                compositingStrategy = CompositingStrategy.ModulateAlpha
+                            }
+                            .clickable { setPosition(line.start) }
+                            .padding(8.dp),
                         textAlign = TextAlign.Center,
                     )
                 }

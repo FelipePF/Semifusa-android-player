@@ -1,5 +1,6 @@
 package io.github.felipepf.semifusa.data
 
+import androidx.compose.runtime.Immutable
 import io.github.felipepf.semifusa.data.RepeatMode.*
 
 enum class RepeatMode {
@@ -20,6 +21,7 @@ enum class RepeatMode {
     }
 }
 
+@Immutable
 data class SongQueue(
     val originalSongs: List<SongKey>,
     val songs: List<SongKey>,

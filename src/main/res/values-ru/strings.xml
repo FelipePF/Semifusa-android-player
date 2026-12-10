@@ -96,6 +96,13 @@
     <string name="theme_light_desc">Чистое светлое оформление</string>
     <string name="theme_amoled_desc">Чистый черный цвет, экономия батареи</string>
     <string name="theme_wine_desc">Очень темно-красный винный</string>
+    <string name="theme_custom_image">Своё изображение</string>
+    <string name="theme_custom_image_desc">Использовать своё фото в качестве фона приложения</string>
+    <string name="custom_bg_choose_image">Выбрать изображение</string>
+    <string name="custom_bg_change_image">Изменить изображение</string>
+    <string name="custom_bg_no_image">Изображение не выбрано</string>
+    <string name="custom_bg_blur">Размытие (Blur)</string>
+    <string name="custom_bg_darken">Затемнение</string>
 
     <string name="settings_appearance">Внешний вид</string>
     <string name="settings_appearance_desc">Темы и цвета приложения</string>

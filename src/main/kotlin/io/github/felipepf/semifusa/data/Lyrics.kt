@@ -1,5 +1,6 @@
 package io.github.felipepf.semifusa.data
 
+import androidx.compose.runtime.Immutable
 import io.github.felipepf.semifusa.utils.*
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.text.ParseException
@@ -8,9 +9,11 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private val logger = KotlinLogging.logger {}
 
+@Immutable
 sealed interface Lyrics {
     val rawString: String
 
+    @Immutable
     data class Plain(val lyrics: String) : Lyrics {
         override val rawString: String get() = lyrics
 
@@ -19,12 +22,14 @@ sealed interface Lyrics {
         }
     }
 
+    @Immutable
     data class Synchronized(val lines: List<Line>) : Lyrics {
         override val rawString: String get() = toString()
         override fun toString(): String {
             return lines.joinToString(separator = "\n")
         }
 
+        @Immutable
         data class Line(
             val start: Duration,
             val content: String,

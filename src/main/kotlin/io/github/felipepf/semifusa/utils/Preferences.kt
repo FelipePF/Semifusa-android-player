@@ -121,6 +121,27 @@ object Preferences {
         }
     )
 
+    val customBackgroundImagePath = PreferenceContainer(
+        read = { sharedPrefs?.getString("custom_bg_image_path", "") ?: "" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("custom_bg_image_path", value)?.apply()
+        }
+    )
+
+    val customBackgroundBlur = PreferenceContainer(
+        read = { (sharedPrefs?.getFloat("custom_bg_blur", 0.25f) ?: 0.25f).coerceIn(0f, 1f) },
+        write = { value ->
+            sharedPrefs?.edit()?.putFloat("custom_bg_blur", value.coerceIn(0f, 1f))?.apply()
+        }
+    )
+
+    val customBackgroundDim = PreferenceContainer(
+        read = { (sharedPrefs?.getFloat("custom_bg_dim", 0.45f) ?: 0.45f).coerceIn(0f, 1f) },
+        write = { value ->
+            sharedPrefs?.edit()?.putFloat("custom_bg_dim", value.coerceIn(0f, 1f))?.apply()
+        }
+    )
+
     val appFont = PreferenceContainer(
         read = {
             val preference = sharedPrefs?.getString("app_font", "") ?: ""

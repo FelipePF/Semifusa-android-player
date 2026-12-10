@@ -93,6 +93,13 @@
     <string name="theme_light_desc">Aspetto chiaro e pulito</string>
     <string name="theme_amoled_desc">Nero puro, risparmio batteria</string>
     <string name="theme_wine_desc">Rosso vino molto scuro</string>
+    <string name="theme_custom_image">Immagine personalizzata</string>
+    <string name="theme_custom_image_desc">Usa una tua foto come sfondo dell\'app</string>
+    <string name="custom_bg_choose_image">Scegli immagine</string>
+    <string name="custom_bg_change_image">Cambia immagine</string>
+    <string name="custom_bg_no_image">Nessuna immagine selezionata</string>
+    <string name="custom_bg_blur">Sfocatura (Blur)</string>
+    <string name="custom_bg_darken">Scurisci</string>
 
     <string name="settings_appearance">Aspetto</string>
     <string name="settings_appearance_desc">Temi e colori dell\'app</string>

@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -341,14 +340,10 @@ fun LibraryHeader(
         }
 
         val shouldHide = tab != null && tab != SEARCH
-        val alpha by animateFloatAsState(if (shouldHide) INACTIVE_ALPHA else 1f)
-        val blur by animateFloatAsState(if (shouldHide) 2.dp.toPxApprox() else 0f)
+        val alphaState = animateFloatAsState(if (shouldHide) INACTIVE_ALPHA else 1f)
         Box(
             Modifier.graphicsLayer {
-                this.alpha = alpha
-                this.renderEffect = if (blur > 0) {
-                    BlurEffect(blur, blur)
-                } else null
+                this.alpha = alphaState.value
             }
         ) {
             content()

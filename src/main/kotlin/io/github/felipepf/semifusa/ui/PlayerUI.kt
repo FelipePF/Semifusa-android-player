@@ -37,8 +37,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -47,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -66,6 +65,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import io.github.felipepf.semifusa.AppContextHolder
+import io.github.felipepf.semifusa.LocalUiActive
 import io.github.felipepf.semifusa.audio.AudioLabManager
 import io.github.felipepf.semifusa.audio.PlayerController
 import io.github.felipepf.semifusa.audio.Position
@@ -127,8 +127,9 @@ fun PlayerUI(
     val lyricsRepoVersion by OnlineLyricsRepository.version.collectAsState()
     val shouldMoveControlsToBottom = selectedPanel != null && selectPanel != null
     val showBottomBarInPlayer = shouldMoveControlsToBottom && large && !isLandscape
+    val isUiActive = LocalUiActive.current
     val isFocusLyricsActive = showLyrics && lyricsFocusMode
-    val isCoverReactionActive = coverMusicReaction && song != null && !player.pause && !isFocusLyricsActive
+    val isCoverReactionActive = isUiActive && coverMusicReaction && song != null && !player.pause && !isFocusLyricsActive
 
     DisposableEffect(isCoverReactionActive) {
         AudioLabManager.setCoverReactionActive(isCoverReactionActive)
@@ -226,7 +227,13 @@ fun PlayerUI(
                     val currentX = lerp((totalWidth - normalW) / 2, totalWidth - 16.dp - miniCoverSize, focusProgress)
                     val currentY = lerp(0.dp, statusBarTop + 8.dp, focusProgress)
                     val cornerRadius = lerp(if (isFullCover) 0.dp else 16.dp, 12.dp, focusProgress).coerceAtLeast(0.dp)
-                    val elevation = lerp(if (isFullCover) 0.dp else 16.dp, 8.dp, focusProgress).coerceAtLeast(0.dp)
+                    // Avoid rebuilding HWUI spot-shadow mesh on every spring frame during Focus Lyrics transition
+                    val elevation = when {
+                        focusProgress in 0.01f..0.99f -> 0.dp
+                        isFullCover && focusProgress < 0.01f -> 0.dp
+                        focusProgress >= 0.99f -> 8.dp
+                        else -> 16.dp
+                    }
 
                     Box(Modifier.fillMaxWidth().height(headerBoxHeight)) {
                         val compactInfoAlpha = ((focusProgress - 0.25f) / 0.75f).coerceIn(0f, 1f)
@@ -236,7 +243,7 @@ fun PlayerUI(
                                     .padding(top = statusBarTop + 8.dp, start = 16.dp, end = miniCoverSize + 28.dp)
                                     .height(miniCoverSize)
                                     .fillMaxWidth()
-                                    .alpha(compactInfoAlpha),
+                                    .graphicsLayer { alpha = compactInfoAlpha },
                                 verticalArrangement = Arrangement.Center,
                             ) {
                                 key(song.uniqueKey) {
@@ -655,7 +662,7 @@ private fun PlayerLyricsPanel(
                         var pos by remember(lyrics) {
                             mutableStateOf(transform(player.position(Clock.System.now())))
                         }
-                        player.ObservePosition {
+                        player.ObservePosition(enabled = LocalUiActive.current) {
                             if (player.queue?.currentSongKey == song.uniqueKey) {
                                 pos = transform(it)
                             }
@@ -1057,7 +1064,8 @@ private fun Seeker(
     var currentMs by remember(song.uniqueKey) {
         mutableFloatStateOf(player.position(Clock.System.now()).toFloat(DurationUnit.MILLISECONDS).coerceIn(0f, maxMs))
     }
-    player.ObservePosition {
+    val uiActive = LocalUiActive.current
+    player.ObservePosition(enabled = uiActive) {
         if (!seeking) {
             currentMs = it.toFloat(DurationUnit.MILLISECONDS).coerceIn(0f, maxMs)
         }
@@ -1316,7 +1324,8 @@ private fun SeekerTime(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         val songLength by rememberUpdatedState(song.length)
-        val secondTimes by player.Position { pos ->
+        val uiActive = LocalUiActive.current
+        val secondTimes by player.Position(enabled = uiActive) { pos ->
             val elapsedSec = pos.inWholeSeconds
             val remainingSec = (pos - songLength).coerceAtMost(ZERO).inWholeSeconds
             elapsedSec to remainingSec
@@ -1406,19 +1415,32 @@ private fun SingleWaveformUI(
     invert: Boolean,
     activePercent: Density.(Size) -> Float,
 ) {
-    val animations = remember { mutableStateOf(DoubleArray(SongDecoder.WAVEFORM_SIZE)) }
-    waveformAnimations(wfData, animations)
+    val waveformBuffer = remember { DoubleArray(SongDecoder.WAVEFORM_SIZE) }
+    val versionState = remember { mutableIntStateOf(0) }
+    waveformAnimations(wfData, waveformBuffer, versionState)
     val modifier = Modifier.fillMaxWidth().height(waveformHeight)
-    ActualWaveform(modifier, { animations.value }, invert, activePercent, INACTIVE_ALPHA, .8f, INACTIVE_ALPHA)
+    ActualWaveform(
+        modifier = modifier,
+        animatedWaveform = { waveformBuffer },
+        waveformVersion = { versionState.intValue },
+        invert = invert,
+        activePercent = activePercent,
+        startAlpha = INACTIVE_ALPHA,
+        activeAlpha = .8f,
+        endAlpha = INACTIVE_ALPHA,
+    )
 }
 
 @Composable
 private fun waveformAnimations(
     wfData: @Composable () -> Triple<Long, DoubleArray?, Double>,
-    animationStates: MutableState<DoubleArray>,
+    waveformBuffer: DoubleArray,
+    versionState: MutableIntState,
 ) {
     val wfdata = wfData()
     val animatable = remember { Animatable(0f) }
+    val fromBuffer = remember { DoubleArray(SongDecoder.WAVEFORM_SIZE) }
+    val targetBuffer = remember { DoubleArray(SongDecoder.WAVEFORM_SIZE) }
 
     LaunchedEffect(wfdata.first, wfdata.second, wfdata.third) {
         val (_, wf, scale) = wfdata
@@ -1439,26 +1461,22 @@ private fun waveformAnimations(
         }
         val avgAmplitude = if (activeCount > 0) sum / activeCount else 0.35
 
-        // Expansão dinâmica adaptativa:
-        // Em faixas muito comprimidas (loudness war, brickwall limiter com avg > 0.45),
-        // uma curva de potência mais acentuada puxa o corpo contínuo para baixo e esculpe vales
-        // e depressões entre batidas, quebrando totalmente a barra plana contínua (efeito "cano").
         val dynamicExponent = (1.6 + (avgAmplitude - 0.25).coerceAtLeast(0.0) * 1.8).coerceIn(1.5, 2.5)
 
-        val targetArray = DoubleArray(count) { index ->
+        for (index in 0 until count) {
             val rawH = wf?.getOrZero(index)?.div(safeScale) ?: fakeHeight
             val h = rawH.coerceIn(0.0, 1.0)
             val expandedH = h.pow(dynamicExponent)
-            baseHeight + expandedH * (maxAllowed - baseHeight)
+            targetBuffer[index] = baseHeight + expandedH * (maxAllowed - baseHeight)
         }
 
-        val currentArray = animationStates.value
-        val isFirst = currentArray.all { it == 0.0 }
+        val isFirst = versionState.intValue == 0
 
         if (isFirst) {
-            animationStates.value = targetArray
+            targetBuffer.copyInto(waveformBuffer)
+            versionState.intValue++
         } else {
-            val fromArray = currentArray.copyOf()
+            waveformBuffer.copyInto(fromBuffer)
             animatable.snapTo(0f)
             animatable.animateTo(
                 targetValue = 1f,
@@ -1468,10 +1486,10 @@ private fun waveformAnimations(
                 )
             ) {
                 val progress = value.toDouble()
-                val interpolated = DoubleArray(count) { i ->
-                    fromArray[i] + (targetArray[i] - fromArray[i]) * progress
+                for (i in 0 until count) {
+                    waveformBuffer[i] = fromBuffer[i] + (targetBuffer[i] - fromBuffer[i]) * progress
                 }
-                animationStates.value = interpolated
+                versionState.intValue++
             }
         }
     }
@@ -1481,6 +1499,7 @@ private fun waveformAnimations(
 private fun ActualWaveform(
     modifier: Modifier,
     animatedWaveform: () -> DoubleArray,
+    waveformVersion: () -> Int,
     invert: Boolean,
     activePercent: Density.(Size) -> Float,
     startAlpha: Float,
@@ -1488,23 +1507,16 @@ private fun ActualWaveform(
     endAlpha: Float,
 ) {
     val color = LocalContentColor.current
-    Spectrometer(
-        modifier,
-        animatedWaveform,
-        { ceil(it.width / 2.dp.toPx()).roundToInt() },
-        linear = true,
+    ProgressWaveform(
+        modifier = modifier,
+        waveform = animatedWaveform,
+        waveformVersion = waveformVersion,
         invert = invert,
-        brush = { size ->
-            val s = color.copy(alpha = startAlpha)
-            val a = color.copy(alpha = activeAlpha)
-            val e = color.copy(alpha = endAlpha)
-            val p = activePercent(this, size).coerceIn(0f, 1f)
-            Brush.horizontalGradient(
-                0f to s,
-                p to a,
-                p to e,
-            )
-        }
+        activePercent = activePercent,
+        color = color,
+        startAlpha = startAlpha,
+        activeAlpha = activeAlpha,
+        endAlpha = endAlpha,
     )
 }
 
@@ -1520,13 +1532,22 @@ private fun PlayerIcon(
     active: Boolean = true,
     onClick: suspend CoroutineScope.() -> Unit
 ) {
-    val alpha by animateFloatAsState(if (active) 1f else INACTIVE_ALPHA)
+    val alphaState = animateFloatAsState(if (active) 1f else INACTIVE_ALPHA)
     BigIconButton(size = size, {
         cs.launch {
             onClick()
         }
     }, enabled = enabled) {
-        Icon(icon, label, iconModifier.padding(4.dp).alpha(alpha))
+        Icon(
+            icon,
+            label,
+            iconModifier
+                .padding(4.dp)
+                .graphicsLayer {
+                    alpha = alphaState.value
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                }
+        )
     }
 }
 

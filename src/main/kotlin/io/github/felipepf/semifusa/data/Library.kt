@@ -1,5 +1,6 @@
 package io.github.felipepf.semifusa.data
 
+import androidx.compose.runtime.Immutable
 import io.github.felipepf.semifusa.utils.mostCommonOrNull
 import io.github.felipepf.semifusa.utils.orNoop
 import io.github.felipepf.semifusa.utils.pathSimilarity
@@ -66,17 +67,22 @@ interface Unique {
     val uniqueKey: Any
 }
 
+@Immutable
 @JvmInline
 value class SongKey(val file: Path)
 
+@Immutable
 @JvmInline
 value class ArtistKey(private val name: String)
 
+@Immutable
 data class AlbumKey(val artist: ArtistKey, val title: String)
 
+@Immutable
 @JvmInline
 value class PlaylistKey(private val file: Path)
 
+@Immutable
 data class Artist(
     val name: String,
     val stats: SongCollectionStats,
@@ -84,6 +90,7 @@ data class Artist(
     override val uniqueKey = ArtistKey(name)
 }
 
+@Immutable
 data class Album(
     val title: String,
     val artist: Artist,
@@ -93,6 +100,7 @@ data class Album(
     override val uniqueKey = AlbumKey(artist.uniqueKey, title)
 }
 
+@Immutable
 data class Playlist(
     val name: String,
     val file: Path,
@@ -102,6 +110,7 @@ data class Playlist(
     override val uniqueKey = PlaylistKey(file)
 }
 
+@Immutable
 data class Song(
     val file: Path,
     override val disk: Int?,
@@ -140,6 +149,7 @@ data class Song(
     }
 }
 
+@Immutable
 data class Library(
     val songs: List<Song>,
     val albums: List<Album>,

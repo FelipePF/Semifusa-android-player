@@ -327,7 +327,7 @@ private fun BaseSongRow(
                         song.cover,
                         Modifier.size(48.dp),
                         MaterialTheme.shapes.small,
-                        elevation = 4.dp,
+                        elevation = 0.dp,
                         overlay = {
                             if (isCurrentSong) {
                                 SmallFakeSpectrometers(

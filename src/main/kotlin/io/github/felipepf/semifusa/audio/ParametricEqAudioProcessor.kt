@@ -1,9 +1,12 @@
 package io.github.felipepf.semifusa.audio
 
+import android.os.Build
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.audio.BaseAudioProcessor
 import java.nio.ByteBuffer
+import java.nio.FloatBuffer
+import java.nio.ShortBuffer
 import kotlin.math.*
 
 enum class ParametricEqFilterType(val id: Int) {
@@ -154,6 +157,9 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     // Pre-allocated L1-cache-friendly block buffers (512 stereo frames = 8 KB total)
     private val blockL = DoubleArray(BLOCK_FRAMES)
     private val blockR = DoubleArray(BLOCK_FRAMES)
+    // Pre-allocated bulk transfer scratch buffers (eliminates ~1,024 ByteBuffer bounds-checked calls per block)
+    private val pcmShortScratch = ShortArray(BLOCK_FRAMES * 2)
+    private val pcmFloatScratch = FloatArray(BLOCK_FRAMES * 2)
 
     // Spatial Audio (Binaural HRTF) state
     private val delayBufferL = DoubleArray(DELAY_BUFFER_SIZE)
@@ -387,7 +393,13 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
         val bytesPerSample = if (encoding == C.ENCODING_PCM_16BIT) 2 else 4
         val bytesPerFrame = bytesPerSample * channels
         val totalFrames = remaining / bytesPerFrame
-        val out = replaceOutputBuffer(totalFrames * bytesPerFrame)
+        val processedBytes = totalFrames * bytesPerFrame
+        val out = replaceOutputBuffer(remaining)
+
+        val inShort: ShortBuffer? = if (encoding == C.ENCODING_PCM_16BIT) inputBuffer.asShortBuffer() else null
+        val outShort: ShortBuffer? = if (encoding == C.ENCODING_PCM_16BIT) out.asShortBuffer() else null
+        val inFloat: FloatBuffer? = if (encoding != C.ENCODING_PCM_16BIT) inputBuffer.asFloatBuffer() else null
+        val outFloat: FloatBuffer? = if (encoding != C.ENCODING_PCM_16BIT) out.asFloatBuffer() else null
 
         val bufL = blockL
         val bufR = blockR
@@ -397,10 +409,10 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
             val chunk = min(framesLeft, BLOCK_FRAMES)
             framesLeft -= chunk
 
-            // Stage A: Unpack PCM -> 64-bit Double & apply click-free preamp ramp
+            // Stage A: Bulk-unpack PCM -> 64-bit Double & apply click-free preamp ramp
             unpackBlockWithPreamp(
-                inputBuffer = inputBuffer,
-                encoding = encoding,
+                inShort = inShort,
+                inFloat = inFloat,
                 channels = channels,
                 chunk = chunk,
                 eqActive = eqActive,
@@ -408,7 +420,7 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
                 bufR = bufR,
             )
 
-            // Stage B: Loop-inverted 64-bit Biquad EQ cascade (band outer, sample inner)
+            // Stage B: Loop-inverted 64-bit Biquad EQ cascade (band outer, sample inner, FMA on API 33+)
             if (eqActive) {
                 processEqBlock(bufL, bufR, chunk, channels)
             }
@@ -427,33 +439,35 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
                 }
             }
 
-            // Stage E: Transparent true-overs mastering limiter & Audio Lab tap
-            for (i in 0 until chunk) {
-                bufL[i] = limitTrueOvers(bufL[i])
-            }
-            if (channels == 2) {
-                for (i in 0 until chunk) {
-                    bufR[i] = limitTrueOvers(bufR[i])
-                }
-            } else {
-                bufL.copyInto(bufR, 0, 0, chunk)
-            }
-
+            // Stage E + F: When Audio Lab is active, limit before tapping; otherwise fuse limiter into packBlock
+            // to eliminate one full read+write memory pass over blockL/blockR.
             if (labActive) {
+                for (i in 0 until chunk) {
+                    bufL[i] = limitTrueOvers(bufL[i])
+                }
+                if (channels == 2) {
+                    for (i in 0 until chunk) {
+                        bufR[i] = limitTrueOvers(bufR[i])
+                    }
+                } else {
+                    bufL.copyInto(bufR, 0, 0, chunk)
+                }
                 AudioLabManager.feedAudioBlock(bufL, bufR, chunk, sampleRate)
             }
 
-            // Stage F: Pack back to output buffer (with TPDF dither for 16-bit PCM)
             packBlock(
-                out = out,
-                encoding = encoding,
+                outShort = outShort,
+                outFloat = outFloat,
                 channels = channels,
                 chunk = chunk,
+                applyLimiter = !labActive,
                 bufL = bufL,
                 bufR = bufR,
             )
         }
 
+        inputBuffer.position(inputBuffer.position() + processedBytes)
+        out.position(processedBytes)
         if (inputBuffer.hasRemaining()) {
             out.put(inputBuffer)
         }
@@ -511,8 +525,8 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     }
 
     private fun unpackBlockWithPreamp(
-        inputBuffer: ByteBuffer,
-        encoding: Int,
+        inShort: ShortBuffer?,
+        inFloat: FloatBuffer?,
         channels: Int,
         chunk: Int,
         eqActive: Boolean,
@@ -524,60 +538,96 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
         val rampingGain = abs(tgtGain - curGain) > 1e-6
         val gainStep = if (rampingGain) (tgtGain - curGain) / chunk.toDouble() else 0.0
 
-        if (encoding == C.ENCODING_PCM_16BIT) {
+        if (inShort != null) {
+            val scratch = pcmShortScratch
             if (channels == 2) {
+                inShort.get(scratch, 0, chunk * 2)
+                var idx = 0
                 if (rampingGain) {
                     for (i in 0 until chunk) {
                         curGain += gainStep
                         val scale = INV_SHORT_MAX * curGain
-                        bufL[i] = inputBuffer.short * scale
-                        bufR[i] = inputBuffer.short * scale
+                        bufL[i] = scratch[idx] * scale
+                        bufR[i] = scratch[idx + 1] * scale
+                        idx += 2
                     }
                     currentPreampLinear = tgtGain
                 } else {
                     val scale = INV_SHORT_MAX * curGain
                     for (i in 0 until chunk) {
-                        bufL[i] = inputBuffer.short * scale
-                        bufR[i] = inputBuffer.short * scale
+                        bufL[i] = scratch[idx] * scale
+                        bufR[i] = scratch[idx + 1] * scale
+                        idx += 2
                     }
                 }
             } else {
-                for (i in 0 until chunk) {
-                    if (rampingGain) curGain += gainStep
-                    val s = inputBuffer.short * (INV_SHORT_MAX * curGain)
-                    bufL[i] = s
-                    bufR[i] = s
-                }
-                if (rampingGain) currentPreampLinear = tgtGain
-            }
-        } else {
-            if (channels == 2) {
+                inShort.get(scratch, 0, chunk)
                 if (rampingGain) {
                     for (i in 0 until chunk) {
                         curGain += gainStep
-                        bufL[i] = inputBuffer.float.toDouble() * curGain
-                        bufR[i] = inputBuffer.float.toDouble() * curGain
+                        val s = scratch[i] * (INV_SHORT_MAX * curGain)
+                        bufL[i] = s
+                        bufR[i] = s
+                    }
+                    currentPreampLinear = tgtGain
+                } else {
+                    val scale = INV_SHORT_MAX * curGain
+                    for (i in 0 until chunk) {
+                        val s = scratch[i] * scale
+                        bufL[i] = s
+                        bufR[i] = s
+                    }
+                }
+            }
+        } else if (inFloat != null) {
+            val scratch = pcmFloatScratch
+            if (channels == 2) {
+                inFloat.get(scratch, 0, chunk * 2)
+                var idx = 0
+                if (rampingGain) {
+                    for (i in 0 until chunk) {
+                        curGain += gainStep
+                        bufL[i] = scratch[idx].toDouble() * curGain
+                        bufR[i] = scratch[idx + 1].toDouble() * curGain
+                        idx += 2
                     }
                     currentPreampLinear = tgtGain
                 } else if (abs(curGain - 1.0) > 1e-6) {
                     for (i in 0 until chunk) {
-                        bufL[i] = inputBuffer.float.toDouble() * curGain
-                        bufR[i] = inputBuffer.float.toDouble() * curGain
+                        bufL[i] = scratch[idx].toDouble() * curGain
+                        bufR[i] = scratch[idx + 1].toDouble() * curGain
+                        idx += 2
                     }
                 } else {
                     for (i in 0 until chunk) {
-                        bufL[i] = inputBuffer.float.toDouble()
-                        bufR[i] = inputBuffer.float.toDouble()
+                        bufL[i] = scratch[idx].toDouble()
+                        bufR[i] = scratch[idx + 1].toDouble()
+                        idx += 2
                     }
                 }
             } else {
-                for (i in 0 until chunk) {
-                    if (rampingGain) curGain += gainStep
-                    val s = inputBuffer.float.toDouble() * curGain
-                    bufL[i] = s
-                    bufR[i] = s
+                inFloat.get(scratch, 0, chunk)
+                if (rampingGain) {
+                    for (i in 0 until chunk) {
+                        curGain += gainStep
+                        val s = scratch[i].toDouble() * curGain
+                        bufL[i] = s
+                        bufR[i] = s
+                    }
+                    currentPreampLinear = tgtGain
+                } else if (abs(curGain - 1.0) > 1e-6) {
+                    for (i in 0 until chunk) {
+                        val s = scratch[i].toDouble() * curGain
+                        bufL[i] = s
+                        bufR[i] = s
+                    }
+                } else {
+                    for (i in 0 until chunk) {
+                        val s = scratch[i].toDouble()
+                        bufL[i] = s
+                        bufR[i] = s
+                    }
                 }
-                if (rampingGain) currentPreampLinear = tgtGain
             }
         }
     }
@@ -653,27 +703,56 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
                 val a1 = c.a1
                 val a2 = c.a2
 
-                if (channels == 2) {
-                    for (i in 0 until chunk) {
-                        val xL = bufL[i]
-                        val yL = b0 * xL + s1L
-                        s1L = b1 * xL - a1 * yL + s2L
-                        s2L = b2 * xL - a2 * yL
-                        bufL[i] = yL
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    // Hardware FMADD on ARMv8/v9: fewer FP instructions & single rounding per stage
+                    val negA1 = -a1
+                    val negA2 = -a2
+                    if (channels == 2) {
+                        for (i in 0 until chunk) {
+                            val xL = bufL[i]
+                            val yL = java.lang.Math.fma(b0, xL, s1L)
+                            s1L = java.lang.Math.fma(b1, xL, java.lang.Math.fma(negA1, yL, s2L))
+                            s2L = java.lang.Math.fma(b2, xL, negA2 * yL)
+                            bufL[i] = yL
 
-                        val xR = bufR[i]
-                        val yR = b0 * xR + s1R
-                        s1R = b1 * xR - a1 * yR + s2R
-                        s2R = b2 * xR - a2 * yR
-                        bufR[i] = yR
+                            val xR = bufR[i]
+                            val yR = java.lang.Math.fma(b0, xR, s1R)
+                            s1R = java.lang.Math.fma(b1, xR, java.lang.Math.fma(negA1, yR, s2R))
+                            s2R = java.lang.Math.fma(b2, xR, negA2 * yR)
+                            bufR[i] = yR
+                        }
+                    } else {
+                        for (i in 0 until chunk) {
+                            val xL = bufL[i]
+                            val yL = java.lang.Math.fma(b0, xL, s1L)
+                            s1L = java.lang.Math.fma(b1, xL, java.lang.Math.fma(negA1, yL, s2L))
+                            s2L = java.lang.Math.fma(b2, xL, negA2 * yL)
+                            bufL[i] = yL
+                        }
                     }
                 } else {
-                    for (i in 0 until chunk) {
-                        val xL = bufL[i]
-                        val yL = b0 * xL + s1L
-                        s1L = b1 * xL - a1 * yL + s2L
-                        s2L = b2 * xL - a2 * yL
-                        bufL[i] = yL
+                    if (channels == 2) {
+                        for (i in 0 until chunk) {
+                            val xL = bufL[i]
+                            val yL = b0 * xL + s1L
+                            s1L = b1 * xL - a1 * yL + s2L
+                            s2L = b2 * xL - a2 * yL
+                            bufL[i] = yL
+
+                            val xR = bufR[i]
+                            val yR = b0 * xR + s1R
+                            s1R = b1 * xR - a1 * yR + s2R
+                            s2R = b2 * xR - a2 * yR
+                            bufR[i] = yR
+                        }
+                    } else {
+                        for (i in 0 until chunk) {
+                            val xL = bufL[i]
+                            val yL = b0 * xL + s1L
+                            s1L = b1 * xL - a1 * yL + s2L
+                            s2L = b2 * xL - a2 * yL
+                            bufL[i] = yL
+                        }
                     }
                 }
             }
@@ -744,17 +823,20 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     }
 
     private fun packBlock(
-        out: ByteBuffer,
-        encoding: Int,
+        outShort: ShortBuffer?,
+        outFloat: FloatBuffer?,
         channels: Int,
         chunk: Int,
+        applyLimiter: Boolean,
         bufL: DoubleArray,
         bufR: DoubleArray,
     ) {
-        if (encoding == C.ENCODING_PCM_16BIT) {
-            // TPDF dithered 16-bit quantization using local Xorshift32 register
+        if (outShort != null) {
+            // TPDF dithered 16-bit quantization using local Xorshift32 register + single bulk ShortBuffer put
+            val scratch = pcmShortScratch
             var rng = ditherRng
             if (channels == 2) {
+                var idx = 0
                 for (i in 0 until chunk) {
                     rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
                     val r1 = rng
@@ -766,11 +848,13 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
                     val r3 = rng
                     val ditherR = (r2.toDouble() - r3.toDouble()) * DITHER_SCALE
 
-                    val qL = (bufL[i] * 32767.0 + ditherL).roundToInt().coerceIn(-32768, 32767).toShort()
-                    val qR = (bufR[i] * 32767.0 + ditherR).roundToInt().coerceIn(-32768, 32767).toShort()
-                    out.putShort(qL)
-                    out.putShort(qR)
+                    val sL = if (applyLimiter) limitTrueOvers(bufL[i]) else bufL[i]
+                    val sR = if (applyLimiter) limitTrueOvers(bufR[i]) else bufR[i]
+                    scratch[idx] = (sL * 32767.0 + ditherL).roundToInt().coerceIn(-32768, 32767).toShort()
+                    scratch[idx + 1] = (sR * 32767.0 + ditherR).roundToInt().coerceIn(-32768, 32767).toShort()
+                    idx += 2
                 }
+                outShort.put(scratch, 0, chunk * 2)
             } else {
                 for (i in 0 until chunk) {
                     rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
@@ -778,21 +862,30 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
                     rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
                     val r2 = rng
                     val dither = (r1.toDouble() - r2.toDouble()) * DITHER_SCALE
-                    val q = (bufL[i] * 32767.0 + dither).roundToInt().coerceIn(-32768, 32767).toShort()
-                    out.putShort(q)
+                    val s = if (applyLimiter) limitTrueOvers(bufL[i]) else bufL[i]
+                    scratch[i] = (s * 32767.0 + dither).roundToInt().coerceIn(-32768, 32767).toShort()
                 }
+                outShort.put(scratch, 0, chunk)
             }
             ditherRng = rng
-        } else {
+        } else if (outFloat != null) {
+            val scratch = pcmFloatScratch
             if (channels == 2) {
+                var idx = 0
                 for (i in 0 until chunk) {
-                    out.putFloat(bufL[i].toFloat())
-                    out.putFloat(bufR[i].toFloat())
+                    val sL = if (applyLimiter) limitTrueOvers(bufL[i]) else bufL[i]
+                    val sR = if (applyLimiter) limitTrueOvers(bufR[i]) else bufR[i]
+                    scratch[idx] = sL.toFloat()
+                    scratch[idx + 1] = sR.toFloat()
+                    idx += 2
                 }
+                outFloat.put(scratch, 0, chunk * 2)
             } else {
                 for (i in 0 until chunk) {
-                    out.putFloat(bufL[i].toFloat())
+                    val s = if (applyLimiter) limitTrueOvers(bufL[i]) else bufL[i]
+                    scratch[i] = s.toFloat()
                 }
+                outFloat.put(scratch, 0, chunk)
             }
         }
     }
