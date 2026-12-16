@@ -90,11 +90,14 @@ fun App(
     }
     val player = playerController.current
     val accentColor = LocalAppearanceSettings.current.accentColor
-    val mainImage by remember(library, accentColor) {
+    val fallbackCover = remember(library, accentColor) {
+        library?.findCoverByColor(accentColor)
+    }
+    val mainImage by remember(fallbackCover) {
         snapshotFlow {
-            player.queue?.currentSong?.cover ?: library?.findCoverByColor(accentColor)
+            player.queue?.currentSong?.cover ?: fallbackCover
         }.throttle(100.milliseconds)
-    }.collectAsState(initial = null)
+    }.collectAsState(initial = fallbackCover)
 
     MaterialTheme(
         typography = SemifusaTheme.typography,
@@ -188,9 +191,9 @@ fun App(
                                 )
                             }
                             if (!large) {
-                                val activeBottomBarPanel = pagerPanels[pagerState.currentPage]
-                                SemifusaBottomBar(
-                                    selectedPanel = activeBottomBarPanel,
+                                PagerBottomBar(
+                                    pagerState = pagerState,
+                                    pagerPanels = pagerPanels,
                                     selectPanel = selectPanel,
                                     openSettings = openSettings,
                                     closeApp = closeApp,
@@ -208,19 +211,42 @@ fun App(
 
 private fun Library.findCoverByColor(color: Triple<Double, Double, Double>?): AlbumCover? {
     return if (color == null) {
-        songs.firstOrNull()?.cover
+        albums.firstOrNull { it.cover != null }?.cover ?: songs.firstOrNull()?.cover
     } else {
         val accentColor = HSLColor.fromRgb(color)
-        songs
-            .mapNotNullTo(mutableSetOf()) { it.cover }
-            .minByOrNull {
-                val color = it.colorPalette.first().hsb()
-                // Multiplied by how important each component is
-                5 * color.hueDistance(accentColor) / 180f +
-                        (color.lightness - accentColor.lightness).absoluteValue +
-                        (color.saturation - accentColor.saturation).absoluteValue
-            }
+        val albumCovers = albums.mapNotNullTo(mutableSetOf()) { it.cover }
+        val candidates = albumCovers.ifEmpty { songs.mapNotNullTo(mutableSetOf()) { it.cover } }
+        candidates.minByOrNull {
+            val coverHsb = it.colorPalette.first().hsb()
+            // Multiplied by how important each component is
+            5 * coverHsb.hueDistance(accentColor) / 180f +
+                    (coverHsb.lightness - accentColor.lightness).absoluteValue +
+                    (coverHsb.saturation - accentColor.saturation).absoluteValue
+        }
     }
+}
+
+@Composable
+private fun PagerBottomBar(
+    pagerState: PagerState,
+    pagerPanels: List<Panel>,
+    selectPanel: (Panel) -> Unit,
+    openSettings: () -> Unit,
+    closeApp: () -> Unit,
+    player: PlayerController,
+    modifier: Modifier = Modifier,
+) {
+    val activePanel by remember(pagerState, pagerPanels) {
+        derivedStateOf { pagerPanels[pagerState.currentPage] }
+    }
+    SemifusaBottomBar(
+        selectedPanel = activePanel,
+        selectPanel = selectPanel,
+        openSettings = openSettings,
+        closeApp = closeApp,
+        player = player,
+        modifier = modifier,
+    )
 }
 
 data class LibraryExtended(
@@ -311,10 +337,16 @@ private fun MainContent(
         }
     } else {
         val parentUiActive = LocalUiActive.current
+        // Defer composing off-screen adjacent pages (Playlists/Player) until after frame 1 for faster cold start
+        var beyondPageCount by remember { mutableIntStateOf(0) }
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            beyondPageCount = 1
+        }
         HorizontalPager(
             state = pagerState,
             modifier = modifier,
-            beyondViewportPageCount = 1,
+            beyondViewportPageCount = beyondPageCount,
             key = { page -> pagerPanels[page] },
         ) { page ->
             // Gate per-page GPU/animation loops so off-screen beyondViewport pages (e.g. PlayerUI) stay idle
@@ -391,13 +423,15 @@ private fun PanelContent(
                     openSettings = openSettings,
                     closeApp = closeApp,
                 ) { libraryExtended ->
-                    val controller = SongQueueController(
-                        cs,
-                        libraryExtended.sortedLib,
-                        libraryExtended.filteredLib.songs.map { it.uniqueKey },
-                        player
-                    ) {
-                        selectLibraryTab(null)
+                    val controller = remember(cs, libraryExtended, player, selectLibraryTab) {
+                        SongQueueController(
+                            cs,
+                            libraryExtended.sortedLib,
+                            libraryExtended.filteredLib.songs.map { it.uniqueKey },
+                            player
+                        ) {
+                            selectLibraryTab(null)
+                        }
                     }
                     LibraryHeader(
                         modifier = Modifier.fillMaxSize().statusBarsPadding(),

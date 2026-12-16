@@ -132,10 +132,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         AppContextHolder.appContext = applicationContext
         AppState.activeActivity = this
-        AudioOutputMonitor.start()
-        io.github.felipepf.semifusa.data.PlaylistManager.loadPlaylists()
-        AppUpdateManager.schedulePeriodicChecks(applicationContext)
         AppState.appScope.launch(Dispatchers.IO) {
+            AudioOutputMonitor.start()
+            io.github.felipepf.semifusa.data.PlaylistManager.loadPlaylists()
+            AppUpdateManager.schedulePeriodicChecks(applicationContext)
             AppUpdateManager.cleanupOldUpdateApks(applicationContext)
             delay(2500L)
             AppUpdateManager.checkAutomaticallyIfDue(applicationContext)
@@ -217,7 +217,10 @@ class MainActivity : ComponentActivity() {
             }
 
             val currentLang by Preferences.appLanguage.state
+            var appliedLang by remember { mutableStateOf(currentLang) }
             LaunchedEffect(currentLang) {
+                if (currentLang == appliedLang) return@LaunchedEffect
+                appliedLang = currentLang
                 val locale = if (currentLang.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(currentLang)
                 Locale.setDefault(locale)
                 val config = Configuration(resources.configuration)

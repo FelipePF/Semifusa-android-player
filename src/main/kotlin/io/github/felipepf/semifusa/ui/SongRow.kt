@@ -47,6 +47,8 @@ fun SongRow(
     showArtistInfo: Boolean = true,
     showAlbumCover: Boolean = showAlbumInfo,
     controller: SongQueueController,
+    showTrackNumberPref: Boolean? = null,
+    showTrackDurationPref: Boolean? = null,
 ) {
     val player = playerController.current
     val isCurrentSong by remember(player, item.song.uniqueKey) {
@@ -62,6 +64,8 @@ fun SongRow(
         showArtistInfo = showArtistInfo,
         showAlbumCover = showAlbumCover,
         controller = controller,
+        showTrackNumberPref = showTrackNumberPref,
+        showTrackDurationPref = showTrackDurationPref,
         play = { shuffle ->
             controller.play(item.song, shuffle)
         },
@@ -78,6 +82,8 @@ fun SongRow(
     showArtistInfo: Boolean = true,
     showAlbumCover: Boolean = showAlbumInfo,
     controller: SongQueueController,
+    showTrackNumberPref: Boolean? = null,
+    showTrackDurationPref: Boolean? = null,
 ) {
     val player = playerController.current
     val isCurrentSong by remember(player, item.indexInQueue) {
@@ -93,6 +99,8 @@ fun SongRow(
         showArtistInfo = showArtistInfo,
         showAlbumCover = showAlbumCover,
         controller = controller,
+        showTrackNumberPref = showTrackNumberPref,
+        showTrackDurationPref = showTrackDurationPref,
         play = { shuffle ->
             controller.playQueued(item.song, item.indexInQueue, shuffle)
         },
@@ -127,11 +135,13 @@ private fun BaseSongRow(
     showArtistInfo: Boolean,
     showAlbumCover: Boolean,
     controller: SongQueueController,
+    showTrackNumberPref: Boolean?,
+    showTrackDurationPref: Boolean?,
     play: (shuffle: Boolean?) -> Unit,
 ) {
     val player = playerController.current
-    val showTrackNumberPref by Preferences.showTrackNumber.state
-    val showTrackDurationPref by Preferences.showTrackDuration.state
+    val effectiveShowTrackNumber = showTrackNumberPref ?: Preferences.showTrackNumber.state.value
+    val effectiveShowTrackDuration = showTrackDurationPref ?: Preferences.showTrackDuration.state.value
     val context = LocalContext.current
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showSelectPlaylistDialog by remember { mutableStateOf(false) }
@@ -299,12 +309,7 @@ private fun BaseSongRow(
             },
         )
     }) { openMenu ->
-        Surface(
-            modifier = modifier,
-            shape = MaterialTheme.shapes.small,
-            color = if (isCurrentSong) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-            shadowElevation = if (isCurrentSong) 2.dp else 0.dp,
-        ) {
+        val rowContent: @Composable () -> Unit = {
             Row(
                 Modifier.combinedClickable(
                     onClick = { play(null) },
@@ -313,7 +318,7 @@ private fun BaseSongRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (showTrackNumber && showTrackNumberPref) {
+                if (showTrackNumber && effectiveShowTrackNumber) {
                     val maxDigits = maxTrackNumber?.digits() ?: 0
                     SingleLineText(
                         song.track?.toString().orEmpty().padStart(maxDigits, ' '),
@@ -340,9 +345,8 @@ private fun BaseSongRow(
                             }
                         }
                     )
-                }
-                Box(Modifier.height(24.dp).animateContentSize()) {
-                    if (isCurrentSong && !showAlbumCover) {
+                } else if (isCurrentSong) {
+                    Box(Modifier.height(24.dp)) {
                         SmallFakeSpectrometers(
                             Modifier.size(24.dp),
                             player,
@@ -370,13 +374,28 @@ private fun BaseSongRow(
                 } else {
                     Text(song.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 }
-                if (showTrackDurationPref) {
+                if (effectiveShowTrackDuration) {
                     SingleLineText(
                         song.formattedLength,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+            }
+        }
+
+        // Only wrap active row in Surface (rounded clip + shadow); inactive rows avoid 1 GPU clip-path per row
+        if (isCurrentSong) {
+            Surface(
+                modifier = modifier,
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shadowElevation = 2.dp,
+                content = rowContent,
+            )
+        } else {
+            Box(modifier = modifier) {
+                rowContent()
             }
         }
     }

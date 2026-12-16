@@ -74,35 +74,37 @@ object AudioLabManager {
     }
 
     private val emptySnapshot = AudioLabSnapshot()
-    // Triple-buffered snapshot pool: 3 distinct object references rotated per frame -> 0 allocations at 60 FPS
-    private val snapshotPool = Array(3) { AudioLabSnapshot() }
+    // Lazily allocated triple-buffered snapshot pool & FFT/ring buffers -> 0 allocations & 0 trig math at cold start
+    @Volatile
+    private var labInitialized = false
+    private val snapshotPool by lazy(LazyThreadSafetyMode.NONE) { Array(3) { AudioLabSnapshot() } }
     private var poolIndex = 0
     private var frameCounter = 0L
 
     private val _snapshotFlow = MutableStateFlow(emptySnapshot)
     val snapshotFlow: StateFlow<AudioLabSnapshot> = _snapshotFlow.asStateFlow()
 
-    // Pre-allocated circular sample buffers
-    private val ringLeft = FloatArray(RING_SIZE)
-    private val ringRight = FloatArray(RING_SIZE)
+    // Pre-allocated circular sample buffers (lazily allocated on first Audio Lab open)
+    private val ringLeft by lazy(LazyThreadSafetyMode.NONE) { FloatArray(RING_SIZE) }
+    private val ringRight by lazy(LazyThreadSafetyMode.NONE) { FloatArray(RING_SIZE) }
     @Volatile
     private var writeHead = 0
     @Volatile
     private var currentSampleRate = 48000
 
     // FFT pre-allocated buffers and lookup tables
-    private val fftWindow = FloatArray(FFT_SIZE)
-    private val bitRev = IntArray(FFT_SIZE)
-    private val cosTable = FloatArray(FFT_SIZE / 2)
-    private val sinTable = FloatArray(FFT_SIZE / 2)
-    private val fftReal = FloatArray(FFT_SIZE)
-    private val fftImag = FloatArray(FFT_SIZE)
+    private val fftWindow by lazy(LazyThreadSafetyMode.NONE) { FloatArray(FFT_SIZE) }
+    private val bitRev by lazy(LazyThreadSafetyMode.NONE) { IntArray(FFT_SIZE) }
+    private val cosTable by lazy(LazyThreadSafetyMode.NONE) { FloatArray(FFT_SIZE / 2) }
+    private val sinTable by lazy(LazyThreadSafetyMode.NONE) { FloatArray(FFT_SIZE / 2) }
+    private val fftReal by lazy(LazyThreadSafetyMode.NONE) { FloatArray(FFT_SIZE) }
+    private val fftImag by lazy(LazyThreadSafetyMode.NONE) { FloatArray(FFT_SIZE) }
 
     // Spectrum decay buffer for smooth analog ballistics
-    private val decayedBands = FloatArray(SPECTRUM_BANDS)
+    private val decayedBands by lazy(LazyThreadSafetyMode.NONE) { FloatArray(SPECTRUM_BANDS) }
 
     // Dynamic log band boundaries (recomputed whenever sampleRate changes)
-    private val bandBinIndices = IntArray(SPECTRUM_BANDS + 1)
+    private val bandBinIndices by lazy(LazyThreadSafetyMode.NONE) { IntArray(SPECTRUM_BANDS + 1) }
     private var lastBinSampleRate = -1
 
     // Cached pre-normalized biquad coefficients for 3-band Waveform Split
@@ -123,11 +125,24 @@ object AudioLabManager {
     private var analysisJob: Job? = null
 
     // Pre-allocated scratch analysis buffers (eliminates GC churn at 60 FPS)
-    private val rawL = FloatArray(FFT_SIZE)
-    private val rawR = FloatArray(FFT_SIZE)
-    private val warmupMono = FloatArray(WARMUP_POINTS)
+    private val rawL by lazy(LazyThreadSafetyMode.NONE) { FloatArray(FFT_SIZE) }
+    private val rawR by lazy(LazyThreadSafetyMode.NONE) { FloatArray(FFT_SIZE) }
+    private val warmupMono by lazy(LazyThreadSafetyMode.NONE) { FloatArray(WARMUP_POINTS) }
 
-    init {
+    @Synchronized
+    private fun ensureLabInitialized() {
+        if (labInitialized) return
+        // Touch lazy arrays so audio thread never races on lazy initialization
+        ringLeft
+        ringRight
+        snapshotPool
+        decayedBands
+        rawL
+        rawR
+        warmupMono
+        fftReal
+        fftImag
+
         // 1. Precompute Hanning window
         for (i in 0 until FFT_SIZE) {
             fftWindow[i] = (0.5 * (1.0 - cos(2.0 * Math.PI * i / (FFT_SIZE - 1)))).toFloat()
@@ -156,8 +171,9 @@ object AudioLabManager {
         }
 
         // 4. Initialize log band index mapping & waveform split filter coeffs for default 48 kHz
-        ensureBandBinIndices(48000)
-        ensureWaveformFilterCoeffs(48000)
+        ensureBandBinIndices(currentSampleRate)
+        ensureWaveformFilterCoeffs(currentSampleRate)
+        labInitialized = true
     }
 
     private fun ensureBandBinIndices(sampleRate: Int) {
@@ -226,6 +242,9 @@ object AudioLabManager {
     @Synchronized
     fun setActive(active: Boolean) {
         if (isActive == active) return
+        if (active) {
+            ensureLabInitialized()
+        }
         isActive = active
         audioProcessor?.isLabCapturing = isActive || isCoverReactionActive
 
@@ -260,9 +279,11 @@ object AudioLabManager {
 
     @Synchronized
     fun clear() {
-        ringLeft.fill(0f)
-        ringRight.fill(0f)
-        decayedBands.fill(0f)
+        if (labInitialized) {
+            ringLeft.fill(0f)
+            ringRight.fill(0f)
+            decayedBands.fill(0f)
+        }
         writeHead = 0
         coverBassEnergy = 0f
         coverLpState = 0f

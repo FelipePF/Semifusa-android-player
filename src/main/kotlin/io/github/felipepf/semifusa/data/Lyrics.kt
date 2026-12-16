@@ -82,17 +82,23 @@ data class LrcFile(
             return if (mm < 0 || content == null) {
                 null
             } else {
-                val ios = tagValue.indexOf('.')
-                val startMs = if (ios >= 0) {
-                    val ss = tagValue.toPositiveIntOrMinusOne(end = ios).takeIfPositive { return null }
-                    val xx = tagValue.toPositiveIntOrMinusOne(start = ios + 1).takeIfPositive { 0 }
-                    mm * 60 * 1000 + ss * 1000 + (xx * 10) - offsetMs
+                val sep = tagValue.indexOf('.').let { if (it >= 0) it else tagValue.indexOf(',') }
+                val startMs = if (sep >= 0) {
+                    val ss = tagValue.toPositiveIntOrMinusOne(end = sep).takeIfPositive { return null }
+                    val fracStr = tagValue.substring(sep + 1).trim().takeWhile { it.isDigit() }
+                    val fracMs = when (fracStr.length) {
+                        0 -> 0
+                        1 -> (fracStr.toIntOrNull() ?: 0) * 100
+                        2 -> (fracStr.toIntOrNull() ?: 0) * 10
+                        else -> fracStr.substring(0, 3).toIntOrNull() ?: 0
+                    }
+                    mm * 60 * 1000 + ss * 1000 + fracMs - offsetMs
                 } else {
                     val ss = tagValue.toPositiveIntOrMinusOne().takeIfPositive { return null }
                     mm * 60 * 1000 + ss * 1000 - offsetMs
                 }
                 Lyrics.Synchronized.Line(
-                    startMs.milliseconds,
+                    startMs.coerceAtLeast(0).milliseconds,
                     content,
                 )
             }
@@ -122,35 +128,43 @@ data class LrcFile(
 
         private const val BOM = '\uFEFF'
 
-        private fun parseEntry(lyrics: String, start: Int, end: Int): Entry? {
-            var tagStart = start
-            while (tagStart < end && (lyrics[tagStart].isWhitespace() || lyrics[tagStart] == BOM)) {
-                tagStart++
+        private fun parseLineEntries(lyrics: String, start: Int, end: Int, out: MutableList<Entry>) {
+            var pos = start
+            while (pos < end && (lyrics[pos].isWhitespace() || lyrics[pos] == BOM)) {
+                pos++
             }
-            if (tagStart == end) return null
+            if (pos >= end) return
 
-            if (lyrics[tagStart] != '[') {
-                throw ParseException("Line '${lyrics.subSequence(start, end)}' doesn't match", 0)
+            // Skip JSON credit/metadata lines occasionally included by providers like NetEase
+            if (lyrics[pos] == '{') return
+
+            if (lyrics[pos] != '[') return
+
+            val tags = ArrayList<Pair<String, String>>(2)
+            while (pos < end && lyrics[pos] == '[') {
+                val tagEnd = lyrics.indexOf(']', pos + 1)
+                if (tagEnd < 0 || tagEnd >= end) break
+                val colon = lyrics.indexOf(':', pos + 1)
+                if (colon > pos && colon < tagEnd) {
+                    val key = lyrics.substringTrimmed(pos + 1, colon)
+                    val value = lyrics.substringTrimmed(colon + 1, tagEnd)
+                    tags.add(key to value)
+                }
+                pos = tagEnd + 1
             }
 
-            val colon = lyrics.indexOf(':', tagStart + 1)
-            val tagEnd = lyrics.indexOf(']', colon + 1)
+            if (tags.isEmpty()) return
 
-            if (colon !in 0..<end || tagEnd !in 0..<end) {
-                throw ParseException("Line '${lyrics.subSequence(start, end)}' doesn't match", 0)
+            val content = lyrics.substringTrimmed(pos, end).ifEmpty { null }
+            for ((key, value) in tags) {
+                out += Entry(key, value, content)
             }
-
-            return Entry(
-                lyrics.substringTrimmed(start + 1, colon),
-                lyrics.substringTrimmed(colon + 1, tagEnd),
-                lyrics.substringTrimmed(tagEnd + 1, end).ifEmpty { null },
-            )
         }
 
         fun of(lyrics: String): LrcFile {
             val entries = ArrayList<Entry>(lyrics.countAllLines())
             lyrics.forAllLines { start, end ->
-                parseEntry(lyrics, start, end)?.let { entries += it }
+                parseLineEntries(lyrics, start, end, entries)
             }
             if (entries.isEmpty()) {
                 throw ParseException("Empty Lrc", 0)

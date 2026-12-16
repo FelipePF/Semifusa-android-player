@@ -127,15 +127,17 @@ data class Song(
     val artist get() = album.artist
     override val uniqueKey: SongKey = SongKey(file)
 
-    private val hashCode = super.hashCode()
-    override fun hashCode() = hashCode
+    private val cachedHashCode: Int by lazy(LazyThreadSafetyMode.PUBLICATION) { super.hashCode() }
+    override fun hashCode() = cachedHashCode
     override fun equals(other: Any?): Boolean {
-        return other is Song && hashCode == other.hashCode && super.equals(other)
+        if (this === other) return true
+        return other is Song && cachedHashCode == other.cachedHashCode && super.equals(other)
     }
 
-    // Precomputed single search hay-stack (title + album + artist, lowercase & accent-stripped)
-    private val normalizedSearchText: String =
+    // Lazily computed search hay-stack (only materialized when user actually searches -> 0 CPU at cold start)
+    private val normalizedSearchText: String by lazy(LazyThreadSafetyMode.PUBLICATION) {
         "${normalizeForSearch(title)}\n${normalizeForSearch(album.title)}\n${normalizeForSearch(artist.name)}"
+    }
 
     private fun matchesNormalized(normalizedToken: String): Boolean {
         return normalizedSearchText.indexOf(normalizedToken) >= 0
@@ -157,18 +159,18 @@ data class Library(
     val playlists: List<Playlist>,
     val songsByAlbum: Map<Album, List<Song>> = songs.groupBy { it.album },
     val songsByArtist: Map<Artist, List<Song>> = songs.groupBy { it.artist },
+    val stats: SongCollectionStats = SongCollectionStats.of(songs),
+    val songsByKey: Map<SongKey, Song> = songs.associateBy { it.uniqueKey },
 ) {
-    val stats = SongCollectionStats.of(songs)
-    val songsByKey: Map<SongKey, Song> = songs.associateBy { it.uniqueKey }
-
-    private val hashCode = super.hashCode()
+    private val cachedHashCode: Int by lazy(LazyThreadSafetyMode.PUBLICATION) { super.hashCode() }
 
     override fun hashCode(): Int {
-        return hashCode
+        return cachedHashCode
     }
 
     override fun equals(other: Any?): Boolean {
-        return other is Library && other.hashCode == hashCode && super.equals(other)
+        if (this === other) return true
+        return other is Library && other.cachedHashCode == cachedHashCode && super.equals(other)
     }
 
     fun filter(artist: ArtistKey?, album: AlbumKey?, playlist: PlaylistKey?, query: String): Library {
@@ -223,6 +225,8 @@ data class Library(
             albums = newAlbums,
             artists = newArtists,
             playlists = playlists,
+            stats = stats,
+            songsByKey = songsByKey,
         )
     }
 

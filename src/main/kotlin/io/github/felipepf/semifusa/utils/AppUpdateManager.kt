@@ -47,6 +47,7 @@ data class AppReleaseInfo(
     val releaseNotes: String,
     val releaseUrl: String,
     val apkDownloadUrl: String?,
+    val isUpdateAvailable: Boolean = true,
 )
 
 sealed class UpdateCheckState {
@@ -57,6 +58,7 @@ sealed class UpdateCheckState {
         val currentVersion: String,
         val latestVersion: String?,
         val releaseNotes: String?,
+        val release: AppReleaseInfo? = null,
     ) : UpdateCheckState()
     data class Error(val message: String) : UpdateCheckState()
 }
@@ -79,6 +81,7 @@ object AppUpdateManager {
     private const val REPO_NAME = BuildConfig.GITHUB_REPO
     private const val LATEST_RELEASE_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest"
     private const val RELEASES_LIST_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases?per_page=1"
+    private const val RELEASES_RECENT_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases?per_page=10"
     private const val RELEASES_WEB_URL = "https://github.com/$REPO_OWNER/$REPO_NAME/releases"
 
     private const val CONNECT_TIMEOUT_MS = 7000
@@ -341,14 +344,27 @@ object AppUpdateManager {
                         }
                         newState
                     } else {
+                        val matchedRelease = if (
+                            normalizeVersion(release.latestVersion)
+                                .equals(normalizeVersion(currentVersion), ignoreCase = true)
+                        ) {
+                            release
+                        } else {
+                            withContext(Dispatchers.IO) {
+                                fetchReleaseForVersion(currentVersion)
+                            } ?: release
+                        }
+                        val currentRelease = matchedRelease.copy(isUpdateAvailable = false)
                         val upToDate = UpdateCheckState.UpToDate(
                             currentVersion = currentVersion,
-                            latestVersion = release.latestVersion,
-                            releaseNotes = release.releaseNotes.takeIf { it.isNotBlank() },
+                            latestVersion = currentRelease.latestVersion,
+                            releaseNotes = currentRelease.releaseNotes.takeIf { it.isNotBlank() },
+                            release = currentRelease,
                         )
                         _state.value = upToDate
                         if (isManual) {
-                            postUpToDateNotification(appCtx, currentVersion, release.releaseNotes)
+                            _dialogRelease.value = currentRelease
+                            postUpToDateNotification(appCtx, currentVersion, currentRelease.releaseNotes)
                         }
                         upToDate
                     }
@@ -458,6 +474,29 @@ object AppUpdateManager {
         }
 
         return FetchResult.Failure(latestResp.error ?: "HTTP ${latestResp.code}")
+    }
+
+    private fun fetchReleaseForVersion(currentVersion: String): AppReleaseInfo? {
+        val targetNorm = normalizeVersion(currentVersion)
+        if (targetNorm.isEmpty()) return null
+        val resp = httpGet(RELEASES_RECENT_API, currentVersion)
+        if (resp.code != 200 || resp.body == null) return null
+        return try {
+            val arr = JSONArray(resp.body)
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val parsed = parseReleaseJson(obj, currentVersion) ?: continue
+                if (
+                    normalizeVersion(parsed.latestVersion).equals(targetNorm, ignoreCase = true) ||
+                    normalizeVersion(parsed.tagName).equals(targetNorm, ignoreCase = true)
+                ) {
+                    return parsed
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private data class HttpResponse(val code: Int, val body: String?, val error: String? = null)

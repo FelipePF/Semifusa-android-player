@@ -26,8 +26,10 @@ fun BigSongRow(
     showAlbumCover: Boolean = showAlbumInfo,
     sidePanelPadding: Dp = 16.dp,
     songs: List<Song>,
-    sideOffset: Int,
+    sideOffset: () -> Int,
     controller: SongQueueController,
+    showTrackNumberPref: Boolean? = null,
+    showTrackDurationPref: Boolean? = null,
     sideContent: @Composable () -> Unit
 ) {
     val sidePanelW = 128.dp + 32.dp
@@ -60,6 +62,8 @@ fun BigSongRow(
                             showArtistInfo = showArtistInfo,
                             showAlbumCover = showAlbumCover,
                             controller = controller,
+                            showTrackNumberPref = showTrackNumberPref,
+                            showTrackDurationPref = showTrackDurationPref,
                         )
                     }
                 }
@@ -71,7 +75,7 @@ fun BigSongRow(
 
 @Composable
 private fun SidePanel(
-    sideOffset: Int,
+    sideOffset: () -> Int,
     sideContent: @Composable () -> Unit,
     mainContent: @Composable () -> Unit,
 ) {
@@ -102,7 +106,7 @@ private fun SidePanel(
             maxOf((sidePlaceable?.height ?: 0), mainPlaceable.height)
         ) {
             if (sidePlaceable != null) {
-                val offset = sideOffset
+                val offset = sideOffset()
                     .coerceAtMost(mainPlaceable.height - sidePlaceable.height)
                     .coerceAtLeast(0)
                 sidePlaceable.place(0, offset)

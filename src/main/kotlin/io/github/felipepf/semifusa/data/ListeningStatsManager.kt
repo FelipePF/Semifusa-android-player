@@ -167,29 +167,27 @@ object ListeningStatsManager {
             artist = sanitizeField(song.artist.name),
             album = sanitizeField(song.album.title),
         )
-        synchronized(lock) {
-            ensureLoadedLocked()
-            events.add(event)
-            summaryCache.clear()
-            _version.value = _version.value + 1L
-        }
         ioScope.launch {
-            val file = statsFile() ?: return@launch
-            try {
-                val line = buildString(128) {
-                    append(event.timestampMs).append('\t')
-                    append(event.durationMs).append('\t')
-                    append(if (event.countedPlay) '1' else '0').append('\t')
-                    append(event.songKey).append('\t')
-                    append(event.title).append('\t')
-                    append(event.artist).append('\t')
-                    append(event.album).append('\n')
-                }
-                synchronized(lock) {
+            synchronized(lock) {
+                ensureLoadedLocked()
+                events.add(event)
+                summaryCache.clear()
+                _version.value = _version.value + 1L
+                val file = statsFile() ?: return@launch
+                try {
+                    val line = buildString(128) {
+                        append(event.timestampMs).append('\t')
+                        append(event.durationMs).append('\t')
+                        append(if (event.countedPlay) '1' else '0').append('\t')
+                        append(event.songKey).append('\t')
+                        append(event.title).append('\t')
+                        append(event.artist).append('\t')
+                        append(event.album).append('\n')
+                    }
                     file.appendText(line, StandardCharsets.UTF_8)
+                } catch (e: Exception) {
+                    logger.warn(e) { "Failed to persist listening event" }
                 }
-            } catch (e: Exception) {
-                logger.warn(e) { "Failed to persist listening event" }
             }
         }
     }

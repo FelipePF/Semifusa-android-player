@@ -46,6 +46,25 @@ enum class HeadsetButtonAction(val labelRes: StringResource) {
     NONE(Res.string.headset_action_none),
 }
 
+enum class HeadsetDisconnectAction(
+    val labelRes: StringResource,
+    val descRes: StringResource,
+) {
+    PAUSE(Res.string.headset_disconnect_pause, Res.string.headset_disconnect_pause_desc),
+    PAUSE_AND_REWIND(Res.string.headset_disconnect_pause_rewind, Res.string.headset_disconnect_pause_rewind_desc),
+    CONTINUE(Res.string.headset_disconnect_continue, Res.string.headset_disconnect_continue_desc),
+    CONTINUE_LOWER_VOLUME(Res.string.headset_disconnect_continue_lower, Res.string.headset_disconnect_continue_lower_desc),
+}
+
+enum class HeadsetConnectAction(
+    val labelRes: StringResource,
+    val descRes: StringResource,
+) {
+    DO_NOTHING(Res.string.headset_connect_do_nothing, Res.string.headset_connect_do_nothing_desc),
+    RESUME_IF_PAUSED_BY_DISCONNECT(Res.string.headset_connect_resume_smart, Res.string.headset_connect_resume_smart_desc),
+    ALWAYS_RESUME(Res.string.headset_connect_always_resume, Res.string.headset_connect_always_resume_desc),
+}
+
 enum class UpdateCheckFrequency(
     val intervalMs: Long,
     val titleRes: StringResource,
@@ -257,6 +276,13 @@ object Preferences {
         }
     )
 
+    val showTotalDurationInPlayer = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("show_total_duration_in_player", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("show_total_duration_in_player", value)?.apply()
+        }
+    )
+
     val libraryAlbumGridMode = PreferenceContainer(
         read = { sharedPrefs?.getBoolean("library_album_grid_mode", false) ?: false },
         write = { value ->
@@ -329,6 +355,63 @@ object Preferences {
         read = { readHeadsetAction("headset_prev_button_action", HeadsetButtonAction.RESTART_OR_PREVIOUS) },
         write = { value ->
             sharedPrefs?.edit()?.putString("headset_prev_button_action", value.name)?.apply()
+        }
+    )
+
+    val headsetDisconnectAction = PreferenceContainer(
+        read = {
+            val raw = sharedPrefs?.getString("headset_disconnect_action", null)
+            HeadsetDisconnectAction.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+                ?: HeadsetDisconnectAction.PAUSE
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_disconnect_action", value.name)?.apply()
+        }
+    )
+
+    val headsetConnectAction = PreferenceContainer(
+        read = {
+            val raw = sharedPrefs?.getString("headset_connect_action", null)
+            HeadsetConnectAction.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+                ?: HeadsetConnectAction.DO_NOTHING
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("headset_connect_action", value.name)?.apply()
+        }
+    )
+
+    val headsetAutoApplyBluetooth = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("headset_auto_apply_bluetooth", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("headset_auto_apply_bluetooth", value)?.apply()
+        }
+    )
+
+    val headsetAutoApplyWired = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("headset_auto_apply_wired", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("headset_auto_apply_wired", value)?.apply()
+        }
+    )
+
+    val headsetResumeFadeIn = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("headset_resume_fade_in", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("headset_resume_fade_in", value)?.apply()
+        }
+    )
+
+    val headsetSafeVolumeEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("headset_safe_volume_enabled", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("headset_safe_volume_enabled", value)?.apply()
+        }
+    )
+
+    val headsetSafeVolumePercent = PreferenceContainer(
+        read = { (sharedPrefs?.getInt("headset_safe_volume_percent", 60) ?: 60).coerceIn(20, 100) },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("headset_safe_volume_percent", value.coerceIn(20, 100))?.apply()
         }
     )
 

@@ -24,7 +24,9 @@ import io.github.felipepf.semifusa.utils.FadeIn
 import io.github.felipepf.semifusa.utils.Preferences
 import io.github.felipepf.semifusa.utils.createBlurredBackgroundBitmap
 import io.github.felipepf.semifusa.utils.createProgressiveBlurredBitmap
+import io.github.felipepf.semifusa.utils.hsb
 import io.github.felipepf.semifusa.utils.loadCustomBackgroundBitmap
+import io.github.felipepf.semifusa.utils.palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -52,12 +54,90 @@ private val screenCoverCache = object : android.util.LruCache<ScreenCoverCacheKe
 // Tiny 48x48 pre-blurred textures (~9 KB each, 16 entries max ≈ 144 KB total VRAM)
 private val blurredBackgroundCache = android.util.LruCache<AlbumCover, ImageBitmap>(16)
 
-// Custom background image cache (sharp source bitmap + quantized blurred variant)
+// Custom background image cache (sharp source bitmap + quantized blurred variant + derived wallpaper theme)
 @Volatile
 private var cachedCustomBgPath: String = ""
 @Volatile
 private var cachedCustomBgSharp: Bitmap? = null
 private val customBgBlurredCache = android.util.LruCache<String, ImageBitmap>(6)
+
+internal data class CustomWallpaperThemeData(
+    val blurredTexture: ImageBitmap,
+    val colorScheme: SemifusaTheme.ColorSchemeContainer,
+    val surfaceTintColor: Color,
+)
+
+@Volatile
+private var cachedCustomBgThemePath: String = ""
+@Volatile
+private var cachedCustomBgThemeData: CustomWallpaperThemeData? = null
+
+@Composable
+internal fun rememberCustomWallpaperTheme(path: String): CustomWallpaperThemeData? {
+    var themeData by remember(path) {
+        mutableStateOf(
+            if (path.isNotBlank() && cachedCustomBgThemePath == path) cachedCustomBgThemeData else null
+        )
+    }
+
+    LaunchedEffect(path) {
+        if (path.isBlank()) {
+            themeData = null
+            return@LaunchedEffect
+        }
+        if (cachedCustomBgThemePath == path && cachedCustomBgThemeData != null) {
+            themeData = cachedCustomBgThemeData
+            return@LaunchedEffect
+        }
+        val computed = withContext(Dispatchers.Default) {
+            val sharp = if (cachedCustomBgPath == path && cachedCustomBgSharp != null) {
+                cachedCustomBgSharp
+            } else {
+                withContext(Dispatchers.IO) {
+                    loadCustomBackgroundBitmap(path)
+                }?.also { loaded ->
+                    cachedCustomBgPath = path
+                    cachedCustomBgSharp = loaded
+                    customBgBlurredCache.evictAll()
+                }
+            } ?: return@withContext null
+
+            val blurred = createBlurredBackgroundBitmap(sharp, targetSize = 48, radius = 6).asImageBitmap()
+            val palette = try {
+                blurred.palette(4, reduction = 1)
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            val hslPalette = palette.map { it.hsb() }
+            val scheme = if (hslPalette.isNotEmpty()) {
+                SemifusaTheme.colorScheme(hslPalette)
+            } else {
+                SemifusaTheme.colorScheme(listOf(Color(0xFF8E8E93).hsb()))
+            }
+            val dominant = hslPalette.firstOrNull()
+            val tint = if (dominant != null) {
+                dominant.copy(
+                    saturation = (dominant.saturation * 0.65f).coerceIn(0.08f, 0.48f),
+                    lightness = (dominant.lightness * 0.28f).coerceIn(0.09f, 0.22f),
+                ).color
+            } else {
+                Color(0xFF1C1C1E)
+            }
+            CustomWallpaperThemeData(
+                blurredTexture = blurred,
+                colorScheme = scheme,
+                surfaceTintColor = tint,
+            )
+        }
+        if (computed != null) {
+            cachedCustomBgThemePath = path
+            cachedCustomBgThemeData = computed
+            themeData = computed
+        }
+    }
+
+    return themeData
+}
 
 @Composable
 internal fun CustomBackgroundImage(
@@ -204,6 +284,25 @@ fun AlbumCoverContent(
     alignment: Alignment = Alignment.Center,
     modifier: Modifier = Modifier,
 ) {
+    // Fast-path for list/queue/mini-player thumbnails: bypass BoxWithConstraints subcomposition,
+    // LaunchedEffect, FadeIn transition, and GPU mipmap generation while keeping full ARGB_8888 quality.
+    if (fullResolutionSource == null) {
+        if (cover != null) {
+            Image(
+                bitmap = cover.previewImage,
+                contentDescription = null,
+                modifier = modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                alignment = alignment,
+                filterQuality = FilterQuality.Low,
+                colorFilter = colorFilter,
+            )
+        } else {
+            Box(modifier)
+        }
+        return
+    }
+
     BoxWithConstraints(modifier) {
         val targetW = if (matchScreenPixels) {
             ((constraints.maxWidth + 31) and 31.inv()).coerceAtLeast(32)

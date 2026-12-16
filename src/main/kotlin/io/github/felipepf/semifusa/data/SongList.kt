@@ -57,10 +57,13 @@ data class SongListOptions(
     }
 
     fun adjust(library: Library?): SongListOptions {
+        if (artistFilter == null && albumFilter == null && playlistFilter == null) {
+            return this
+        }
         return copy(
-            artistFilter = library?.artists?.singleOrNull { it.uniqueKey == artistFilter }?.uniqueKey,
-            albumFilter = library?.albums?.singleOrNull { it.uniqueKey == albumFilter }?.uniqueKey,
-            playlistFilter = library?.playlists?.singleOrNull { it.uniqueKey == playlistFilter }?.uniqueKey,
+            artistFilter = artistFilter?.let { af -> library?.artists?.singleOrNull { it.uniqueKey == af }?.uniqueKey },
+            albumFilter = albumFilter?.let { al -> library?.albums?.singleOrNull { it.uniqueKey == al }?.uniqueKey },
+            playlistFilter = playlistFilter?.let { pl -> library?.playlists?.singleOrNull { it.uniqueKey == pl }?.uniqueKey },
         )
     }
 }

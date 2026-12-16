@@ -71,8 +71,9 @@ sealed interface AlbumCover {
         val precomputedPalette: List<Color>? = null,
     ) : AlbumCover {
         override val colorPalette: List<Color> = precomputedPalette ?: previewImage.palette(4)
-        override val colorScheme: SemifusaTheme.ColorSchemeContainer =
+        override val colorScheme: SemifusaTheme.ColorSchemeContainer by lazy(LazyThreadSafetyMode.PUBLICATION) {
             SemifusaTheme.colorScheme(colorPalette.map { it.hsb() })
+        }
 
         override suspend fun decodeFullImage(
             song: Song,
@@ -101,8 +102,9 @@ sealed interface AlbumCover {
         val precomputedPalette: List<Color>? = null,
     ) : AlbumCover {
         override val colorPalette: List<Color> = precomputedPalette ?: previewImage.palette(4)
-        override val colorScheme: SemifusaTheme.ColorSchemeContainer =
+        override val colorScheme: SemifusaTheme.ColorSchemeContainer by lazy(LazyThreadSafetyMode.PUBLICATION) {
             SemifusaTheme.colorScheme(colorPalette.map { it.hsb() })
+        }
 
         override suspend fun decodeFullImage(
             song: Song,
@@ -152,8 +154,9 @@ sealed interface AlbumCover {
         precomputedPalette: List<Color>? = null,
     ) : AlbumCover {
         override val colorPalette: List<Color> = precomputedPalette ?: previewImage.palette(4)
-        override val colorScheme: SemifusaTheme.ColorSchemeContainer =
+        override val colorScheme: SemifusaTheme.ColorSchemeContainer by lazy(LazyThreadSafetyMode.PUBLICATION) {
             SemifusaTheme.colorScheme(colorPalette.map { it.hsb() })
+        }
 
         fun getRawBytes(song: Song): ByteArray? = extractHighResCoverBytes(song)
 

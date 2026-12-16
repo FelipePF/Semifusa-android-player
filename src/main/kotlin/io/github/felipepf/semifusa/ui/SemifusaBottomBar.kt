@@ -51,6 +51,8 @@ fun SemifusaBottomBar(
     val useSystemDecorations by Preferences.useSystemDecorations.state
     val theme by Preferences.theme.state
     val isAmoled = theme == SemifusaTheme.UserPreference.AMOLED
+    val isCustomImage = theme == SemifusaTheme.UserPreference.CUSTOM_IMAGE
+    val customBgPath by Preferences.customBackgroundImagePath.state
     val cs = rememberCoroutineScope()
 
     val currentSong = player.queue?.currentSong
@@ -64,23 +66,50 @@ fun SemifusaBottomBar(
     )
     val islandShape = RoundedCornerShape(cornerRadius)
 
+    val customWallpaperTheme = if (isCustomImage) rememberCustomWallpaperTheme(customBgPath) else null
+    val effectiveColorScheme = if (isCustomImage && customWallpaperTheme != null) {
+        customWallpaperTheme.colorScheme.dark
+    } else {
+        MaterialTheme.colorScheme
+    }
+
     val coverColor = currentSong?.cover?.colorScheme?.auto()?.primary
         ?: currentSong?.cover?.colorPalette?.firstOrNull()
         ?: MaterialTheme.colorScheme.primary
     val borderColor by animateColorAsState(
         targetValue = when {
+            isCustomImage && customWallpaperTheme != null -> customWallpaperTheme.colorScheme.dark.primary.copy(alpha = 0.26f)
+            isCustomImage -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
             isAmoled && currentSong != null -> coverColor.copy(alpha = 0.22f)
             isAmoled -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
             else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
         },
         label = "islandBorderColor",
     )
+    val surfaceColor by animateColorAsState(
+        targetValue = when {
+            isCustomImage && customWallpaperTheme != null -> customWallpaperTheme.surfaceTintColor.copy(alpha = 0.80f)
+            isCustomImage -> Color(0xFF1C1C1E).copy(alpha = 0.80f)
+            isAmoled -> Color.Black.copy(alpha = 0.88f)
+            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
+        },
+        label = "islandSurfaceColor",
+    )
+    val blurredTexture = when {
+        isAmoled -> null
+        isCustomImage -> customWallpaperTheme?.blurredTexture
+        else -> rememberBlurredCover(currentSong?.cover)
+    }
     val blurBgAlphaState = animateFloatAsState(
-        targetValue = if (!isAmoled && currentSong?.cover != null) 0.30f else 0f,
+        targetValue = when {
+            isAmoled -> 0f
+            isCustomImage && blurredTexture != null -> 0.36f
+            !isCustomImage && currentSong?.cover != null -> 0.30f
+            else -> 0f
+        },
         animationSpec = tween(300),
         label = "islandBlurAlpha",
     )
-    val blurredCover = if (!isAmoled) rememberBlurredCover(currentSong?.cover) else null
 
     val navPanels = remember(panels) {
         buildList {
@@ -95,6 +124,7 @@ fun SemifusaBottomBar(
     val indicatorHeight = 3.dp
     val indicatorSpacing = 3.dp
 
+    MaterialTheme(colorScheme = effectiveColorScheme) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -111,17 +141,17 @@ fun SemifusaBottomBar(
                     )
                 ),
             shape = islandShape,
-            color = if (isAmoled) Color.Black.copy(alpha = 0.88f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
+            color = surfaceColor,
             border = BorderStroke(1.dp, borderColor),
-            tonalElevation = if (isAmoled) 0.dp else 2.dp,
+            tonalElevation = if (isAmoled || isCustomImage) 0.dp else 2.dp,
             shadowElevation = 0.dp,
         ) {
             Box(
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (!isAmoled && blurredCover != null) {
+                if (!isAmoled && blurredTexture != null) {
                     Image(
-                        bitmap = blurredCover,
+                        bitmap = blurredTexture,
                         contentDescription = null,
                         modifier = Modifier
                             .matchParentSize()
@@ -228,6 +258,7 @@ fun SemifusaBottomBar(
                 }
             }
         }
+    }
     }
 }
 

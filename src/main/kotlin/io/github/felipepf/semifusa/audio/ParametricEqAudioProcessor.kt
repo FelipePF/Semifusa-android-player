@@ -187,6 +187,7 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
         private const val DENORMAL_THRESHOLD = 1.0e-30
         // Maps 32-bit signed int in [-2^31, 2^31-1] to [-0.5, 0.5]
         private const val DITHER_SCALE = 1.0 / 4294967296.0
+        private val USE_FMA = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
         fun defaultBands(): List<ParametricBand> = listOf(
             ParametricBand(1, true, 31f, 0.0f, 1.0f, ParametricEqFilterType.LOW_SHELF),
@@ -482,29 +483,57 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     ) {
         val out: ByteBuffer = when (encoding) {
             C.ENCODING_PCM_16BIT -> {
-                val frames = remaining / 4
-                val buf = replaceOutputBuffer(frames * 4)
-                for (i in 0 until frames) {
-                    val l = inputBuffer.short.toInt()
-                    val r = inputBuffer.short.toInt()
-                    val mono = ((l + r) shr 1).toShort()
-                    buf.putShort(mono)
-                    buf.putShort(mono)
+                val totalFrames = remaining / 4
+                val processedBytes = totalFrames * 4
+                val buf = replaceOutputBuffer(remaining)
+                val inShort = inputBuffer.asShortBuffer()
+                val outShort = buf.asShortBuffer()
+                val scratch = pcmShortScratch
+                var framesLeft = totalFrames
+                while (framesLeft > 0) {
+                    val chunk = min(framesLeft, BLOCK_FRAMES)
+                    framesLeft -= chunk
+                    val samples = chunk * 2
+                    inShort.get(scratch, 0, samples)
+                    var idx = 0
+                    while (idx < samples) {
+                        val mono = ((scratch[idx].toInt() + scratch[idx + 1].toInt()) shr 1).toShort()
+                        scratch[idx] = mono
+                        scratch[idx + 1] = mono
+                        idx += 2
+                    }
+                    outShort.put(scratch, 0, samples)
                 }
+                inputBuffer.position(inputBuffer.position() + processedBytes)
+                buf.position(processedBytes)
                 if (inputBuffer.hasRemaining()) buf.put(inputBuffer)
                 buf.flip()
                 buf
             }
             C.ENCODING_PCM_FLOAT -> {
-                val frames = remaining / 8
-                val buf = replaceOutputBuffer(frames * 8)
-                for (i in 0 until frames) {
-                    val l = inputBuffer.float
-                    val r = inputBuffer.float
-                    val mono = (l + r) * 0.5f
-                    buf.putFloat(mono)
-                    buf.putFloat(mono)
+                val totalFrames = remaining / 8
+                val processedBytes = totalFrames * 8
+                val buf = replaceOutputBuffer(remaining)
+                val inFloat = inputBuffer.asFloatBuffer()
+                val outFloat = buf.asFloatBuffer()
+                val scratch = pcmFloatScratch
+                var framesLeft = totalFrames
+                while (framesLeft > 0) {
+                    val chunk = min(framesLeft, BLOCK_FRAMES)
+                    framesLeft -= chunk
+                    val samples = chunk * 2
+                    inFloat.get(scratch, 0, samples)
+                    var idx = 0
+                    while (idx < samples) {
+                        val mono = (scratch[idx] + scratch[idx + 1]) * 0.5f
+                        scratch[idx] = mono
+                        scratch[idx + 1] = mono
+                        idx += 2
+                    }
+                    outFloat.put(scratch, 0, samples)
                 }
+                inputBuffer.position(inputBuffer.position() + processedBytes)
+                buf.position(processedBytes)
                 if (inputBuffer.hasRemaining()) buf.put(inputBuffer)
                 buf.flip()
                 buf
@@ -703,7 +732,7 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
                 val a1 = c.a1
                 val a2 = c.a2
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                if (USE_FMA) {
                     // Hardware FMADD on ARMv8/v9: fewer FP instructions & single rounding per stage
                     val negA1 = -a1
                     val negA2 = -a2
@@ -775,7 +804,7 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
         val alphaFilter = cachedAlphaFilter
         val crossGain = cachedCrossGain
         val directGain = cachedDirectGain
-        val sideBoost = cachedSideBoost
+        val halfSideBoost = 0.5 * cachedSideBoost
         val pinnaScale = 0.12 * strength
 
         val dBufL = delayBufferL
@@ -785,41 +814,84 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
         var fL = spatialFilterStateL
         var fR = spatialFilterStateR
 
-        for (i in 0 until chunk) {
-            val rawL = bufL[i]
-            val rawR = bufR[i]
+        if (USE_FMA) {
+            val negPinnaScale = -pinnaScale
+            for (i in 0 until chunk) {
+                val rawL = bufL[i]
+                val rawR = bufR[i]
 
-            dBufL[writeIdx] = rawL
-            dBufR[writeIdx] = rawR
+                dBufL[writeIdx] = rawL
+                dBufR[writeIdx] = rawR
 
-            val readIdx = (writeIdx - delaySamples + DELAY_BUFFER_SIZE) and mask
-            val delayedL = dBufL[readIdx]
-            val delayedR = dBufR[readIdx]
+                val readIdx = (writeIdx - delaySamples + DELAY_BUFFER_SIZE) and mask
+                val delayedL = dBufL[readIdx]
+                val delayedR = dBufR[readIdx]
 
-            writeIdx = (writeIdx + 1) and mask
+                writeIdx = (writeIdx + 1) and mask
 
-            // Head-shadow low-pass filter (ILD)
-            fL += alphaFilter * (delayedL - fL)
-            fR += alphaFilter * (delayedR - fR)
+                // Head-shadow low-pass filter (ILD) with hardware FMADD
+                fL = java.lang.Math.fma(alphaFilter, delayedL - fL, fL)
+                fR = java.lang.Math.fma(alphaFilter, delayedR - fR, fR)
 
-            // Pinna outer-ear spectral cue
-            val pinnaL = rawL - (fR * pinnaScale)
-            val pinnaR = rawR - (fL * pinnaScale)
+                // Pinna outer-ear spectral cue + binaural mix
+                val pinnaL = java.lang.Math.fma(negPinnaScale, fR, rawL)
+                val pinnaR = java.lang.Math.fma(negPinnaScale, fL, rawR)
+                val binL = java.lang.Math.fma(directGain, pinnaL, crossGain * fR)
+                val binR = java.lang.Math.fma(directGain, pinnaR, crossGain * fL)
 
-            // Binaural mix
-            val binL = (directGain * pinnaL) + (crossGain * fR)
-            val binR = (directGain * pinnaR) + (crossGain * fL)
+                // M/S spatial expansion
+                val mid = (binL + binR) * 0.5
+                val side = (binL - binR) * halfSideBoost
+                bufL[i] = mid + side
+                bufR[i] = mid - side
+            }
+        } else {
+            for (i in 0 until chunk) {
+                val rawL = bufL[i]
+                val rawR = bufR[i]
 
-            // M/S spatial expansion
-            val mid = (binL + binR) * 0.5
-            val side = (binL - binR) * 0.5 * sideBoost
-            bufL[i] = mid + side
-            bufR[i] = mid - side
+                dBufL[writeIdx] = rawL
+                dBufR[writeIdx] = rawR
+
+                val readIdx = (writeIdx - delaySamples + DELAY_BUFFER_SIZE) and mask
+                val delayedL = dBufL[readIdx]
+                val delayedR = dBufR[readIdx]
+
+                writeIdx = (writeIdx + 1) and mask
+
+                // Head-shadow low-pass filter (ILD)
+                fL += alphaFilter * (delayedL - fL)
+                fR += alphaFilter * (delayedR - fR)
+
+                // Pinna outer-ear spectral cue
+                val pinnaL = rawL - (fR * pinnaScale)
+                val pinnaR = rawR - (fL * pinnaScale)
+
+                // Binaural mix
+                val binL = (directGain * pinnaL) + (crossGain * fR)
+                val binR = (directGain * pinnaR) + (crossGain * fL)
+
+                // M/S spatial expansion
+                val mid = (binL + binR) * 0.5
+                val side = (binL - binR) * halfSideBoost
+                bufL[i] = mid + side
+                bufR[i] = mid - side
+            }
         }
 
         delayWriteIndex = writeIdx
         spatialFilterStateL = if (abs(fL) < DENORMAL_THRESHOLD) 0.0 else fL
         spatialFilterStateR = if (abs(fR) < DENORMAL_THRESHOLD) 0.0 else fR
+    }
+
+    private fun roundAndClampPcm16(v: Double): Short {
+        val shifted = v + 32768.5
+        return when {
+            shifted >= 65535.0 -> Short.MAX_VALUE
+            shifted > 0.5 -> (shifted.toInt() - 32768).toShort()
+            shifted <= 0.5 -> Short.MIN_VALUE
+            else -> 0.toShort() // NaN-safe silence
+        }
     }
 
     private fun packBlock(
@@ -833,37 +905,66 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     ) {
         if (outShort != null) {
             // TPDF dithered 16-bit quantization using local Xorshift32 register + single bulk ShortBuffer put
+            // Loop-specialized on applyLimiter to eliminate 1,024 inner-loop branches per block.
             val scratch = pcmShortScratch
             var rng = ditherRng
             if (channels == 2) {
                 var idx = 0
-                for (i in 0 until chunk) {
-                    rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
-                    val r1 = rng
-                    rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
-                    val r2 = rng
-                    val ditherL = (r1.toDouble() - r2.toDouble()) * DITHER_SCALE
+                if (applyLimiter) {
+                    for (i in 0 until chunk) {
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r1 = rng
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r2 = rng
+                        val ditherL = (r1.toLong() - r2.toLong()).toDouble() * DITHER_SCALE
 
-                    rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
-                    val r3 = rng
-                    val ditherR = (r2.toDouble() - r3.toDouble()) * DITHER_SCALE
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r3 = rng
+                        val ditherR = (r2.toLong() - r3.toLong()).toDouble() * DITHER_SCALE
 
-                    val sL = if (applyLimiter) limitTrueOvers(bufL[i]) else bufL[i]
-                    val sR = if (applyLimiter) limitTrueOvers(bufR[i]) else bufR[i]
-                    scratch[idx] = (sL * 32767.0 + ditherL).roundToInt().coerceIn(-32768, 32767).toShort()
-                    scratch[idx + 1] = (sR * 32767.0 + ditherR).roundToInt().coerceIn(-32768, 32767).toShort()
-                    idx += 2
+                        val sL = limitTrueOvers(bufL[i])
+                        val sR = limitTrueOvers(bufR[i])
+                        scratch[idx] = roundAndClampPcm16(sL * 32767.0 + ditherL)
+                        scratch[idx + 1] = roundAndClampPcm16(sR * 32767.0 + ditherR)
+                        idx += 2
+                    }
+                } else {
+                    for (i in 0 until chunk) {
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r1 = rng
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r2 = rng
+                        val ditherL = (r1.toLong() - r2.toLong()).toDouble() * DITHER_SCALE
+
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r3 = rng
+                        val ditherR = (r2.toLong() - r3.toLong()).toDouble() * DITHER_SCALE
+
+                        scratch[idx] = roundAndClampPcm16(bufL[i] * 32767.0 + ditherL)
+                        scratch[idx + 1] = roundAndClampPcm16(bufR[i] * 32767.0 + ditherR)
+                        idx += 2
+                    }
                 }
                 outShort.put(scratch, 0, chunk * 2)
             } else {
-                for (i in 0 until chunk) {
-                    rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
-                    val r1 = rng
-                    rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
-                    val r2 = rng
-                    val dither = (r1.toDouble() - r2.toDouble()) * DITHER_SCALE
-                    val s = if (applyLimiter) limitTrueOvers(bufL[i]) else bufL[i]
-                    scratch[i] = (s * 32767.0 + dither).roundToInt().coerceIn(-32768, 32767).toShort()
+                if (applyLimiter) {
+                    for (i in 0 until chunk) {
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r1 = rng
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r2 = rng
+                        val dither = (r1.toLong() - r2.toLong()).toDouble() * DITHER_SCALE
+                        scratch[i] = roundAndClampPcm16(limitTrueOvers(bufL[i]) * 32767.0 + dither)
+                    }
+                } else {
+                    for (i in 0 until chunk) {
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r1 = rng
+                        rng = rng xor (rng shl 13); rng = rng xor (rng ushr 17); rng = rng xor (rng shl 5)
+                        val r2 = rng
+                        val dither = (r1.toLong() - r2.toLong()).toDouble() * DITHER_SCALE
+                        scratch[i] = roundAndClampPcm16(bufL[i] * 32767.0 + dither)
+                    }
                 }
                 outShort.put(scratch, 0, chunk)
             }
@@ -872,18 +973,29 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
             val scratch = pcmFloatScratch
             if (channels == 2) {
                 var idx = 0
-                for (i in 0 until chunk) {
-                    val sL = if (applyLimiter) limitTrueOvers(bufL[i]) else bufL[i]
-                    val sR = if (applyLimiter) limitTrueOvers(bufR[i]) else bufR[i]
-                    scratch[idx] = sL.toFloat()
-                    scratch[idx + 1] = sR.toFloat()
-                    idx += 2
+                if (applyLimiter) {
+                    for (i in 0 until chunk) {
+                        scratch[idx] = limitTrueOvers(bufL[i]).toFloat()
+                        scratch[idx + 1] = limitTrueOvers(bufR[i]).toFloat()
+                        idx += 2
+                    }
+                } else {
+                    for (i in 0 until chunk) {
+                        scratch[idx] = bufL[i].toFloat()
+                        scratch[idx + 1] = bufR[i].toFloat()
+                        idx += 2
+                    }
                 }
                 outFloat.put(scratch, 0, chunk * 2)
             } else {
-                for (i in 0 until chunk) {
-                    val s = if (applyLimiter) limitTrueOvers(bufL[i]) else bufL[i]
-                    scratch[i] = s.toFloat()
+                if (applyLimiter) {
+                    for (i in 0 until chunk) {
+                        scratch[i] = limitTrueOvers(bufL[i]).toFloat()
+                    }
+                } else {
+                    for (i in 0 until chunk) {
+                        scratch[i] = bufL[i].toFloat()
+                    }
                 }
                 outFloat.put(scratch, 0, chunk)
             }

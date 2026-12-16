@@ -1,8 +1,11 @@
 package io.github.felipepf.semifusa.audio
 
+import android.content.BroadcastReceiver
 import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
@@ -13,6 +16,7 @@ import android.provider.MediaStore
 import android.view.KeyEvent
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -27,12 +31,15 @@ import io.github.felipepf.semifusa.data.ListeningStatsManager
 import io.github.felipepf.semifusa.data.Song
 import io.github.felipepf.semifusa.data.SongQueue
 import io.github.felipepf.semifusa.utils.HeadsetButtonAction
+import io.github.felipepf.semifusa.utils.HeadsetConnectAction
+import io.github.felipepf.semifusa.utils.HeadsetDisconnectAction
 import io.github.felipepf.semifusa.utils.Preferences
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlin.io.path.exists
+import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.ZERO
@@ -64,6 +71,9 @@ private sealed interface PlayerCommand {
     data object TrackFinished : PlayerCommand
     data class GapFinished(val nextQueue: SongQueue) : PlayerCommand
     data object FlushStats : PlayerCommand
+    data class HeadsetDisconnected(val wasBluetooth: Boolean) : PlayerCommand
+    data class HeadsetConnected(val isBluetooth: Boolean) : PlayerCommand
+    data class HeadsetAutoResume(val fadeIn: Boolean) : PlayerCommand
 }
 
 class PlayerController(
@@ -79,7 +89,36 @@ class PlayerController(
     private var fadeFactor: Float = 1f
     private var headsetTapCount: Int = 0
     private var headsetTapJob: Job? = null
+    private var headsetReconnectJob: Job? = null
+    private var pausedByHeadsetDisconnect: Boolean = false
+    private var savedLevelBeforeDisconnectDrop: Float? = null
+    private var lastDisconnectHandledWallMs: Long = 0L
+    @Volatile
+    private var lastMediaSessionPauseWallMs: Long = 0L
     private var lastNonZeroLevel: Float = 1f
+
+    private val becomingNoisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                val wasBt = AudioOutputMonitor.lastKnownWasBluetooth()
+                commandChannel.trySend(PlayerCommand.HeadsetDisconnected(wasBluetooth = wasBt))
+            }
+        }
+    }
+
+    private fun applySafeHeadsetSystemVolume(maxPercent: Int) {
+        try {
+            val am = AppContextHolder.appContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+            val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            if (maxVol <= 0) return
+            val curVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val capVol = ((maxVol * maxPercent.coerceIn(20, 100)) / 100f).roundToInt().coerceIn(1, maxVol)
+            if (curVol > capVol) {
+                am.setStreamVolume(AudioManager.STREAM_MUSIC, capVol, 0)
+            }
+        } catch (_: Throwable) {
+        }
+    }
     private var statsSong: Song? = null
     private var statsPlayStartWallMs: Long = 0L
     private var statsSongAccumulatedMs: Long = 0L
@@ -396,6 +435,7 @@ class PlayerController(
                     }
 
                     override fun onPause() {
+                        lastMediaSessionPauseWallMs = System.currentTimeMillis()
                         commandChannel.trySend(PlayerCommand.Pause)
                     }
 
@@ -918,6 +958,31 @@ class PlayerController(
             }
         }
 
+        try {
+            AppContextHolder.appContext?.let { ctx ->
+                ContextCompat.registerReceiver(
+                    ctx,
+                    becomingNoisyReceiver,
+                    IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                    ContextCompat.RECEIVER_EXPORTED,
+                )
+            }
+        } catch (_: Throwable) {
+        }
+
+        coroutineScope.launch {
+            AudioOutputMonitor.connectionEvents.collect { event ->
+                when (event) {
+                    is HeadsetConnectionEvent.Disconnected -> {
+                        commandChannel.trySend(PlayerCommand.HeadsetDisconnected(wasBluetooth = event.wasBluetooth))
+                    }
+                    is HeadsetConnectionEvent.Connected -> {
+                        commandChannel.trySend(PlayerCommand.HeadsetConnected(isBluetooth = event.isBluetooth))
+                    }
+                }
+            }
+        }
+
         // Run ExoPlayer commands on Dispatchers.Main.immediate so audio playback and UI states are strictly synchronized
         coroutineScope.launch(Dispatchers.Main.immediate) {
             var state = State.initial
@@ -925,7 +990,8 @@ class PlayerController(
                 if (cmd !is PlayerCommand.GapFinished && cmd !is PlayerCommand.TrackFinished &&
                     cmd !is PlayerCommand.SetLevel && cmd !is PlayerCommand.EnterLowLatencyMode &&
                     cmd !is PlayerCommand.ExitLowLatencyMode && cmd !is PlayerCommand.WarmUp &&
-                    cmd !is PlayerCommand.FlushStats) {
+                    cmd !is PlayerCommand.FlushStats && cmd !is PlayerCommand.HeadsetConnected &&
+                    cmd !is PlayerCommand.HeadsetDisconnected) {
                     gapJob?.cancel()
                     gapJob = null
                 }
@@ -935,9 +1001,15 @@ class PlayerController(
                 state = when (cmd) {
                     is PlayerCommand.TransformQueue -> {
                         val (newQueue, newPos) = cmd.transformation(state.currentlyPlaying?.queue)
+                        if (newQueue == null) {
+                            pausedByHeadsetDisconnect = false
+                        }
                         applyQueueChange(state, newQueue, newPos)
                     }
                     is PlayerCommand.Play -> {
+                        pausedByHeadsetDisconnect = false
+                        headsetReconnectJob?.cancel()
+                        headsetReconnectJob = null
                         try {
                             if (state.currentlyPlaying != null) {
                                 exoPlayer.play()
@@ -949,6 +1021,9 @@ class PlayerController(
                         state.copy(pause = false, position = PositionState(pos))
                     }
                     is PlayerCommand.Pause -> {
+                        pausedByHeadsetDisconnect = false
+                        headsetReconnectJob?.cancel()
+                        headsetReconnectJob = null
                         cancelFadesAndRestoreVolume(state.level)
                         val pos = state.queryPosition(exoPlayer, Clock.System.now())
                         try {
@@ -969,6 +1044,7 @@ class PlayerController(
                     is PlayerCommand.EnterLowLatencyMode -> state.copy(lowLatencyMode = true)
                     is PlayerCommand.ExitLowLatencyMode -> state.copy(lowLatencyMode = false)
                     is PlayerCommand.SetLevel -> {
+                        savedLevelBeforeDisconnectDrop = null
                         val lvl = cmd.level.coerceIn(0f, 1f)
                         try {
                             exoPlayer.volume = (lvl * fadeFactor).coerceIn(0f, 1f)
@@ -978,6 +1054,173 @@ class PlayerController(
                         state.copy(level = lvl)
                     }
                     is PlayerCommand.WarmUp -> state
+                    is PlayerCommand.HeadsetDisconnected -> {
+                        val nowMs = System.currentTimeMillis()
+                        val scopeApplies = if (cmd.wasBluetooth) {
+                            Preferences.headsetAutoApplyBluetooth.get()
+                        } else {
+                            Preferences.headsetAutoApplyWired.get()
+                        }
+                        if (!scopeApplies || (nowMs - lastDisconnectHandledWallMs) < 1200L) {
+                            state
+                        } else {
+                            lastDisconnectHandledWallMs = nowMs
+                            headsetReconnectJob?.cancel()
+                            headsetReconnectJob = null
+
+                            val recentlyPausedByAvrcp = state.pause && (nowMs - lastMediaSessionPauseWallMs) in 0L..1500L
+                            val wasActivelyPlaying = state.currentlyPlaying != null && (!state.pause || recentlyPausedByAvrcp)
+                            if (!wasActivelyPlaying) {
+                                state
+                            } else {
+                                when (Preferences.headsetDisconnectAction.get()) {
+                                    HeadsetDisconnectAction.PAUSE -> {
+                                        pausedByHeadsetDisconnect = true
+                                        gapJob?.cancel()
+                                        gapJob = null
+                                        cancelFadesAndRestoreVolume(state.level)
+                                        val pos = state.queryPosition(exoPlayer, Clock.System.now())
+                                        try {
+                                            exoPlayer.pause()
+                                        } catch (_: Exception) {
+                                        }
+                                        state.copy(pause = true, position = PositionState(pos))
+                                    }
+                                    HeadsetDisconnectAction.PAUSE_AND_REWIND -> {
+                                        pausedByHeadsetDisconnect = true
+                                        gapJob?.cancel()
+                                        gapJob = null
+                                        cancelFadesAndRestoreVolume(state.level)
+                                        val curPos = state.queryPosition(exoPlayer, Clock.System.now())
+                                        val rewindPos = (curPos - 5.seconds).coerceAtLeast(ZERO)
+                                        try {
+                                            exoPlayer.pause()
+                                            exoPlayer.seekTo(rewindPos.inWholeMilliseconds)
+                                        } catch (_: Exception) {
+                                        }
+                                        state.copy(pause = true, position = PositionState(rewindPos))
+                                    }
+                                    HeadsetDisconnectAction.CONTINUE -> {
+                                        pausedByHeadsetDisconnect = false
+                                        if (recentlyPausedByAvrcp) {
+                                            try {
+                                                exoPlayer.play()
+                                            } catch (_: Exception) {
+                                            }
+                                            val pos = state.queryPosition(exoPlayer, Clock.System.now())
+                                            state.copy(pause = false, position = PositionState(pos))
+                                        } else {
+                                            state
+                                        }
+                                    }
+                                    HeadsetDisconnectAction.CONTINUE_LOWER_VOLUME -> {
+                                        pausedByHeadsetDisconnect = false
+                                        val targetLevel = if (state.level > 0.30f) {
+                                            savedLevelBeforeDisconnectDrop = state.level
+                                            0.30f
+                                        } else {
+                                            state.level
+                                        }
+                                        try {
+                                            exoPlayer.volume = (targetLevel * fadeFactor).coerceIn(0f, 1f)
+                                            if (recentlyPausedByAvrcp) {
+                                                exoPlayer.play()
+                                            }
+                                        } catch (_: Exception) {
+                                        }
+                                        val pos = state.queryPosition(exoPlayer, Clock.System.now())
+                                        state.copy(
+                                            level = targetLevel,
+                                            pause = if (recentlyPausedByAvrcp) false else state.pause,
+                                            position = if (recentlyPausedByAvrcp) PositionState(pos) else state.position,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    is PlayerCommand.HeadsetConnected -> {
+                        val scopeApplies = if (cmd.isBluetooth) {
+                            Preferences.headsetAutoApplyBluetooth.get()
+                        } else {
+                            Preferences.headsetAutoApplyWired.get()
+                        }
+                        if (!scopeApplies) {
+                            state
+                        } else {
+                            val safeVolEnabled = Preferences.headsetSafeVolumeEnabled.get()
+                            val safeVolPct = Preferences.headsetSafeVolumePercent.get()
+                            if (safeVolEnabled) {
+                                applySafeHeadsetSystemVolume(safeVolPct)
+                            }
+
+                            val restoredLevel = savedLevelBeforeDisconnectDrop
+                            val updatedState = if (restoredLevel != null) {
+                                savedLevelBeforeDisconnectDrop = null
+                                val lvl = restoredLevel.coerceIn(0f, 1f)
+                                try {
+                                    exoPlayer.volume = (lvl * fadeFactor).coerceIn(0f, 1f)
+                                } catch (_: Exception) {
+                                }
+                                state.copy(level = lvl)
+                            } else {
+                                state
+                            }
+
+                            val connectAction = Preferences.headsetConnectAction.get()
+                            val shouldResume = when (connectAction) {
+                                HeadsetConnectAction.DO_NOTHING -> false
+                                HeadsetConnectAction.RESUME_IF_PAUSED_BY_DISCONNECT ->
+                                    pausedByHeadsetDisconnect && updatedState.currentlyPlaying != null && updatedState.pause
+                                HeadsetConnectAction.ALWAYS_RESUME ->
+                                    updatedState.currentlyPlaying != null && updatedState.pause
+                            }
+
+                            if (shouldResume || (safeVolEnabled && cmd.isBluetooth)) {
+                                headsetReconnectJob?.cancel()
+                                val delayMs = if (cmd.isBluetooth) 650L else 250L
+                                val useFadeIn = Preferences.headsetResumeFadeIn.get()
+                                headsetReconnectJob = coroutineScope.launch(Dispatchers.Main.immediate) {
+                                    delay(delayMs)
+                                    if (AudioOutputMonitor.currentOutput.value.isHeadphonesOrTws) {
+                                        if (Preferences.headsetSafeVolumeEnabled.get()) {
+                                            applySafeHeadsetSystemVolume(Preferences.headsetSafeVolumePercent.get())
+                                        }
+                                        if (shouldResume) {
+                                            commandChannel.trySend(PlayerCommand.HeadsetAutoResume(fadeIn = useFadeIn))
+                                        }
+                                    }
+                                    headsetReconnectJob = null
+                                }
+                            }
+                            updatedState
+                        }
+                    }
+                    is PlayerCommand.HeadsetAutoResume -> {
+                        if (state.currentlyPlaying != null && state.pause) {
+                            pausedByHeadsetDisconnect = false
+                            if (cmd.fadeIn) {
+                                fadeInJob?.cancel()
+                                fadeFactor = 0f
+                                try {
+                                    exoPlayer.volume = 0f
+                                    exoPlayer.play()
+                                } catch (_: Exception) {
+                                }
+                                startFadeIn(1200L)
+                            } else {
+                                cancelFadesAndRestoreVolume(state.level)
+                                try {
+                                    exoPlayer.play()
+                                } catch (_: Exception) {
+                                }
+                            }
+                            val pos = state.queryPosition(exoPlayer, Clock.System.now())
+                            state.copy(pause = false, position = PositionState(pos))
+                        } else {
+                            state
+                        }
+                    }
                     is PlayerCommand.TrackFinished -> {
                         gapJob?.cancel()
                         gapJob = null

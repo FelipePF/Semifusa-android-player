@@ -3,7 +3,9 @@ package io.github.felipepf.semifusa.ui
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -55,53 +57,61 @@ object SemifusaTheme {
         Color(red = 239, green = 184, blue = 200),
     ).map { it.hsb() }
 
-    data class ColorSchemeContainer(
-        val light: ColorScheme,
-        val dark: ColorScheme,
-        val amoled: ColorScheme,
-        val wine: ColorScheme,
+    private val wineColorScheme: ColorScheme = darkColorScheme(
+        primary = Color(0xFFE27D8C),
+        onPrimary = Color(0xFF4D0014),
+        primaryContainer = Color(0xFF800020), // Burgundy clássico (#800020)
+        onPrimaryContainer = Color(0xFFFFD9DF),
+        surface = Color(0xFF200910), // Vermelho vinho muito escuro
+        onSurface = Color(0xFFF7E4E7),
+        background = Color(0xFF17050A), // Fundo vinho profundo
+        onBackground = Color(0xFFF7E4E7),
+        surfaceContainer = Color(0xFF220A11),
+        surfaceContainerLow = Color(0xFF1B070D),
+        surfaceContainerLowest = Color(0xFF130408),
+        surfaceContainerHigh = Color(0xFF2B0E17),
+        surfaceContainerHighest = Color(0xFF35121D),
+        secondary = Color(0xFFDCA1AB),
+        onSecondary = Color(0xFF44121C),
+        secondaryContainer = Color(0xFF5D1020), // Deep Merlot (#5D1020)
+        onSecondaryContainer = Color(0xFFFFD9DF),
+        tertiary = Color(0xFFE5A48F),
+        onTertiary = Color(0xFF4B1809),
+        tertiaryContainer = Color(0xFF672A19),
+        onTertiaryContainer = Color(0xFFFFDBCF),
+        outlineVariant = Color(0xFFE27D8C).copy(alpha = 0.2f),
+    )
+
+    @Immutable
+    class ColorSchemeContainer(
+        private val primary: HSLColor,
+        private val secondary: HSLColor,
+        private val tertiary: HSLColor,
     ) {
-        @Composable
-        fun auto(): ColorScheme {
-            val theme by Preferences.theme.state
-            return when (theme) {
-                UserPreference.LIGHT -> light
-                UserPreference.DARK -> dark
-                UserPreference.AMOLED -> amoled
-                UserPreference.WINE -> wine
-                UserPreference.CUSTOM_IMAGE -> dark
-                UserPreference.AUTO -> when (LocalAppearanceSettings.current.colorScheme) {
-                    AppearanceSettings.ColorSchemePreference.LIGHT -> light
-                    AppearanceSettings.ColorSchemePreference.NO_PREFERENCE -> light
-                    AppearanceSettings.ColorSchemePreference.DARK -> dark
-                }
-            }
-        }
-    }
-
-    @Composable
-    fun getDefaultScheme(): ColorScheme {
-        val palette = LocalAppearanceSettings.current.accentColor?.let {
-            listOf(HSLColor.fromRgb(it))
-        } ?: defaultPalette
-        return colorScheme(palette).auto()
-    }
-
-    fun colorScheme(palette: List<HSLColor>): ColorSchemeContainer {
-        fun penalty(color: HSLColor): Float {
-            return if (color.lightness < TOO_DARK_THRESHOLD) {
-                1 - color.lightness
-            } else if (color.lightness > TOO_BRIGHT_THRESHOLD_LIGHT && color.saturation < TOO_BRIGHT_THRESHOLD_SATURATION) {
-                color.lightness
-            } else 0f
+        val light: ColorScheme by lazy(LazyThreadSafetyMode.PUBLICATION) {
+            lightColorScheme(
+                primary = primary.color,
+                onPrimary = primary.contrast().color,
+                primaryContainer = primary.lighter().color,
+                onPrimaryContainer = primary.lighter().contrast().color,
+                surface = primary.lighter(2f).color,
+                onSurface = primary.lighter(2f).contrast().color,
+                background = primary.lighter(3f).color,
+                onBackground = primary.lighter(3f).contrast().color,
+                secondary = secondary.color,
+                onSecondary = secondary.contrast().color,
+                secondaryContainer = secondary.lighter().color,
+                onSecondaryContainer = secondary.lighter().contrast().color,
+                tertiary = tertiary.color,
+                onTertiary = tertiary.contrast().color,
+                tertiaryContainer = tertiary.lighter().color,
+                onTertiaryContainer = tertiary.lighter().contrast().color,
+                outlineVariant = Color.Black.copy(alpha = 0.1f),
+            )
         }
 
-        val sorted = palette.sortedBy { color -> penalty(color) }
-        val primary = sorted[0].pastel()
-        val secondary = sorted.getOrNull(1)?.pastel() ?: primary
-        val tertiary = sorted.getOrNull(2)?.pastel() ?: secondary
-        return ColorSchemeContainer(
-            dark = darkColorScheme(
+        val dark: ColorScheme by lazy(LazyThreadSafetyMode.PUBLICATION) {
+            darkColorScheme(
                 primary = primary.color,
                 onPrimary = primary.contrast().color,
                 primaryContainer = primary.darker(2f).color,
@@ -124,8 +134,11 @@ object SemifusaTheme {
                 tertiaryContainer = tertiary.darker().color,
                 onTertiaryContainer = tertiary.darker().contrast().color,
                 outlineVariant = Color.White.copy(alpha = 0.2f),
-            ),
-            amoled = darkColorScheme(
+            )
+        }
+
+        val amoled: ColorScheme by lazy(LazyThreadSafetyMode.PUBLICATION) {
+            darkColorScheme(
                 primary = primary.color,
                 onPrimary = primary.contrast().color,
                 primaryContainer = primary.darker(2f).color,
@@ -148,50 +161,57 @@ object SemifusaTheme {
                 tertiaryContainer = tertiary.darker(2f).color,
                 onTertiaryContainer = tertiary.darker(2f).contrast().color,
                 outlineVariant = Color.White.copy(alpha = 0.15f),
-            ),
-            light = lightColorScheme(
-                primary = primary.color,
-                onPrimary = primary.contrast().color,
-                primaryContainer = primary.lighter().color,
-                onPrimaryContainer = primary.lighter().contrast().color,
-                surface = primary.lighter(2f).color,
-                onSurface = primary.lighter(2f).contrast().color,
-                background = primary.lighter(3f).color,
-                onBackground = primary.lighter(3f).contrast().color,
-                secondary = secondary.color,
-                onSecondary = secondary.contrast().color,
-                secondaryContainer = secondary.lighter().color,
-                onSecondaryContainer = secondary.lighter().contrast().color,
-                tertiary = tertiary.color,
-                onTertiary = tertiary.contrast().color,
-                tertiaryContainer = tertiary.lighter().color,
-                onTertiaryContainer = tertiary.lighter().contrast().color,
-                outlineVariant = Color.Black.copy(alpha = 0.1f),
-            ),
-            wine = darkColorScheme(
-                primary = Color(0xFFE27D8C),
-                onPrimary = Color(0xFF4D0014),
-                primaryContainer = Color(0xFF800020), // Burgundy clássico (#800020)
-                onPrimaryContainer = Color(0xFFFFD9DF),
-                surface = Color(0xFF200910), // Vermelho vinho muito escuro
-                onSurface = Color(0xFFF7E4E7),
-                background = Color(0xFF17050A), // Fundo vinho profundo
-                onBackground = Color(0xFFF7E4E7),
-                surfaceContainer = Color(0xFF220A11),
-                surfaceContainerLow = Color(0xFF1B070D),
-                surfaceContainerLowest = Color(0xFF130408),
-                surfaceContainerHigh = Color(0xFF2B0E17),
-                surfaceContainerHighest = Color(0xFF35121D),
-                secondary = Color(0xFFDCA1AB),
-                onSecondary = Color(0xFF44121C),
-                secondaryContainer = Color(0xFF5D1020), // Deep Merlot (#5D1020)
-                onSecondaryContainer = Color(0xFFFFD9DF),
-                tertiary = Color(0xFFE5A48F),
-                onTertiary = Color(0xFF4B1809),
-                tertiaryContainer = Color(0xFF672A19),
-                onTertiaryContainer = Color(0xFFFFDBCF),
-                outlineVariant = Color(0xFFE27D8C).copy(alpha = 0.2f),
             )
+        }
+
+        val wine: ColorScheme
+            get() = wineColorScheme
+
+        @Composable
+        fun auto(): ColorScheme {
+            val theme by Preferences.theme.state
+            return when (theme) {
+                UserPreference.LIGHT -> light
+                UserPreference.DARK -> dark
+                UserPreference.AMOLED -> amoled
+                UserPreference.WINE -> wine
+                UserPreference.CUSTOM_IMAGE -> dark
+                UserPreference.AUTO -> when (LocalAppearanceSettings.current.colorScheme) {
+                    AppearanceSettings.ColorSchemePreference.LIGHT -> light
+                    AppearanceSettings.ColorSchemePreference.NO_PREFERENCE -> light
+                    AppearanceSettings.ColorSchemePreference.DARK -> dark
+                }
+            }
+        }
+    }
+
+    @Composable
+    fun getDefaultScheme(): ColorScheme {
+        val accent = LocalAppearanceSettings.current.accentColor
+        val container = remember(accent) {
+            val palette = accent?.let { listOf(HSLColor.fromRgb(it)) } ?: defaultPalette
+            colorScheme(palette)
+        }
+        return container.auto()
+    }
+
+    fun colorScheme(palette: List<HSLColor>): ColorSchemeContainer {
+        fun penalty(color: HSLColor): Float {
+            return if (color.lightness < TOO_DARK_THRESHOLD) {
+                1 - color.lightness
+            } else if (color.lightness > TOO_BRIGHT_THRESHOLD_LIGHT && color.saturation < TOO_BRIGHT_THRESHOLD_SATURATION) {
+                color.lightness
+            } else 0f
+        }
+
+        val sorted = palette.sortedBy { color -> penalty(color) }
+        val primary = sorted[0].pastel()
+        val secondary = sorted.getOrNull(1)?.pastel() ?: primary
+        val tertiary = sorted.getOrNull(2)?.pastel() ?: secondary
+        return ColorSchemeContainer(
+            primary = primary,
+            secondary = secondary,
+            tertiary = tertiary,
         )
     }
 
@@ -200,11 +220,13 @@ object SemifusaTheme {
         get() {
             val appFont by Preferences.appFont.state
             return when (appFont) {
-                AppFont.SYSTEM -> Typography()
+                AppFont.SYSTEM -> systemTypography
                 AppFont.INTER -> interTypography
             }
         }
 }
+
+private val systemTypography = Typography()
 
 val InterFontFamily = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),

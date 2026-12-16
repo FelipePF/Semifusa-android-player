@@ -13,8 +13,10 @@ import io.github.felipepf.semifusa.data.SongQueueController
 fun ArtistRow(
     maxTrackNumber: Int?,
     artist: Artist, songs: List<Song>,
-    sideOffset: Int,
+    sideOffset: () -> Int,
     controller: SongQueueController,
+    showTrackNumberPref: Boolean? = null,
+    showTrackDurationPref: Boolean? = null,
 ) {
     val showArtistStats = songs.size >= 3
 
@@ -26,6 +28,8 @@ fun ArtistRow(
         songs = songs,
         sideOffset = sideOffset,
         controller = controller,
+        showTrackNumberPref = showTrackNumberPref,
+        showTrackDurationPref = showTrackDurationPref,
     ) {
         Text(artist.name, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
         if (showArtistStats) {

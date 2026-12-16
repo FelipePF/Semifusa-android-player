@@ -22,8 +22,10 @@ const val ALBUM_ROW_SHOW_ALBUM_INFO_THRESHOLD = 3
 fun AlbumRow(
     maxTrackNumber: Int?,
     album: Album, songs: List<Song>,
-    sideOffset: Int,
+    sideOffset: () -> Int,
     controller: SongQueueController,
+    showTrackNumberPref: Boolean? = null,
+    showTrackDurationPref: Boolean? = null,
 ) {
     val showAlbumInfo = songs.size > ALBUM_ROW_SHOW_ALBUM_INFO_THRESHOLD
     val showAlbumStats = songs.size > 6
@@ -48,6 +50,8 @@ fun AlbumRow(
         showArtistInfo = !showAlbumInfo,
         sidePanelPadding = padding,
         showAlbumCover = false,
+        showTrackNumberPref = showTrackNumberPref,
+        showTrackDurationPref = showTrackDurationPref,
     ) {
         Box(Modifier.width(128.dp), contentAlignment = Alignment.CenterEnd) {
             AlbumCover(

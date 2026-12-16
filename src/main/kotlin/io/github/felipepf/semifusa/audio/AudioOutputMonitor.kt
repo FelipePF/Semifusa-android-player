@@ -19,8 +19,12 @@ import androidx.core.content.ContextCompat
 import io.github.felipepf.semifusa.AppContextHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import io.github.felipepf.semifusa.generated.resources.*
@@ -40,7 +44,14 @@ data class AudioOutputInfo(
     val isHeadphonesOrTws: Boolean,
 )
 
+sealed interface HeadsetConnectionEvent {
+    data class Connected(val isBluetooth: Boolean, val deviceName: String) : HeadsetConnectionEvent
+    data class Disconnected(val wasBluetooth: Boolean) : HeadsetConnectionEvent
+}
+
 object AudioOutputMonitor {
+
+    private val monitorScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val _currentOutput = MutableStateFlow(
         AudioOutputInfo(
@@ -55,6 +66,20 @@ object AudioOutputMonitor {
         )
     )
     val currentOutput: StateFlow<AudioOutputInfo> = _currentOutput.asStateFlow()
+
+    private val _connectionEvents = MutableSharedFlow<HeadsetConnectionEvent>(extraBufferCapacity = 8)
+    val connectionEvents: SharedFlow<HeadsetConnectionEvent> = _connectionEvents.asSharedFlow()
+
+    private val transitionLock = Any()
+    @Volatile
+    private var hasCompletedInitialScan = false
+    @Volatile
+    private var lastKnownIsHeadset = false
+    @Volatile
+    private var lastKnownIsBluetooth = false
+
+    fun lastKnownWasBluetooth(): Boolean = lastKnownIsBluetooth
+    fun lastKnownWasHeadset(): Boolean = lastKnownIsHeadset
 
     private var a2dpProfile: BluetoothA2dp? = null
     private var isListening = false
@@ -153,7 +178,7 @@ object AudioOutputMonitor {
         val context = AppContextHolder.appContext ?: return
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
 
-        CoroutineScope(Dispatchers.Default).launch {
+        monitorScope.launch {
             val devices = try {
                 audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             } catch (_: Throwable) {
@@ -177,11 +202,11 @@ object AudioOutputMonitor {
                 it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
             }
 
-            when {
+            val newInfo = when {
                 btDevice != null -> {
                     val rawName = btDevice.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Fone Bluetooth"
                     val (codec, sampleRate, bitDepth, isHiRes) = detectBluetoothCodec(rawName)
-                    _currentOutput.value = AudioOutputInfo(
+                    AudioOutputInfo(
                         deviceName = rawName,
                         connectionType = "Bluetooth A2DP / TWS",
                         codec = codec,
@@ -196,7 +221,7 @@ object AudioOutputMonitor {
                 usbDevice != null -> {
                     cachedCodecResult = null
                     val rawName = usbDevice.productName?.toString()?.takeIf { it.isNotBlank() }
-                    _currentOutput.value = AudioOutputInfo(
+                    AudioOutputInfo(
                         deviceName = rawName ?: "",
                         deviceNameRes = if (rawName == null) Res.string.device_usb_dac else null,
                         connectionTypeRes = Res.string.connection_usb_audio,
@@ -212,7 +237,7 @@ object AudioOutputMonitor {
                 wiredDevice != null -> {
                     cachedCodecResult = null
                     val rawName = wiredDevice.productName?.toString()?.takeIf { it.isNotBlank() }
-                    _currentOutput.value = AudioOutputInfo(
+                    AudioOutputInfo(
                         deviceName = rawName ?: "",
                         deviceNameRes = if (rawName == null) Res.string.device_wired_headphones else null,
                         connectionTypeRes = Res.string.connection_analog_35mm,
@@ -229,7 +254,7 @@ object AudioOutputMonitor {
                     cachedCodecResult = null
                     val speaker = devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
                     val speakerName = speaker?.productName?.toString()?.takeIf { it.isNotBlank() }
-                    _currentOutput.value = AudioOutputInfo(
+                    AudioOutputInfo(
                         deviceName = speakerName ?: "",
                         deviceNameRes = if (speakerName == null) Res.string.device_builtin_speaker else null,
                         connectionTypeRes = Res.string.connection_internal_device,
@@ -241,6 +266,35 @@ object AudioOutputMonitor {
                         isHeadphonesOrTws = false
                     )
                 }
+            }
+
+            _currentOutput.value = newInfo
+
+            val event: HeadsetConnectionEvent? = synchronized(transitionLock) {
+                val wasHeadset = lastKnownIsHeadset
+                val wasBt = lastKnownIsBluetooth
+                val isNowHeadset = newInfo.isHeadphonesOrTws
+                val isNowBt = newInfo.isBluetooth
+
+                lastKnownIsHeadset = isNowHeadset
+                lastKnownIsBluetooth = isNowBt
+
+                if (!hasCompletedInitialScan) {
+                    hasCompletedInitialScan = true
+                    null
+                } else if (!wasHeadset && isNowHeadset) {
+                    HeadsetConnectionEvent.Connected(
+                        isBluetooth = isNowBt,
+                        deviceName = newInfo.deviceName,
+                    )
+                } else if (wasHeadset && !isNowHeadset) {
+                    HeadsetConnectionEvent.Disconnected(wasBluetooth = wasBt)
+                } else {
+                    null
+                }
+            }
+            if (event != null) {
+                _connectionEvents.tryEmit(event)
             }
         }
     }

@@ -87,23 +87,21 @@ fun SynchronizedLyricsComposable(
             }
         }
         LyricsContainer(ss) {
-            itemsIndexed(lyrics.lines) { index, line ->
+            itemsIndexed(lyrics.lines, key = { index, _ -> index }) { index, line ->
                 val isActive = index == activeIndex
                 val alphaState = animateFloatAsState(if (isActive) 1f else .3f)
-                Surface(shape = MaterialTheme.shapes.small, color = Color.Transparent) {
-                    Text(
-                        line.content,
-                        style = lyricsStyle,
-                        modifier = Modifier
-                            .graphicsLayer {
-                                alpha = alphaState.value
-                                compositingStrategy = CompositingStrategy.ModulateAlpha
-                            }
-                            .clickable { setPosition(line.start) }
-                            .padding(8.dp),
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                Text(
+                    line.content,
+                    style = lyricsStyle,
+                    modifier = Modifier
+                        .graphicsLayer {
+                            alpha = alphaState.value
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
+                        .clickable { setPosition(line.start) }
+                        .padding(8.dp),
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }

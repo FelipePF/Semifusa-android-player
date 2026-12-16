@@ -18,11 +18,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import io.github.felipepf.semifusa.R
 import io.github.felipepf.semifusa.generated.resources.*
 import io.github.felipepf.semifusa.utils.AppReleaseInfo
@@ -42,18 +44,29 @@ fun AppUpdateDialog(
     val cs = rememberCoroutineScope()
     val downloadState by AppUpdateManager.downloadState.collectAsState()
 
-    val versionTransition = stringResource(
-        Res.string.update_version_transition,
-        release.currentVersion,
-        release.latestVersion,
-    )
+    val isUpdate = release.isUpdateAvailable
+    val versionBadgeText = if (isUpdate) {
+        stringResource(
+            Res.string.update_version_transition,
+            release.currentVersion,
+            release.latestVersion,
+        )
+    } else {
+        stringResource(Res.string.update_current_version, release.currentVersion)
+    }
 
-    val isDownloading = downloadState is UpdateDownloadState.Downloading
+    val isDownloading = isUpdate && downloadState is UpdateDownloadState.Downloading
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val notesMaxHeight = (screenHeight * 0.50f).coerceIn(340.dp, 540.dp)
 
     AlertDialog(
         onDismissRequest = {
             if (!isDownloading) onDismiss()
         },
+        modifier = Modifier
+            .fillMaxWidth(0.92f)
+            .widthIn(max = 520.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         icon = {
             Image(
                 painter = painterResource(R.drawable.ic_app_logo),
@@ -71,7 +84,10 @@ fun AppUpdateDialog(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = stringResource(Res.string.update_notif_available_title),
+                    text = stringResource(
+                        if (isUpdate) Res.string.update_notif_available_title
+                        else Res.string.update_notif_up_to_date_title
+                    ),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                 )
                 Surface(
@@ -79,7 +95,7 @@ fun AppUpdateDialog(
                     color = MaterialTheme.colorScheme.primaryContainer,
                 ) {
                     Text(
-                        text = versionTransition,
+                        text = versionBadgeText,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
@@ -104,7 +120,10 @@ fun AppUpdateDialog(
                 }
 
                 Text(
-                    text = stringResource(Res.string.update_whats_new),
+                    text = stringResource(
+                        if (isUpdate) Res.string.update_whats_new
+                        else Res.string.update_whats_new_current
+                    ),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -114,7 +133,7 @@ fun AppUpdateDialog(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 240.dp)
+                        .heightIn(min = 160.dp, max = notesMaxHeight)
                 ) {
                     val notes = release.releaseNotes.ifBlank {
                         stringResource(Res.string.update_no_release_notes)
@@ -125,60 +144,62 @@ fun AppUpdateDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .verticalScroll(rememberScrollState())
-                            .padding(12.dp)
+                            .padding(14.dp)
                     )
                 }
 
-                when (val dl = downloadState) {
-                    is UpdateDownloadState.Downloading -> {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            val pctText = dl.progress?.let { "${(it * 100f).roundToInt()}%" } ?: ""
-                            Row(
+                if (isUpdate) {
+                    when (val dl = downloadState) {
+                        is UpdateDownloadState.Downloading -> {
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    text = stringResource(Res.string.update_downloading),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                if (pctText.isNotEmpty()) {
+                                val pctText = dl.progress?.let { "${(it * 100f).roundToInt()}%" } ?: ""
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
                                     Text(
-                                        text = pctText,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        text = stringResource(Res.string.update_downloading),
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
+                                    if (pctText.isNotEmpty()) {
+                                        Text(
+                                            text = pctText,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                                if (dl.progress != null) {
+                                    LinearProgressIndicator(
+                                        progress = { dl.progress },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                } else {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                                 }
                             }
-                            if (dl.progress != null) {
-                                LinearProgressIndicator(
-                                    progress = { dl.progress },
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            } else {
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                            }
                         }
+                        is UpdateDownloadState.NeedsInstallPermission -> {
+                            Text(
+                                text = stringResource(Res.string.update_install_permission_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        is UpdateDownloadState.Error -> {
+                            Text(
+                                text = dl.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        else -> {}
                     }
-                    is UpdateDownloadState.NeedsInstallPermission -> {
-                        Text(
-                            text = stringResource(Res.string.update_install_permission_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    is UpdateDownloadState.Error -> {
-                        Text(
-                            text = dl.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    else -> {}
                 }
 
                 TextButton(
@@ -201,43 +222,53 @@ fun AppUpdateDialog(
             }
         },
         confirmButton = {
-            val readyApk = (downloadState as? UpdateDownloadState.ReadyToInstall)?.apkFile
-                ?: (downloadState as? UpdateDownloadState.NeedsInstallPermission)?.apkFile
+            if (isUpdate) {
+                val readyApk = (downloadState as? UpdateDownloadState.ReadyToInstall)?.apkFile
+                    ?: (downloadState as? UpdateDownloadState.NeedsInstallPermission)?.apkFile
 
-            Button(
-                enabled = !isDownloading,
-                onClick = {
-                    if (readyApk != null && readyApk.isFile) {
-                        AppUpdateManager.launchApkInstaller(context, readyApk)
-                    } else {
-                        AppUpdateManager.resetDownloadError()
-                        cs.launch {
-                            AppUpdateManager.downloadAndInstallUpdate(context, release)
+                Button(
+                    enabled = !isDownloading,
+                    onClick = {
+                        if (readyApk != null && readyApk.isFile) {
+                            AppUpdateManager.launchApkInstaller(context, readyApk)
+                        } else {
+                            AppUpdateManager.resetDownloadError()
+                            cs.launch {
+                                AppUpdateManager.downloadAndInstallUpdate(context, release)
+                            }
                         }
                     }
-                }
-            ) {
-                Icon(
-                    imageVector = if (readyApk != null) Icons.Default.InstallMobile else Icons.Default.Download,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    stringResource(
-                        if (release.apkDownloadUrl != null) Res.string.update_action_install_now
-                        else Res.string.update_action_download
+                ) {
+                    Icon(
+                        imageVector = if (readyApk != null) Icons.Default.InstallMobile else Icons.Default.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
                     )
-                )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(
+                            if (release.apkDownloadUrl != null) Res.string.update_action_install_now
+                            else Res.string.update_action_download
+                        )
+                    )
+                }
+            } else {
+                Button(onClick = onDismiss) {
+                    Text(stringResource(Res.string.action_close))
+                }
             }
         },
-        dismissButton = {
-            TextButton(
-                enabled = !isDownloading,
-                onClick = onDismiss
-            ) {
-                Text(stringResource(Res.string.action_close))
+        dismissButton = if (isUpdate) {
+            {
+                TextButton(
+                    enabled = !isDownloading,
+                    onClick = onDismiss
+                ) {
+                    Text(stringResource(Res.string.action_close))
+                }
             }
+        } else {
+            null
         },
     )
 }

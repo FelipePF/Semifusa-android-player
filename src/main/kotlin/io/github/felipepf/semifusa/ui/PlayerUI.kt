@@ -20,6 +20,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -54,6 +56,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -71,6 +74,7 @@ import io.github.felipepf.semifusa.audio.PlayerController
 import io.github.felipepf.semifusa.audio.Position
 import io.github.felipepf.semifusa.audio.SongDecoder
 import io.github.felipepf.semifusa.data.Lyrics
+import io.github.felipepf.semifusa.data.LyricsProvider
 import io.github.felipepf.semifusa.data.OnlineLyricsCandidate
 import io.github.felipepf.semifusa.data.OnlineLyricsRepository
 import io.github.felipepf.semifusa.data.RepeatMode
@@ -160,10 +164,15 @@ fun PlayerUI(
         val allowFetch = onlineLyricsEnabled && showLyrics
         val peeked = OnlineLyricsRepository.peekCached(song)
         resolvedLyrics = peeked
-        if (peeked.lyrics == null && allowFetch) {
-            isFetchingLyrics = true
+        val needsResolve = when {
+            peeked.lyrics == null -> showLyrics
+            peeked.lyrics !is Lyrics.Synchronized && !peeked.isFromOnlineCache && allowFetch -> true
+            else -> false
+        }
+        if (needsResolve) {
+            isFetchingLyrics = peeked.lyrics == null && allowFetch
             try {
-                resolvedLyrics = OnlineLyricsRepository.resolveLyrics(song, allowOnlineFetch = true)
+                resolvedLyrics = OnlineLyricsRepository.resolveLyrics(song, allowOnlineFetch = allowFetch)
             } finally {
                 isFetchingLyrics = false
             }
@@ -176,6 +185,8 @@ fun PlayerUI(
         OnlineLyricsSearchDialog(
             song = song,
             hasCustomLink = resolvedLyrics?.isFromOnlineCache == true,
+            currentProvider = resolvedLyrics?.provider,
+            isCurrentSynced = resolvedLyrics?.lyrics is Lyrics.Synchronized,
             onDismiss = { showLyricsSearchDialog = false },
             onLinked = { linked ->
                 resolvedLyrics = linked
@@ -625,6 +636,15 @@ private fun PlayerLyricsToggleBar(
 }
 
 @Composable
+private fun lyricsProviderDisplayName(provider: LyricsProvider): String {
+    return when (provider) {
+        LyricsProvider.EMBEDDED -> stringResource(Res.string.lyrics_provider_embedded)
+        LyricsProvider.LOCAL_LRC -> stringResource(Res.string.lyrics_provider_local_lrc)
+        else -> provider.displayName
+    }
+}
+
+@Composable
 private fun PlayerLyricsPanel(
     modifier: Modifier,
     song: Song,
@@ -636,6 +656,7 @@ private fun PlayerLyricsPanel(
 ) {
     val cs = rememberCoroutineScope()
     val lyrics = resolved?.lyrics
+    val provider = resolved?.provider
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
@@ -656,32 +677,64 @@ private fun PlayerLyricsPanel(
             }
 
             lyrics != null -> {
-                LyricsComposable(
-                    lyrics = lyrics,
-                    getPosition = { transform ->
-                        var pos by remember(lyrics) {
-                            mutableStateOf(transform(player.position(Clock.System.now())))
-                        }
-                        player.ObservePosition(enabled = LocalUiActive.current) {
-                            if (player.queue?.currentSongKey == song.uniqueKey) {
-                                pos = transform(it)
-                            }
-                        }
-                        pos
-                    },
-                    setPosition = { position ->
-                        cs.launch {
-                            player.transformQueue { q ->
-                                if (q?.currentSongKey == song.uniqueKey) {
-                                    q to Position.Specific(position)
-                                } else {
-                                    q to Position.Current
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        LyricsComposable(
+                            lyrics = lyrics,
+                            getPosition = { transform ->
+                                var pos by remember(lyrics) {
+                                    mutableStateOf(transform(player.position(Clock.System.now())))
                                 }
-                            }
+                                player.ObservePosition(enabled = LocalUiActive.current) {
+                                    if (player.queue?.currentSongKey == song.uniqueKey) {
+                                        pos = transform(it)
+                                    }
+                                }
+                                pos
+                            },
+                            setPosition = { position ->
+                                cs.launch {
+                                    player.transformQueue { q ->
+                                        if (q?.currentSongKey == song.uniqueKey) {
+                                            q to Position.Specific(position)
+                                        } else {
+                                            q to Position.Current
+                                        }
+                                    }
+                                }
+                            },
+                            focusMode = focusMode,
+                        )
+                    }
+                    if (!focusMode && provider != null) {
+                        val providerLabel = lyricsProviderDisplayName(provider)
+                        val modeLabel = stringResource(
+                            if (lyrics is Lyrics.Synchronized) Res.string.lyrics_synced_badge
+                            else Res.string.lyrics_plain_badge
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                            modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                        ) {
+                            Text(
+                                text = "${stringResource(Res.string.lyrics_source_label, providerLabel)} • $modeLabel",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            )
                         }
-                    },
-                    focusMode = focusMode,
-                )
+                    }
+                }
             }
 
             else -> {
@@ -716,6 +769,8 @@ private fun PlayerLyricsPanel(
 private fun OnlineLyricsSearchDialog(
     song: Song,
     hasCustomLink: Boolean,
+    currentProvider: LyricsProvider?,
+    isCurrentSynced: Boolean,
     onDismiss: () -> Unit,
     onLinked: (ResolvedSongLyrics) -> Unit,
     onCleared: () -> Unit,
@@ -748,6 +803,26 @@ private fun OnlineLyricsSearchDialog(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                if (currentProvider != null) {
+                    val providerLabel = lyricsProviderDisplayName(currentProvider)
+                    val modeLabel = stringResource(
+                        if (isCurrentSynced) Res.string.lyrics_synced_badge else Res.string.lyrics_plain_badge
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                    ) {
+                        Text(
+                            text = "${stringResource(Res.string.lyrics_source_label, providerLabel)} • $modeLabel",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -786,7 +861,7 @@ private fun OnlineLyricsSearchDialog(
                         modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        items(results, key = { it.id }) { candidate ->
+                        items(results, key = { it.uniqueKey }) { candidate ->
                             Surface(
                                 onClick = {
                                     cs.launch {
@@ -799,7 +874,7 @@ private fun OnlineLyricsSearchDialog(
                             ) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth().padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -814,21 +889,41 @@ private fun OnlineLyricsSearchDialog(
                                             modifier = Modifier.weight(1f),
                                         )
                                         Spacer(Modifier.width(6.dp))
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = if (candidate.isSynced) {
-                                                MaterialTheme.colorScheme.primaryContainer
-                                            } else {
-                                                MaterialTheme.colorScheme.secondaryContainer
-                                            },
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Text(
-                                                text = stringResource(
-                                                    if (candidate.isSynced) Res.string.lyrics_synced_badge else Res.string.lyrics_plain_badge
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
+                                                border = BorderStroke(
+                                                    1.dp,
+                                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                                                 ),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                            )
+                                            ) {
+                                                Text(
+                                                    text = lyricsProviderDisplayName(candidate.provider),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                                )
+                                            }
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = if (candidate.isSynced) {
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.secondaryContainer
+                                                },
+                                            ) {
+                                                Text(
+                                                    text = stringResource(
+                                                        if (candidate.isSynced) Res.string.lyrics_synced_badge else Res.string.lyrics_plain_badge
+                                                    ),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                )
+                                            }
                                         }
                                     }
                                     val sub = buildString {
@@ -839,7 +934,9 @@ private fun OnlineLyricsSearchDialog(
                                         if (candidate.durationSec > 0) {
                                             append(" • ").append(formatSeconds(candidate.durationSec.toLong()))
                                         }
-                                        append(" • ID ").append(candidate.id)
+                                        if (candidate.provider == LyricsProvider.LRCLIB && candidate.id > 0L) {
+                                            append(" • ID ").append(candidate.id)
+                                        }
                                     }
                                     Text(
                                         text = sub,
@@ -884,6 +981,11 @@ private fun CoverOrLyrics(
     var phase by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(musicReactionActive) {
+        if (!musicReactionActive && activeWeight <= 0.001f) {
+            activeWeight = 0f
+            smoothEnergy = 0f
+            return@LaunchedEffect
+        }
         var lastFrameNanos = 0L
         while (true) {
             withFrameNanos { frameNanos ->
@@ -923,7 +1025,7 @@ private fun CoverOrLyrics(
                 contentKey = { (cover, _) -> cover },
                 duration = 300.milliseconds,
             ) { (cover, song) ->
-                val glowColor = cover?.colorPalette?.firstOrNull() ?: MaterialTheme.colorScheme.primary
+                val renderGlowLayer = musicReactionActive || activeWeight > 0.001f
                 Box(Modifier.fillMaxSize()) {
                     AlbumCoverContent(
                         cover,
@@ -946,34 +1048,37 @@ private fun CoverOrLyrics(
                                 }
                             },
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .drawWithCache {
-                                // Pre-allocate radial gradient shader once per (glowColor, size) -> 0 allocations at 60/120 FPS
-                                val radius = maxOf(size.width, size.height) * 0.85f
-                                val cachedBrush = Brush.radialGradient(
-                                    colors = listOf(glowColor, Color.Transparent),
-                                    center = Offset(size.width * 0.5f, size.height * 0.5f),
-                                    radius = radius.coerceAtLeast(1f),
-                                )
-                                onDrawBehind {
-                                    val glowAlpha = (activeWeight * (0.03f + smoothEnergy * 0.16f)).coerceIn(0f, 0.22f)
-                                    if (glowAlpha > 0.002f) {
-                                        val dx = size.width * kotlin.math.sin(phase * 0.35f) * 0.18f
-                                        val dy = size.height * kotlin.math.cos(phase * 0.29f) * 0.18f
-                                        withTransform({ translate(left = dx, top = dy) }) {
-                                            drawRect(
-                                                brush = cachedBrush,
-                                                topLeft = Offset(-dx, -dy),
-                                                size = size,
-                                                alpha = glowAlpha,
-                                            )
+                    if (renderGlowLayer) {
+                        val glowColor = cover?.colorPalette?.firstOrNull() ?: MaterialTheme.colorScheme.primary
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .drawWithCache {
+                                    // Pre-allocate radial gradient shader once per (glowColor, size) -> 0 allocations at 60/120 FPS
+                                    val radius = maxOf(size.width, size.height) * 0.85f
+                                    val cachedBrush = Brush.radialGradient(
+                                        colors = listOf(glowColor, Color.Transparent),
+                                        center = Offset(size.width * 0.5f, size.height * 0.5f),
+                                        radius = radius.coerceAtLeast(1f),
+                                    )
+                                    onDrawBehind {
+                                        val glowAlpha = (activeWeight * (0.03f + smoothEnergy * 0.16f)).coerceIn(0f, 0.22f)
+                                        if (glowAlpha > 0.002f) {
+                                            val dx = size.width * kotlin.math.sin(phase * 0.35f) * 0.18f
+                                            val dy = size.height * kotlin.math.cos(phase * 0.29f) * 0.18f
+                                            withTransform({ translate(left = dx, top = dy) }) {
+                                                drawRect(
+                                                    brush = cachedBrush,
+                                                    topLeft = Offset(-dx, -dy),
+                                                    size = size,
+                                                    alpha = glowAlpha,
+                                                )
+                                            }
                                         }
                                     }
                                 }
-                            }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -1051,7 +1156,6 @@ fun RepeatIcon(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Seeker(
     modifier: Modifier,
@@ -1059,57 +1163,83 @@ private fun Seeker(
     song: Song
 ) {
     val cs = rememberCoroutineScope()
-    var seeking by remember { mutableStateOf(false) }
     val maxMs = song.length.toFloat(DurationUnit.MILLISECONDS).coerceAtLeast(1f)
-    var currentMs by remember(song.uniqueKey) {
+    // Keep MutableFloatState un-delegated and read .floatValue ONLY in Draw phase (activePercent)
+    // -> cuts Seeker recompositions during playback from 20/sec down to 0/sec.
+    val currentMsState = remember(song.uniqueKey) {
         mutableFloatStateOf(player.position(Clock.System.now()).toFloat(DurationUnit.MILLISECONDS).coerceIn(0f, maxMs))
     }
+    val seekingRef = remember(song.uniqueKey) { booleanArrayOf(false) }
     val uiActive = LocalUiActive.current
     player.ObservePosition(enabled = uiActive) {
-        if (!seeking) {
-            currentMs = it.toFloat(DurationUnit.MILLISECONDS).coerceIn(0f, maxMs)
+        if (!seekingRef[0]) {
+            currentMsState.floatValue = it.toFloat(DurationUnit.MILLISECONDS).coerceIn(0f, maxMs)
         }
     }
-    Slider(
-        modifier = modifier,
-        value = currentMs.coerceIn(0f, maxMs),
-        valueRange = 0f..maxMs,
-        onValueChange = {
-            currentMs = it
-            val newPosition = it.roundToInt().milliseconds
-            val startSeek = !seeking
-            seeking = true
-            cs.launch {
-                if (startSeek) {
-                    player.startSeek()
+
+    fun dispatchSeek(targetMs: Float, isFirst: Boolean) {
+        val clamped = targetMs.coerceIn(0f, maxMs)
+        currentMsState.floatValue = clamped
+        val newPosition = clamped.roundToInt().milliseconds
+        cs.launch {
+            if (isFirst) {
+                player.startSeek()
+            }
+            player.transformQueue { queue ->
+                if (queue?.currentSongKey == song.uniqueKey) {
+                    queue to Position.Specific(newPosition)
+                } else {
+                    queue to Position.Current
                 }
-                player.transformQueue { queue ->
-                    if (queue?.currentSongKey == song.uniqueKey) {
-                        queue to Position.Specific(newPosition)
-                    } else {
-                        queue to Position.Current
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp)
+            .pointerInput(song.uniqueKey, maxMs) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    val widthPx = size.width.toFloat().coerceAtLeast(1f)
+                    seekingRef[0] = true
+                    dispatchSeek((down.position.x / widthPx).coerceIn(0f, 1f) * maxMs, isFirst = true)
+
+                    val activePointerId = down.id
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == activePointerId }
+                            ?: event.changes.firstOrNull()
+                            ?: break
+                        if (!change.pressed) {
+                            change.consume()
+                            break
+                        }
+                        if (change.positionChanged()) {
+                            change.consume()
+                            dispatchSeek((change.position.x / widthPx).coerceIn(0f, 1f) * maxMs, isFirst = false)
+                        }
+                    }
+
+                    seekingRef[0] = false
+                    cs.launch {
+                        player.endSeek()
                     }
                 }
-            }
-        },
-        onValueChangeFinished = {
-            seeking = false
-            cs.launch {
-                player.endSeek()
-            }
-        },
-        track = { pos ->
-            WaveformUI(
-                modifier = Modifier.fillMaxWidth(),
-                player = player,
-                activePercent = {
-                    val range = pos.valueRange.endInclusive - pos.valueRange.start
-                    if (range > 0f) ((pos.value - pos.valueRange.start) / range).coerceIn(0f, 1f) else 0f
-                },
-            )
-        },
-        thumb = { }
-    )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        WaveformUI(
+            modifier = Modifier.fillMaxWidth(),
+            player = player,
+            activePercent = {
+                (currentMsState.floatValue / maxMs).coerceIn(0f, 1f)
+            },
+        )
+    }
 }
 
 private enum class AudioQualityTier {
@@ -1324,6 +1454,7 @@ private fun SeekerTime(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         val songLength by rememberUpdatedState(song.length)
+        val showTotalDuration by Preferences.showTotalDurationInPlayer.state
         val uiActive = LocalUiActive.current
         val secondTimes by player.Position(enabled = uiActive) { pos ->
             val elapsedSec = pos.inWholeSeconds
@@ -1367,8 +1498,13 @@ private fun SeekerTime(
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
             )
         }
+        val rightTimeText = if (showTotalDuration) {
+            formatSeconds(songLength.inWholeSeconds.coerceAtLeast(0L))
+        } else {
+            formatSeconds(secondTimes.second)
+        }
         SingleLineText(
-            formatSeconds(secondTimes.second),
+            rightTimeText,
             style = style,
             modifier = Modifier.align(Alignment.CenterEnd),
         )

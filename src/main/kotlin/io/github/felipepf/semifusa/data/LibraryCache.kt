@@ -9,10 +9,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import io.github.felipepf.semifusa.AppContextHolder
 import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.number
 import java.io.*
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -42,7 +47,7 @@ object LibraryCache {
         val file = cacheFile() ?: return
         val tempFile = File(file.parentFile, "$CACHE_FILE_NAME.tmp")
         try {
-            DataOutputStream(BufferedOutputStream(FileOutputStream(tempFile))).use { out ->
+            DataOutputStream(BufferedOutputStream(FileOutputStream(tempFile), 64 * 1024)).use { out ->
                 out.writeInt(MAGIC)
                 out.writeInt(VERSION)
 
@@ -116,27 +121,30 @@ object LibraryCache {
         val file = cacheFile() ?: return null
         if (!file.exists()) return null
         return try {
-            DataInputStream(BufferedInputStream(FileInputStream(file))).use { inp ->
+            DataInputStream(BufferedInputStream(FileInputStream(file), 64 * 1024)).use { inp ->
                 val magic = inp.readInt()
                 val version = inp.readInt()
                 if (magic != MAGIC || version != VERSION) {
                     return null
                 }
 
-                // 1. Read covers
+                val strBuf = ScratchByteBuffer()
+
+                // 1. Read raw cover blobs sequentially from disk, then decode WebP -> ARGB_8888 in parallel across CPU cores
                 val coversCount = inp.readInt()
-                val covers = ArrayList<AlbumCover?>(coversCount)
+                val rawCovers = ArrayList<RawCachedCover>(coversCount)
                 repeat(coversCount) {
-                    covers.add(readCover(inp))
+                    rawCovers.add(readRawCover(inp, strBuf))
                 }
+                val covers = decodeRawCoversParallel(rawCovers)
 
                 // 2. Read raw album headers
                 val albumsCount = inp.readInt()
                 data class RawAlbumHeader(val artistName: String, val title: String, val cover: AlbumCover?)
                 val rawAlbums = ArrayList<RawAlbumHeader>(albumsCount)
                 repeat(albumsCount) {
-                    val artistName = inp.readString()
-                    val title = inp.readString()
+                    val artistName = inp.readString(strBuf)
+                    val title = inp.readString(strBuf)
                     val coverIdx = inp.readInt()
                     val cover = if (coverIdx in 0..<covers.size) covers[coverIdx] else null
                     rawAlbums.add(RawAlbumHeader(artistName, title, cover))
@@ -160,17 +168,17 @@ object LibraryCache {
 
                 val rawSongs = ArrayList<RawCachedSong>(songsCount)
                 repeat(songsCount) {
-                    val filePath = Paths.get(inp.readString())
+                    val filePath = Paths.get(inp.readString(strBuf))
                     val disk = inp.readNullableInt()
                     val track = inp.readNullableInt()
-                    val title = inp.readString()
+                    val title = inp.readString(strBuf)
                     val albumIdx = inp.readInt()
                     val coverIdx = inp.readInt()
                     val cover = if (coverIdx in 0..<covers.size) covers[coverIdx] else null
-                    val lyrics = readLyrics(inp)
+                    val lyrics = readLyrics(inp, strBuf)
                     val length = inp.readLong().milliseconds
                     val date = readPartialDate(inp, dateCache)
-                    val formattedLength = inp.readString()
+                    val formattedLength = inp.readString(strBuf)
                     rawSongs.add(
                         RawCachedSong(
                             file = filePath,
@@ -191,12 +199,12 @@ object LibraryCache {
                 val playlistsCount = inp.readInt()
                 val playlists = ArrayList<Playlist>(playlistsCount)
                 repeat(playlistsCount) {
-                    val name = inp.readString()
-                    val pFile = Paths.get(inp.readString())
+                    val name = inp.readString(strBuf)
+                    val pFile = Paths.get(inp.readString(strBuf))
                     val sCount = inp.readInt()
                     val sKeys = ArrayList<SongKey>(sCount)
                     repeat(sCount) {
-                        sKeys.add(SongKey(Paths.get(inp.readString())))
+                        sKeys.add(SongKey(Paths.get(inp.readString(strBuf))))
                     }
                     playlists.add(Playlist(name = name, file = pFile, songs = sKeys))
                 }
@@ -288,10 +296,29 @@ object LibraryCache {
         out.write(imgBytes)
     }
 
-    private fun readCover(inp: DataInputStream): AlbumCover? {
+    private class ScratchByteBuffer {
+        var bytes: ByteArray = ByteArray(256)
+        fun ensure(size: Int): ByteArray {
+            if (bytes.size < size) {
+                bytes = ByteArray(maxOf(size, bytes.size * 2))
+            }
+            return bytes
+        }
+    }
+
+    private class RawCachedCover(
+        val type: Int,
+        val pathOrUri: String,
+        val fullWidth: Int,
+        val fullHeight: Int,
+        val palette: List<Color>,
+        val imgBytes: ByteArray,
+    )
+
+    private fun readRawCover(inp: DataInputStream, strBuf: ScratchByteBuffer): RawCachedCover {
         val type = inp.readByte().toInt()
         val pathOrUri = when (type) {
-            1, 2 -> inp.readString()
+            1, 2 -> inp.readString(strBuf)
             else -> ""
         }
         val fullWidth = inp.readInt()
@@ -304,31 +331,66 @@ object LibraryCache {
         val imgBytesSize = inp.readInt()
         val imgBytes = ByteArray(imgBytesSize)
         inp.readFully(imgBytes)
-        val bitmap = BitmapFactory.decodeByteArray(imgBytes, 0, imgBytesSize) ?: return null
-        val previewImage = bitmap.asImageBitmap()
+        return RawCachedCover(type, pathOrUri, fullWidth, fullHeight, palette, imgBytes)
+    }
 
-        return when (type) {
+    private fun decodeRawCover(raw: RawCachedCover, opts: BitmapFactory.Options): AlbumCover? {
+        val bitmap = BitmapFactory.decodeByteArray(raw.imgBytes, 0, raw.imgBytes.size, opts) ?: return null
+        val previewImage = bitmap.asImageBitmap()
+        return when (raw.type) {
             1 -> AlbumCover.File(
-                fullWidth = fullWidth,
-                fullHeight = fullHeight,
-                file = Paths.get(pathOrUri),
+                fullWidth = raw.fullWidth,
+                fullHeight = raw.fullHeight,
+                file = Paths.get(raw.pathOrUri),
                 previewImage = previewImage,
-                precomputedPalette = palette.ifEmpty { null },
+                precomputedPalette = raw.palette.ifEmpty { null },
             )
             2 -> AlbumCover.UriBacked(
-                fullWidth = fullWidth,
-                fullHeight = fullHeight,
-                uri = Uri.parse(pathOrUri),
+                fullWidth = raw.fullWidth,
+                fullHeight = raw.fullHeight,
+                uri = Uri.parse(raw.pathOrUri),
                 previewImage = previewImage,
-                precomputedPalette = palette.ifEmpty { null },
+                precomputedPalette = raw.palette.ifEmpty { null },
             )
             else -> AlbumCover.SongBacked(
-                fullWidth = fullWidth,
-                fullHeight = fullHeight,
+                fullWidth = raw.fullWidth,
+                fullHeight = raw.fullHeight,
                 previewImage = previewImage,
-                precomputedPalette = palette.ifEmpty { null },
+                precomputedPalette = raw.palette.ifEmpty { null },
             )
         }
+    }
+
+    private fun decodeRawCoversParallel(rawCovers: List<RawCachedCover>): List<AlbumCover?> {
+        val count = rawCovers.size
+        if (count == 0) return emptyList()
+        if (count <= 2) {
+            val opts = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            return rawCovers.map { decodeRawCover(it, opts) }
+        }
+
+        val decoded = arrayOfNulls<AlbumCover>(count)
+        val nextIndex = AtomicInteger(0)
+        val workerCount = Runtime.getRuntime().availableProcessors().coerceIn(2, 8).coerceAtMost(count)
+        runBlocking(Dispatchers.Default) {
+            val workers = ArrayList<kotlinx.coroutines.Deferred<Unit>>(workerCount)
+            repeat(workerCount) {
+                workers.add(async(Dispatchers.Default) {
+                    val opts = BitmapFactory.Options().apply {
+                        inPreferredConfig = Bitmap.Config.ARGB_8888
+                    }
+                    while (true) {
+                        val idx = nextIndex.getAndIncrement()
+                        if (idx >= count) break
+                        decoded[idx] = decodeRawCover(rawCovers[idx], opts)
+                    }
+                })
+            }
+            workers.awaitAll()
+        }
+        return decoded.asList()
     }
 
     private fun writeLyrics(out: DataOutputStream, lyrics: Lyrics?) {
@@ -349,15 +411,15 @@ object LibraryCache {
         }
     }
 
-    private fun readLyrics(inp: DataInputStream): Lyrics? {
+    private fun readLyrics(inp: DataInputStream, strBuf: ScratchByteBuffer): Lyrics? {
         return when (inp.readByte().toInt()) {
-            1 -> Lyrics.Plain(inp.readString())
+            1 -> Lyrics.Plain(inp.readString(strBuf))
             2 -> {
                 val count = inp.readInt()
                 val lines = ArrayList<Lyrics.Synchronized.Line>(count)
                 repeat(count) {
                     val startMs = inp.readLong().milliseconds
-                    val content = inp.readString()
+                    val content = inp.readString(strBuf)
                     lines.add(Lyrics.Synchronized.Line(startMs, content))
                 }
                 Lyrics.Synchronized(lines)
@@ -402,11 +464,12 @@ object LibraryCache {
         write(bytes)
     }
 
-    private fun DataInputStream.readString(): String {
+    private fun DataInputStream.readString(scratch: ScratchByteBuffer): String {
         val size = readInt()
-        val bytes = ByteArray(size)
-        readFully(bytes)
-        return bytes.decodeToString()
+        if (size == 0) return ""
+        val buf = scratch.ensure(size)
+        readFully(buf, 0, size)
+        return buf.decodeToString(0, size)
     }
 
     private fun DataOutputStream.writeNullableInt(v: Int?) {

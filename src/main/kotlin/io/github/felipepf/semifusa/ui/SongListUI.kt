@@ -23,6 +23,7 @@ import io.github.felipepf.semifusa.data.Song
 import io.github.felipepf.semifusa.data.SongListItem
 import io.github.felipepf.semifusa.data.SongQueueController
 import io.github.felipepf.semifusa.playerController
+import io.github.felipepf.semifusa.utils.Preferences
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
@@ -38,6 +39,8 @@ fun SongListUI(
     contentPadding: PaddingValues = PaddingValues(bottom = 128.dp),
 ) {
     val listState = state()
+    val showTrackNumberPref by Preferences.showTrackNumber.state
+    val showTrackDurationPref by Preferences.showTrackDuration.state
     val itemKeys = remember(items) {
         val counter = HashMap<String, Int>(items.size)
         ArrayList<String>(items.size).apply {
@@ -60,15 +63,45 @@ fun SongListUI(
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
-            itemsIndexed(items, key = { index, _ -> itemKeys[index] }) { index, item ->
-                val offset = if (index == listState.firstVisibleItemIndex) listState.firstVisibleItemScrollOffset else 0
+            itemsIndexed(
+                items = items,
+                key = { index, _ -> itemKeys[index] },
+                contentType = { _, item ->
+                    when (item) {
+                        is SongListItem.ArtistListItem -> 0
+                        is SongListItem.AlbumListItem -> 1
+                        is SongListItem.SongListItem -> 2
+                        is SongListItem.QueuedSongListItem -> 3
+                    }
+                },
+            ) { index, item ->
+                // Deferred lambda read ONLY during SidePanel layout/placement -> 0 recompositions per scroll pixel
+                val offsetProvider = remember(listState, index) {
+                    { if (index == listState.firstVisibleItemIndex) listState.firstVisibleItemScrollOffset else 0 }
+                }
                 when (item) {
                     is SongListItem.ArtistListItem -> {
-                        ArtistRow(maxTrackNumber, item.artist, item.songs, offset, controller)
+                        ArtistRow(
+                            maxTrackNumber,
+                            item.artist,
+                            item.songs,
+                            offsetProvider,
+                            controller,
+                            showTrackNumberPref = showTrackNumberPref,
+                            showTrackDurationPref = showTrackDurationPref,
+                        )
                     }
 
                     is SongListItem.AlbumListItem -> {
-                        AlbumRow(maxTrackNumber, item.album, item.songs, offset, controller)
+                        AlbumRow(
+                            maxTrackNumber,
+                            item.album,
+                            item.songs,
+                            offsetProvider,
+                            controller,
+                            showTrackNumberPref = showTrackNumberPref,
+                            showTrackDurationPref = showTrackDurationPref,
+                        )
                     }
 
                     is SongListItem.SongListItem -> {
@@ -79,6 +112,8 @@ fun SongListUI(
                             showAlbumInfo = true,
                             showArtistInfo = true,
                             controller = controller,
+                            showTrackNumberPref = showTrackNumberPref,
+                            showTrackDurationPref = showTrackDurationPref,
                         )
                     }
 
@@ -90,6 +125,8 @@ fun SongListUI(
                             showAlbumInfo = true,
                             showArtistInfo = true,
                             controller = controller,
+                            showTrackNumberPref = showTrackNumberPref,
+                            showTrackDurationPref = showTrackDurationPref,
                         )
                     }
                 }

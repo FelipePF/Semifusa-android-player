@@ -1,0 +1,31 @@
+## Novidades e Melhorias
+
+### Barra flutuante adaptada ao wallpaper pessoal
+- Quando o tema de **Wallpaper Pessoal** está ativado, a barra flutuante inferior passa a usar automaticamente as cores, a textura translúcida e os destaques extraídos da própria imagem de fundo, em vez da capa do álbum em reprodução, deixando o visual mais harmônico.
+
+### Opção de tempo decorrido e tempo total no player
+- Adicionada a opção **Exibir tempo total no player** em **Configurações > Aparência**.
+- Com ela ativada, o player exibe o tempo decorrido e a duração total da faixa no lugar do tempo restante.
+
+### Notas de versão aprimoradas
+- A área de exibição das notas de lançamento ficou maior e mais confortável para leitura.
+- Ao tocar em **Procurar atualizações** mesmo com o aplicativo já atualizado, agora é possível visualizar diretamente as novidades da versão instalada.
+
+### Controle de conexão e desconexão de fones (In-Ear e TWS)
+- Adicionada a seção **Conexão e Desconexão** em **Configurações > In-Ear e TWS**, compatível com fones **Bluetooth/TWS**, **cabeados (P2)** e **DAC USB-C**.
+- **Ao desconectar o fone:** escolha entre **Pausar reprodução**, **Pausar e voltar 5 segundos**, **Continuar tocando** ou **Continuar com volume reduzido (30%)** no alto-falante.
+- **Ao conectar o fone:** escolha entre **Não fazer nada**, **Retomar se pausou ao desconectar** ou **Sempre retomar reprodução**, com opção de **Entrada suave (Fade-in)** para evitar sustos nos ouvidos.
+- **Volume seguro ao conectar:** opção de limite máximo de volume de mídia (20% a 100%) aplicado automaticamente ao conectar fones, protegendo a audição em IEMs mais sensíveis.
+- **Dispositivos monitorados:** permite escolher de forma independente se as regras valem para **Bluetooth / TWS**, **Cabeado / USB-C DAC** ou ambos.
+
+### Letras sincronizadas com busca automática multi-provedor
+- Cadeia automática gratuita (sem chave de API) que sempre prioriza letras sincronizadas: verifica primeiro tags embutidas e arquivos `.lrc` locais na pasta da faixa, depois **LRCLIB**, **SimpMusic**, **NetEase**, **KuGou** e, como último recurso para texto simples, **Lyrics.ovh**.
+- **Parser LRC aprimorado:** suporte preciso a milissegundos de 3 dígitos, múltiplos timestamps na mesma linha e filtragem de metadados extras.
+- **Indicação da fonte:** a origem da letra é exibida no modo padrão e na janela de busca manual (que agora consulta múltiplos provedores em paralelo), mantendo a tela limpa no modo **Letras em foco**.
+
+### Abertura mais rápida (Cold/Hot Start) e otimizações de CPU e GPU
+- **Decodificação paralela de capas em 32-bit (`ARGB_8888`):** o carregamento do cache da biblioteca agora decodifica todas as capas em paralelo em todos os núcleos da CPU sem reduzir a qualidade de cor, com leitura em buffer de 64 KB e menos alocações temporárias.
+- **Inicialização sob demanda e Main Thread livre:** temas de capa, índices de busca, buffers/tabelas FFT do Lab de Áudio, leitura de playlists, monitor de saída de áudio e estatísticas de reprodução saíram do caminho crítico da abertura, evitando I/O e IPC síncronos no 1º frame e no retorno ao app.
+- **Baseline Profile e DEX otimizados:** perfil AOT atualizado para `SemifusaBottomBar` e separado entre código de abertura (`HSPL`) e telas secundárias (`HPL`), reduzindo page faults no cold start.
+- **Scroll e Player mais leves (menos IC de CPU e GPU):** eliminadas recomposições por pixel de scroll na biblioteca, fast-path direto para miniaturas de capa, menos operações de recorte (`clip`) na GPU em linhas da lista e letras, `Seeker` atualizado 100% na fase de desenho (0 recomposições/s durante a reprodução) e carregamento das abas adjacentes adiado para após o 1º frame.
+- **Motor DSP 64-bit refinado:** modo Mono com cópia em bloco, instruções `FMA` (Android 13+) também no Áudio Espacial, especialização de loop no empacotamento final, dither TPDF com menos conversões de ponto flutuante e arredondamento PCM16 sem desvios extras.

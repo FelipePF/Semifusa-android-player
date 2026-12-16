@@ -53,6 +53,8 @@ import io.github.felipepf.semifusa.utils.AlbumCoverStyle
 import io.github.felipepf.semifusa.utils.AppFont
 import io.github.felipepf.semifusa.utils.AppUpdateManager
 import io.github.felipepf.semifusa.utils.HeadsetButtonAction
+import io.github.felipepf.semifusa.utils.HeadsetConnectAction
+import io.github.felipepf.semifusa.utils.HeadsetDisconnectAction
 import io.github.felipepf.semifusa.utils.Preferences
 import io.github.felipepf.semifusa.utils.UpdateCheckFrequency
 import io.github.felipepf.semifusa.utils.UpdateCheckState
@@ -108,6 +110,7 @@ fun AppSettingsWindow(close: () -> Unit) {
     val onlineLyricsEnabled by Preferences.onlineLyricsEnabled.state
     val lyricsFocusMode by Preferences.lyricsFocusMode.state
     val coverMusicReaction by Preferences.coverMusicReaction.state
+    val showTotalDurationInPlayer by Preferences.showTotalDurationInPlayer.state
     val spatialAudioEnabled by Preferences.spatialAudioEnabled.state
     val spatialAudioMode by Preferences.spatialAudioMode.state
     val spatialAudioStrength by Preferences.spatialAudioStrength.state
@@ -117,6 +120,13 @@ fun AppSettingsWindow(close: () -> Unit) {
     val headsetTripleTapAction by Preferences.headsetTripleTapAction.state
     val headsetNextButtonAction by Preferences.headsetNextButtonAction.state
     val headsetPrevButtonAction by Preferences.headsetPrevButtonAction.state
+    val headsetDisconnectAction by Preferences.headsetDisconnectAction.state
+    val headsetConnectAction by Preferences.headsetConnectAction.state
+    val headsetAutoApplyBluetooth by Preferences.headsetAutoApplyBluetooth.state
+    val headsetAutoApplyWired by Preferences.headsetAutoApplyWired.state
+    val headsetResumeFadeIn by Preferences.headsetResumeFadeIn.state
+    val headsetSafeVolumeEnabled by Preferences.headsetSafeVolumeEnabled.state
+    val headsetSafeVolumePercent by Preferences.headsetSafeVolumePercent.state
     val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
     val preloadProgress by WaveformPreloader.progress.collectAsState()
     val updateCheckFrequency by Preferences.updateCheckFrequency.state
@@ -728,6 +738,20 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         Switch(
                                             checked = coverMusicReaction,
                                             onCheckedChange = { Preferences.coverMusicReaction.set(it) }
+                                        )
+                                    }
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_player_show_total_time),
+                                    value = stringResource(if (showTotalDurationInPlayer) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_player_show_total_time_desc),
+                                    modifier = Modifier.clickable { Preferences.showTotalDurationInPlayer.set(!showTotalDurationInPlayer) },
+                                    leadingContent = { Icon(Icons.Default.Schedule, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = showTotalDurationInPlayer,
+                                            onCheckedChange = { Preferences.showTotalDurationInPlayer.set(it) }
                                         )
                                     }
                                 )
@@ -1706,6 +1730,372 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     }
                                 }
 
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_headset_connection_title))
+
+                                var showDisconnectActionDialog by remember { mutableStateOf(false) }
+                                var showConnectActionDialog by remember { mutableStateOf(false) }
+
+                                if (showDisconnectActionDialog) {
+                                    AlertDialog(
+                                        onDismissRequest = { showDisconnectActionDialog = false },
+                                        title = { Text(stringResource(Res.string.settings_headset_on_disconnect)) },
+                                        text = {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .verticalScroll(rememberScrollState()),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                            ) {
+                                                HeadsetDisconnectAction.entries.forEach { action ->
+                                                    val isSelected = action == headsetDisconnectAction
+                                                    Surface(
+                                                        onClick = {
+                                                            Preferences.headsetDisconnectAction.set(action)
+                                                            showDisconnectActionDialog = false
+                                                        },
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = if (isSelected) {
+                                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                                                        } else {
+                                                            Color.Transparent
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                        ) {
+                                                            RadioButton(selected = isSelected, onClick = null)
+                                                            Column(modifier = Modifier.weight(1f)) {
+                                                                Text(
+                                                                    text = stringResource(action.labelRes),
+                                                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                                                    ),
+                                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                                                )
+                                                                Spacer(Modifier.height(2.dp))
+                                                                Text(
+                                                                    text = stringResource(action.descRes),
+                                                                    style = MaterialTheme.typography.bodySmall,
+                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = { showDisconnectActionDialog = false }) {
+                                                Text(stringResource(Res.string.action_close))
+                                            }
+                                        },
+                                    )
+                                }
+
+                                if (showConnectActionDialog) {
+                                    AlertDialog(
+                                        onDismissRequest = { showConnectActionDialog = false },
+                                        title = { Text(stringResource(Res.string.settings_headset_on_connect)) },
+                                        text = {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .verticalScroll(rememberScrollState()),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                            ) {
+                                                HeadsetConnectAction.entries.forEach { action ->
+                                                    val isSelected = action == headsetConnectAction
+                                                    Surface(
+                                                        onClick = {
+                                                            Preferences.headsetConnectAction.set(action)
+                                                            showConnectActionDialog = false
+                                                        },
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = if (isSelected) {
+                                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                                                        } else {
+                                                            Color.Transparent
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                        ) {
+                                                            RadioButton(selected = isSelected, onClick = null)
+                                                            Column(modifier = Modifier.weight(1f)) {
+                                                                Text(
+                                                                    text = stringResource(action.labelRes),
+                                                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                                                    ),
+                                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                                                )
+                                                                Spacer(Modifier.height(2.dp))
+                                                                Text(
+                                                                    text = stringResource(action.descRes),
+                                                                    style = MaterialTheme.typography.bodySmall,
+                                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        confirmButton = {
+                                            TextButton(onClick = { showConnectActionDialog = false }) {
+                                                Text(stringResource(Res.string.action_close))
+                                            }
+                                        },
+                                    )
+                                }
+
+                                // On Disconnect selector
+                                Surface(
+                                    onClick = { showDisconnectActionDialog = true },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape,
+                                                ),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.HeadsetOff,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_headset_on_disconnect),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(headsetDisconnectAction.labelRes),
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                            Text(
+                                                text = stringResource(headsetDisconnectAction.descRes),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+
+                                // On Connect selector
+                                Surface(
+                                    onClick = { showConnectActionDialog = true },
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape,
+                                                ),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Headphones,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_headset_on_connect),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(headsetConnectAction.labelRes),
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                            Text(
+                                                text = stringResource(headsetConnectAction.descRes),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+
+                                // Monitored device scope chips
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.settings_headset_scope_title),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        FilterChip(
+                                            selected = headsetAutoApplyBluetooth,
+                                            onClick = { Preferences.headsetAutoApplyBluetooth.set(!headsetAutoApplyBluetooth) },
+                                            label = { Text(stringResource(Res.string.settings_headset_scope_bluetooth)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = if (headsetAutoApplyBluetooth) Icons.Default.Check else Icons.Default.Bluetooth,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        FilterChip(
+                                            selected = headsetAutoApplyWired,
+                                            onClick = { Preferences.headsetAutoApplyWired.set(!headsetAutoApplyWired) },
+                                            label = { Text(stringResource(Res.string.settings_headset_scope_wired)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = if (headsetAutoApplyWired) Icons.Default.Check else Icons.Default.Usb,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
+
+                                // Smooth fade-in on auto-resume
+                                AnimatedVisibility(
+                                    visible = headsetConnectAction != HeadsetConnectAction.DO_NOTHING,
+                                    enter = expandVertically() + fadeIn(),
+                                    exit = shrinkVertically() + fadeOut(),
+                                ) {
+                                    PreferenceItem(
+                                        title = stringResource(Res.string.settings_headset_resume_fade),
+                                        value = stringResource(if (headsetResumeFadeIn) Res.string.yes else Res.string.no),
+                                        description = stringResource(Res.string.settings_headset_resume_fade_desc),
+                                        modifier = Modifier.clickable { Preferences.headsetResumeFadeIn.set(!headsetResumeFadeIn) },
+                                        leadingContent = { Icon(Icons.Default.GraphicEq, contentDescription = null) },
+                                        tailingContent = {
+                                            Switch(
+                                                checked = headsetResumeFadeIn,
+                                                onCheckedChange = { Preferences.headsetResumeFadeIn.set(it) },
+                                            )
+                                        },
+                                    )
+                                }
+
+                                // Safe volume cap on connect
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_headset_safe_volume),
+                                    value = stringResource(if (headsetSafeVolumeEnabled) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_headset_safe_volume_desc),
+                                    modifier = Modifier.clickable { Preferences.headsetSafeVolumeEnabled.set(!headsetSafeVolumeEnabled) },
+                                    leadingContent = { Icon(Icons.Default.Hearing, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = headsetSafeVolumeEnabled,
+                                            onCheckedChange = { Preferences.headsetSafeVolumeEnabled.set(it) },
+                                        )
+                                    },
+                                )
+
+                                AnimatedVisibility(
+                                    visible = headsetSafeVolumeEnabled,
+                                    enter = expandVertically() + fadeIn(),
+                                    exit = shrinkVertically() + fadeOut(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 24.dp, vertical = 6.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = stringResource(Res.string.settings_headset_safe_volume_level),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Text(
+                                                text = "${headsetSafeVolumePercent}%",
+                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                        Spacer(Modifier.height(4.dp))
+                                        Slider(
+                                            value = headsetSafeVolumePercent.toFloat(),
+                                            onValueChange = { raw ->
+                                                val snapped = ((raw / 5f).roundToInt() * 5).coerceIn(20, 100)
+                                                Preferences.headsetSafeVolumePercent.set(snapped)
+                                            },
+                                            valueRange = 20f..100f,
+                                            steps = 15,
+                                            colors = SliderDefaults.colors(
+                                                thumbColor = MaterialTheme.colorScheme.primary,
+                                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                            ),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                }
+
                                 Spacer(Modifier.height(80.dp))
                             }
                         }
@@ -2015,12 +2405,22 @@ fun AppSettingsWindow(close: () -> Unit) {
                                                     }
                                                 }
                                                 if (release.releaseNotes.isNotBlank()) {
-                                                    Text(
-                                                        text = release.releaseNotes,
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 4,
-                                                    )
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .heightIn(max = 240.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = release.releaseNotes,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            modifier = Modifier
+                                                                .verticalScroll(rememberScrollState())
+                                                                .padding(12.dp)
+                                                        )
+                                                    }
                                                 }
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth(),
@@ -2072,6 +2472,38 @@ fun AppSettingsWindow(close: () -> Unit) {
                                                             style = MaterialTheme.typography.bodySmall,
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
+                                                    }
+                                                }
+                                                val currentNotes = state.releaseNotes
+                                                if (!currentNotes.isNullOrBlank()) {
+                                                    Text(
+                                                        text = stringResource(Res.string.update_whats_new_current),
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                    )
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .heightIn(max = 240.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = currentNotes,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            modifier = Modifier
+                                                                .verticalScroll(rememberScrollState())
+                                                                .padding(12.dp)
+                                                        )
+                                                    }
+                                                }
+                                                state.release?.let { currentRelease ->
+                                                    OutlinedButton(
+                                                        onClick = { AppUpdateManager.openDialog(currentRelease) },
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Text(stringResource(Res.string.update_action_view_notes))
                                                     }
                                                 }
                                             }
