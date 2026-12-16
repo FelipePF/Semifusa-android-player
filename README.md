@@ -23,7 +23,7 @@ Esta versão para Android foi projetada e otimizada tanto para **smartphones con
 
 - **Transição por Gestos de Arrasto Lateral (Swipe Horizontal Pager):** Nos modos smartphone e dobrado, deslize horizontalmente para transitar de forma contínua entre as 4 áreas principais: **Playlists ⇄ Biblioteca ⇄ Player ⇄ Fila**.
 - **Barra Inferior Flutuante Translúcida com Expansão Fluida (`SemifusaBottomBar`):**
-  - **Cápsula Flutuante Unificada:** Todos os botões inferiores (**Playlists**, **Biblioteca**, **Player**, **Fila** e **Configurações**, com indicador de cronômetro quando o Sleep Timer está ativo) ficam acomodados em uma barra flutuante translúcida com cantos arredondados e fundo desfocado na paleta da capa atual (ou preto puro com borda sutil no modo AMOLED).
+  - **Cápsula Flutuante Unificada:** Todos os botões inferiores (**Playlists**, **Biblioteca**, **Player**, **Fila** e **Configurações**, com indicador de cronômetro quando o Sleep Timer está ativo) ficam acomodados em uma barra flutuante translúcida com cantos arredondados e fundo desfocado na paleta da capa atual — ou adaptado automaticamente às cores do **Wallpaper Pessoal** quando esse tema está ativo (e preto puro com borda sutil no modo AMOLED).
   - **Mini-Player Expansível (Estilo Ilha Dinâmica):** Quando uma música está tocando e você navega pela Biblioteca, Playlists ou Fila, a própria cápsula flutuante se expande suavemente para cima com animação `spring` mantendo a mesma largura, revelando a capa do álbum, título com *marquee*, artista e controle de Play/Pause — retraindo fluidamente ao entrar na tela do Player.
 - **Divisão Automática 50/50 (Tela Aberta / Foldable):** Ao abrir o dispositivo dobrável, a interface divide-se automaticamente em dois painéis simultâneos lado a lado (**Biblioteca/Fila** + **Player**), sem recarregar o app nem interromper o áudio.
 
@@ -41,17 +41,19 @@ Esta versão para Android foi projetada e otimizada tanto para **smartphones con
 - **Filtros e Busca Instantânea sem Acentos:** Filtragem e ordenação por artistas, álbuns, títulos, data e playlists com busca normalizada insensível a acentos e maiúsculas.
 - **Aba "Biblioteca" nas Configurações:** Controle a exibição do número da faixa, duração da faixa, busca automática de letras sincronizadas online, escaneamento do `MediaStore`, pastas personalizadas e abertura direta de arquivos de áudio.
 
-### 🎤 Letras Sincronizadas Online, Vínculo por ID e "Letras em Foco"
+### 🎤 Letras Sincronizadas Multi-Provedor, Vínculo por ID e "Letras em Foco"
 - **Botão de Letras no Player:** Alterna suavemente (`Crossfade`) a área inferior do Player — substituindo o espectrograma de tempo, especificações e botões de reprodução pelas letras sincronizadas — até clicar novamente.
 - **Sincronização em Tempo Real:** Destaca e centraliza automaticamente a linha atual conforme o tempo da faixa (busca binária `O(log N)` a 20 Hz), permitindo tocar em qualquer verso para pular para aquele instante.
-- **Busca Online via LRCLIB + Cache Offline:** Além de ler letras embutidas e `.lrc` locais, consulta automaticamente a API pública **LRCLIB** (`lrclib.net`) usando título, artista, álbum e duração, salvando o resultado em cache local (`lyrics_cache/`) para uso offline nas próximas reproduções.
-- **Busca Manual, Vínculo por ID e Ajuste de Sincronia:** Pesquise outra versão manualmente, vincule diretamente digitando um **ID numérico da LRCLIB** e ajuste o offset de tempo em passos de **`-0.5s` / `+0.5s`** (salvo individualmente por faixa).
-- **Modo "Letras em Foco" (Configurações → Aparência):** Ao abrir as letras com esta opção ativada, a capa do álbum reduz suavemente para o canto superior direito (`64.dp`) ao lado das informações compactas da música, enquanto o texto da letra aumenta de tamanho e ocupa quase toda a tela.
+- **Cadeia Automática Multi-Provedor (Gratuita e sem Chave de API):** Sempre priorizando letras sincronizadas, verifica primeiro tags embutidas e arquivos `.lrc` locais na pasta da música; se não houver, consulta automaticamente **LRCLIB** → **SimpMusic** → **NetEase** → **KuGou** e, como último recurso para texto simples, **Lyrics.ovh**, salvando o resultado em cache offline (`lyrics_cache/`).
+- **Parser LRC Aprimorado:** Suporte preciso a milissegundos de 1, 2 ou 3 dígitos (`[mm:ss.xxx]`), múltiplos timestamps na mesma linha e filtragem de metadados extras.
+- **Busca Manual em Paralelo, Vínculo por ID e Indicação da Fonte:** Pesquise manualmente em múltiplos provedores simultaneamente, vincule diretamente por **ID numérico da LRCLIB**, ajuste o offset em passos de **`-0.5s` / `+0.5s`** e veja de qual provedor a letra veio (exibido no modo padrão e na janela de busca).
+- **Modo "Letras em Foco" (Configurações → Aparência):** Ao abrir as letras com esta opção ativada, a capa do álbum reduz suavemente para o canto superior direito (`64.dp`) ao lado das informações compactas da música, enquanto o texto da letra aumenta de tamanho e ocupa quase toda a tela de forma limpa.
 
-### 🎨 Aparência, Temas e Reação da Capa
+### 🎨 Aparência, Temas, Wallpaper Pessoal e Reação da Capa
+- **6 Temas Visuais:** **Automático**, **Claro**, **Escuro**, **Vinho** (*Burgundy*), **Preto AMOLED Puro** (`#000000` sem desfoque para máxima economia em telas OLED) e **Imagem Personalizada (Wallpaper Pessoal)** com controles ao vivo de **Desfoque (Blur)** e **Escurecer (0%–100%)** e adaptação automática da barra flutuante às cores da imagem escolhida.
 - **Reação da Capa à Música (Configurações → Aparência):** Movimento orgânico local (efeito *Ken Burns* / respiração suave) combinado a um pulso nos graves em tempo real e um brilho radial sutil na cor dominante da capa — 100% offline, acelerado por GPU e sem depender de servidores externos.
-- **Capas em Alta Nitidez (Supersampling 2×):** Decodificação da capa original em até `3072px` via GPU (`FilterQuality.High`), com opção de estilo **Padrão** (cartão centralizado) ou **Expandida (Full)**.
-- **5 Temas Visuais:** **Automático**, **Claro**, **Escuro**, **Vinho** (*Burgundy*) com cores adaptativas da capa, e **Preto AMOLED Puro** (`#000000` sem desfoque para máxima economia em telas OLED).
+- **Capas em Alta Nitidez (`ARGB_8888`):** Decodificação adaptativa à resolução real da tela (com margem `1.15×` para o zoom da reação à música) em 32-bit completo via GPU (`FilterQuality.Medium`), com opção de estilo **Padrão** (cartão centralizado) ou **Expandida (Full)**.
+- **Tempo Total no Player (Configurações → Aparência):** Opção **Exibir tempo total no player** para alternar o contador direito entre tempo restante e duração total da faixa.
 - **Tipografia com Fonte Inter:** Alterne instantaneamente entre a fonte padrão do sistema e a família tipográfica **Inter** (Rasmus Andersson), com *subset* otimizado para tamanho mínimo.
 
 ### 📊 Estatísticas de Audição (Tela Cheia)
@@ -73,6 +75,7 @@ Esta versão para Android foi projetada e otimizada tanto para **smartphones con
   - **Detecção Real de Dispositivo e Codec:** Identifica fones Bluetooth A2DP/LE, fones cabeados 3.5mm e DACs USB-C, mostrando modelo, codec real (**LDAC**, **aptX HD**, **aptX**, **AAC**, **LC3**, **SBC** ou **PCM Bit-Perfect**), taxa de amostragem, bits e selo **HI-RES AUDIO WIRELESS**.
   - **Áudio Espacial Binaural HRTF (Modelo Steam Audio / Valve KEMAR):** 3 modos (**Steam Audio HRTF ±30° ITD/ILD**, **Palco Amplo**, **Monitores de Estúdio / Crossfeed**) com controle de intensidade (20%–100%).
   - **Controles Personalizáveis do Fone e TWS:** Remapeie 1, 2 e 3 toques no botão Play/Pause e os comandos Avançar/Voltar (AVRCP de fones TWS) para 10 ações diferentes, incluindo **Tocar/Pausar**, **Próxima**, **Anterior**, **Recomeçar faixa (anterior nos primeiros 3s)**, **Avançar/Voltar 10s**, **Aleatório**, **Repetir**, **Silenciar** ou **Nenhuma ação**.
+  - **Conexão e Desconexão de Fones:** Configure de forma independente para **Bluetooth / TWS** e **Cabeado / USB-C DAC** o que fazer ao desconectar (**Pausar**, **Pausar e voltar 5 segundos**, **Continuar tocando** ou **Continuar com volume reduzido para 30%**), o que fazer ao conectar (**Não fazer nada**, **Retomar se pausou ao desconectar** ou **Sempre retomar**), **Entrada suave (Fade-in)** ao retomar e **Volume seguro ao conectar (20%–100%)** para proteção auditiva em IEMs sensíveis.
 - **Intervalo entre Faixas e Transição Gradual (Configurações → Áudio):**
   - **Intervalo entre faixas:** Pausa de silêncio configurável de **1s a 15s** entre músicas.
   - **Transição gradual:** Fade-out no fim da faixa e fade-in no início da próxima configurável de **1s a 5s**, utilizando curva exponencial perceptual de **60 dB** (-60 dB a 0 dB) em passos de 10 ms com interpolação monotônica de tempo.
@@ -87,12 +90,14 @@ Esta versão para Android foi projetada e otimizada tanto para **smartphones con
   - Prévia ao vivo nas configurações com **5 temas** (Translúcido, AMOLED, Escuro, Claro, Preto Fosco), **3 formatos de capa** (Arredondada, Circular, Quadrada), opção somente texto, selo de formato de áudio e controles configuráveis.
 - **Espectrograma Real de Áudio (Waveform):**
   - Decodificação assíncrona via `MediaExtractor` + `MediaCodec` (240 bandas reais por canal) com pré-carregamento consciente do modo de economia de bateria (`WaveformPreloader`) e cache binário V2 em `uint16` (~980 bytes/faixa).
+- **Atualizações Integradas (GitHub Releases):**
+  - Verificação manual, semanal ou mensal em **Configurações → Sobre**, com download e instalação direta do APK e visualizador ampliado de notas de versão (exibindo também as novidades da versão atual quando já estiver atualizado).
 
 ---
 
 ### 🎯 Princípios do Projeto
 
-- **Offline-first e Privacidade Total:** Sem contas, sem anúncios e sem telemetria. Seus arquivos e estatísticas ficam exclusivamente no seu dispositivo. A única rede utilizada é a busca opcional de letras sincronizadas na API pública **LRCLIB**, que pode ser desativada a qualquer momento em **Configurações → Biblioteca**.
+- **Offline-first e Privacidade Total:** Sem contas, sem anúncios e sem telemetria. Seus arquivos e estatísticas ficam exclusivamente no seu dispositivo. A rede é usada apenas para a busca opcional de letras sincronizadas (LRCLIB, SimpMusic, NetEase, KuGou e Lyrics.ovh) e verificação opcional de atualizações no GitHub Releases — ambas desativáveis nas configurações.
 - **Somente Leitura:** Sua coleção de músicas é acessada de forma não destrutiva, sem modificar tags ou arquivos originais.
 - **Leveza Extrema:** Zero frameworks de rede/JSON pesados; o APK universal final mantém-se em torno de **~2,5 MB** (abaixo do teto de 3 MB).
 
@@ -102,8 +107,11 @@ Esta versão para Android foi projetada e otimizada tanto para **smartphones con
 
 O projeto passa continuamente por auditorias de CPU, RAM, GPU, I/O e bytecode, mantendo compatibilidade total desde o **Android 8.0 (API 26)**:
 
+- **Compilação AOT Automática (`ProfileInstaller` + Baseline Profile):** Perfil cirúrgico aplicado automaticamente em cada instalação ou atualização (incluindo sideload de APK), separando classes críticas de abertura (`HSPL` com DEX Layout Optimization) das telas secundárias (`HPL`) para reduzir *page faults* no cold start.
+- **Cold & Hot Start Acelerados:** Decodificação paralela das capas do cache em `ARGB_8888` em todos os núcleos da CPU (buffer de 64 KB + scratch reutilizável), temas de capa (`colorScheme`), índice de busca e buffers/tabelas FFT do Lab de Áudio inicializados sob demanda, I/O de playlists/estatísticas e IPC de áudio/atualizações fora da Main Thread, e composição das abas adjacentes do `HorizontalPager` adiada para após o 1º frame.
 - **APK Ultra-Enxuto (~2,5 MB) com R8 + Subset de Fontes:** `minifyReleaseWithR8`, `shrinkReleaseRes`, `localeFilters` restrito aos 8 idiomas suportados, regras ProGuard cirúrgicas para o Jaudiotagger, remoção de metadados desnecessários e *subsetting* da família Inter via `tools/subset-fonts.sh`.
-- **Pipeline DSP Unificado em 64-bit:** Processamento em blocos de 512 frames com inversão de laço, rampa suave de parâmetros, *denormal flush*, limitador de *true-overs* (-0.13 dBFS), *TPDF dither* e zero alocações no thread de áudio.
+- **Pipeline DSP Unificado em 64-bit:** Processamento em blocos de 512 frames com inversão de laço, transferência em bloco (*bulk copy*) inclusive no modo Mono, rampa suave de parâmetros, *denormal flush*, instruções nativas `FMA` (`FMADD`, Android 13+) no Equalizador e no Áudio Espacial, limitador de *true-overs* (-0.13 dBFS) fundido na saída, *TPDF dither* otimizado, arredondamento PCM16 *branchless* e zero alocações no thread de áudio.
+- **GPU & Renderização a 60/120 Hz:** Fundo desfocado com textura pré-processada `48×48` (0 FBOs/shaders de blur por frame), fast-path direto para miniaturas de capa sem `BoxWithConstraints`/`FadeIn`, `Seeker` atualizado 100% na fase de desenho (**0 recomposições/s** durante a reprodução), `sideOffset` adiado para a fase de layout (0 recomposições por pixel de scroll na Biblioteca) e remoção de recortes (`clip`) redundantes em `SongRow` e `LyricsComposable`.
 - **Detector de Graves Decimado para Reação da Capa:** Quando o Lab de áudio está fechado e apenas a *Reação da capa à música* está ativa, o filtro passa-baixas de 140 Hz roda decimado (~12 kHz efetivos — redução de **4× a 16×** em CPU) e o brilho radial usa `drawWithCache` com shader pré-alocado (**0 alocações por quadro** a 60/120 FPS).
 - **Audio Lab Zero-Allocation:** Pool *triple-buffered* de `AudioLabSnapshot` com warmup de filtros pré-estabilizados, eliminando pausas de GC a 60 FPS.
 - **WaveformCache V2 (`uint16`) & Índice em Memória:** Redução de ~49,5% no tamanho em disco (~980 bytes por faixa), laço inteiro otimizado no `WaveformExtractor`, consulta O(1) via índice em memória e pausa automática em modo de economia de bateria.
@@ -157,7 +165,7 @@ Para adicionar ou editar uma tradução, edite o arquivo `strings.xml` na pasta 
 
 - **Código-fonte do Semifusa:** Licenciado sob a [GNU General Public License v3.0](LICENSE).
 - **Família Tipográfica Inter:** Copyright (c) 2016 The Inter Project Authors (Rasmus Andersson). Distribuída e licenciada sob a [SIL Open Font License 1.1](LICENSE-INTER.txt).
-- **Letras Sincronizadas Online:** Consultadas via API pública [LRCLIB](https://lrclib.net).
+- **Letras Sincronizadas Online:** Consultadas via APIs públicas/gratuitas [LRCLIB](https://lrclib.net), SimpMusic Lyrics, NetEase, KuGou e [Lyrics.ovh](https://lyrics.ovh).
 
 ---
 
