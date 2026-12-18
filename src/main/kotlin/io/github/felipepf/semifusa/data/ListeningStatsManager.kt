@@ -206,6 +206,120 @@ object ListeningStatsManager {
         }
     }
 
+    fun getEventCount(): Int {
+        return synchronized(lock) {
+            ensureLoadedLocked()
+            events.size
+        }
+    }
+
+    fun exportRawTsv(): String {
+        val snapshot = synchronized(lock) {
+            ensureLoadedLocked()
+            ArrayList(events)
+        }
+        if (snapshot.isEmpty()) return ""
+        val sb = StringBuilder(snapshot.size * 96)
+        for (ev in snapshot) {
+            sb.append(ev.timestampMs).append('\t')
+                .append(ev.durationMs).append('\t')
+                .append(if (ev.countedPlay) '1' else '0').append('\t')
+                .append(sanitizeField(ev.songKey)).append('\t')
+                .append(sanitizeField(ev.title)).append('\t')
+                .append(sanitizeField(ev.artist)).append('\t')
+                .append(sanitizeField(ev.album)).append('\n')
+        }
+        return sb.toString()
+    }
+
+    private fun parseRawTsv(rawTsv: String): List<ListeningEvent> {
+        if (rawTsv.isBlank()) return emptyList()
+        val parsed = ArrayList<ListeningEvent>()
+        rawTsv.lineSequence().forEach { line ->
+            if (line.isBlank()) return@forEach
+            val parts = line.split('\t')
+            if (parts.size < 7) return@forEach
+            val ts = parts[0].toLongOrNull() ?: return@forEach
+            val dur = parts[1].toLongOrNull() ?: return@forEach
+            if (dur <= 0L) return@forEach
+            val counted = parts[2] == "1"
+            parsed.add(
+                ListeningEvent(
+                    timestampMs = ts,
+                    durationMs = dur,
+                    countedPlay = counted,
+                    songKey = sanitizeField(parts[3]),
+                    title = sanitizeField(parts[4]),
+                    artist = sanitizeField(parts[5]),
+                    album = sanitizeField(parts[6]),
+                )
+            )
+        }
+        return parsed
+    }
+
+    fun countEventsInRawTsv(rawTsv: String): Int = parseRawTsv(rawTsv).size
+
+    fun importRawTsv(rawTsv: String, merge: Boolean): Int {
+        val imported = parseRawTsv(rawTsv)
+        return synchronized(lock) {
+            ensureLoadedLocked()
+            val finalEvents: List<ListeningEvent> = if (merge) {
+                val seen = HashSet<Triple<Long, Long, String>>(events.size + imported.size)
+                val combined = ArrayList<ListeningEvent>(events.size + imported.size)
+                for (ev in events) {
+                    if (seen.add(Triple(ev.timestampMs, ev.durationMs, ev.songKey))) {
+                        combined.add(ev)
+                    }
+                }
+                for (ev in imported) {
+                    if (seen.add(Triple(ev.timestampMs, ev.durationMs, ev.songKey))) {
+                        combined.add(ev)
+                    }
+                }
+                combined.sortBy { it.timestampMs }
+                combined
+            } else {
+                imported.sortedBy { it.timestampMs }
+            }
+
+            events.clear()
+            events.addAll(finalEvents)
+            summaryCache.clear()
+
+            val file = statsFile()
+            if (file != null) {
+                try {
+                    if (finalEvents.isEmpty()) {
+                        file.delete()
+                    } else {
+                        val sb = StringBuilder(finalEvents.size * 96)
+                        for (ev in finalEvents) {
+                            sb.append(ev.timestampMs).append('\t')
+                                .append(ev.durationMs).append('\t')
+                                .append(if (ev.countedPlay) '1' else '0').append('\t')
+                                .append(ev.songKey).append('\t')
+                                .append(ev.title).append('\t')
+                                .append(ev.artist).append('\t')
+                                .append(ev.album).append('\n')
+                        }
+                        val tmp = File(file.parentFile, "$FILE_NAME.tmp")
+                        tmp.writeText(sb.toString(), StandardCharsets.UTF_8)
+                        if (!tmp.renameTo(file)) {
+                            file.writeText(sb.toString(), StandardCharsets.UTF_8)
+                            tmp.delete()
+                        }
+                    }
+                } catch (e: Exception) {
+                    logger.warn(e) { "Failed to persist imported listening stats" }
+                }
+            }
+
+            _version.value = _version.value + 1L
+            imported.size
+        }
+    }
+
     fun computeSummary(period: StatsPeriod, locale: Locale = Locale.getDefault()): ListeningStatsSummary {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)

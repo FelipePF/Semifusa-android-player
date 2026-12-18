@@ -44,6 +44,18 @@ enum class LibraryViewMode(
     FOLDER_LIST(Res.string.library_view_folders, Res.string.library_view_folders_desc),
 }
 
+enum class ProgressBarStyle(
+    val labelRes: StringResource,
+    val descRes: StringResource,
+) {
+    WAVEFORM(Res.string.progress_style_waveform, Res.string.progress_style_waveform_desc),
+    SQUIGGLY_WAVE(Res.string.progress_style_squiggly, Res.string.progress_style_squiggly_desc),
+    LED_BARS(Res.string.progress_style_led_bars, Res.string.progress_style_led_bars_desc),
+    MINIMAL_GLOW(Res.string.progress_style_minimal_glow, Res.string.progress_style_minimal_glow_desc),
+    CASSETTE_TAPE(Res.string.progress_style_cassette, Res.string.progress_style_cassette_desc),
+    PULSE_DOTS(Res.string.progress_style_pulse_dots, Res.string.progress_style_pulse_dots_desc),
+}
+
 enum class HeadsetButtonAction(val labelRes: StringResource) {
     PLAY_PAUSE(Res.string.headset_action_play_pause),
     NEXT_TRACK(Res.string.headset_action_next),
@@ -87,6 +99,8 @@ enum class UpdateCheckFrequency(
 }
 
 object Preferences {
+
+    private val allContainers = ArrayList<PreferenceContainer<*>>(48)
 
     private val sharedPrefs: SharedPreferences?
         get() = AppContextHolder.appContext?.getSharedPreferences("semifusa_prefs", Context.MODE_PRIVATE)
@@ -446,6 +460,24 @@ object Preferences {
         }
     )
 
+    val headsetConnectBubbleEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("headset_connect_bubble_enabled", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("headset_connect_bubble_enabled", value)?.apply()
+        }
+    )
+
+    val progressBarStyle = PreferenceContainer(
+        read = {
+            val raw = sharedPrefs?.getString("progress_bar_style", null)
+            ProgressBarStyle.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+                ?: ProgressBarStyle.WAVEFORM
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("progress_bar_style", value.name)?.apply()
+        }
+    )
+
     val parametricEqEnabled = PreferenceContainer(
         read = { sharedPrefs?.getBoolean("parametric_eq_enabled", false) ?: false },
         write = { value ->
@@ -545,10 +577,19 @@ object Preferences {
         libraryFolder.sendSignal()
     }
 
+    fun reloadAllFromDisk() {
+        for (container in allContainers) {
+            container.reloadFromDisk()
+        }
+    }
+
     class PreferenceContainer<T>(
         val read: () -> T,
         val write: (T) -> Unit,
     ) {
+        init {
+            allContainers.add(this)
+        }
         private class Box<T>(val wrapped: T)
 
         private val currentValueBoxed by lazy { MutableStateFlow(Box(read())) }

@@ -358,4 +358,50 @@
     <string name="library_shuffle_all">Aleatorio</string>
     <string name="library_artist_stats">%1$d álbumes • %2$d canciones</string>
     <string name="library_folder_root">Carpeta raíz</string>
+
+    <string name="settings_headset_bubble_enable">Notificación en burbuja al conectar</string>
+    <string name="settings_headset_bubble_desc">Muestra una burbuja flotante arriba con códec, especificaciones y batería al conectar auriculares</string>
+    <string name="headset_battery_label">Batería</string>
+    <string name="headset_battery_left">I %1$d%%</string>
+    <string name="headset_battery_right">D %1$d%%</string>
+    <string name="headset_battery_case">Estuche %1$d%%</string>
+
+    <string name="theme_christmas">Navidad</string>
+    <string name="theme_christmas_desc">Verde pino, rojo navideño y oro champán con nieve suave y luces cálidas</string>
+
+    <string name="settings_progress_bar_style">Estilo de la barra de progreso</string>
+    <string name="settings_progress_bar_style_desc">Elige el estilo visual de la barra de progreso en el reproductor</string>
+    <string name="progress_style_waveform">Espectrograma</string>
+    <string name="progress_style_waveform_desc">Forma de onda estéreo clásica de la canción</string>
+    <string name="progress_style_squiggly">Onda Fluida</string>
+    <string name="progress_style_squiggly_desc">Onda sinusoidal animada que se aplana al pausar</string>
+    <string name="progress_style_led_bars">Barras de Estudio</string>
+    <string name="progress_style_led_bars_desc">Barras verticales estilo ecualizador con cursor nítido</string>
+    <string name="progress_style_minimal_glow">Minimalista Luminosa</string>
+    <string name="progress_style_minimal_glow_desc">Barra Hi-Fi elegante con brillo suave y marcas de precisión</string>
+    <string name="progress_style_cassette">Cinta Magnética</string>
+    <string name="progress_style_cassette_desc">Visor retro analógico con escala graduada y aguja luminosa</string>
+    <string name="progress_style_pulse_dots">Puntos Rítmicos</string>
+    <string name="progress_style_pulse_dots_desc">Constelación de puntos luminosos pulsando junto al cursor</string>
+
+    <string name="settings_backup">Copia de seguridad</string>
+    <string name="settings_backup_desc">Exporta e importa tus ajustes y estadísticas de escucha</string>
+    <string name="backup_info_title">Qué se incluye</string>
+    <string name="backup_info_desc">Guarda todos los ajustes de la app (tema, ecualizador, audio espacial, barra de progreso, atajos In-Ear/TWS, biblioteca, widgets) y todo el historial de estadísticas en un único archivo .json.</string>
+    <string name="backup_current_stats">Historial actual de estadísticas: %1$d registros</string>
+    <string name="backup_export_title">Exportar copia</string>
+    <string name="backup_export_desc">Guarda un archivo .json en tu dispositivo, tarjeta SD o nube</string>
+    <string name="backup_export_action">Exportar archivo</string>
+    <string name="backup_import_title">Importar copia</string>
+    <string name="backup_import_desc">Restaura ajustes y estadísticas desde un archivo guardado</string>
+    <string name="backup_import_action">Elegir archivo de copia</string>
+    <string name="backup_export_success">Copia exportada (%1$d ajustes, %2$d registros de estadísticas).</string>
+    <string name="backup_import_success">Copia restaurada (%1$d ajustes, %2$d registros de estadísticas).</string>
+    <string name="backup_error_invalid">Archivo de copia de Semifusa inválido o incompatible.</string>
+    <string name="backup_error_io">No se pudo leer o escribir el archivo seleccionado.</string>
+    <string name="backup_confirm_title">¿Restaurar copia?</string>
+    <string name="backup_confirm_message">Exportado el %1$s\n• %2$d ajustes\n• %3$d registros de estadísticas</string>
+    <string name="backup_merge_stats">Combinar con estadísticas actuales</string>
+    <string name="backup_merge_stats_desc">Conserva el historial actual y añade los registros sin duplicados</string>
+    <string name="backup_restore_button">Restaurar</string>
 </resources>

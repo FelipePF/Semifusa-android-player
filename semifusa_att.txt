@@ -1,22 +1,27 @@
 ## Novidades e Melhorias
 
-### Suporte nativo a dispositivos dobráveis (Modo Flex / Tabletop)
-- **Reconhecimento universal de dobra parcial:** o aplicativo agora detecta automaticamente quando um dispositivo dobrável (Samsung Galaxy Z Fold/Flip, Pixel Fold, OnePlus Open, Motorola Razr, Honor Magic V, Xiaomi Mix Fold e similares) está parcialmente dobrado, combinando a API **Jetpack WindowManager** (`FoldingFeature`) com o sensor físico de ângulo da dobradiça, sem impacto em aparelhos tradicionais.
-- **Modo 4 Quadrantes em paisagem (tela inteira parcialmente dobrada):** ao dobrar o aparelho de lado com uma música na fila, a interface se reorganiza automaticamente respeitando a linha da dobradiça:
-  - **Superior esquerdo:** capa do álbum em alta qualidade (`ARGB_8888`) com suporte à reação da capa à música.
-  - **Superior direito:** letras sincronizadas carregadas automaticamente, com ajuste rápido de sincronia (`-0.5s` / `+0.5s`) e busca manual.
-  - **Inferior esquerdo:** painel embutido do **Lab de Áudio** em tempo real (iniciando no **Espectrograma**), com seletor persistente entre **Espectrograma**, **Osciloscópio**, **Forma de Onda**, **Goniômetro** e **Todos**.
-  - **Inferior direito:** controles completos do player (título/artista, barra de progresso waveform com especificações de áudio, botões de reprodução, volume adaptativo e atalhos para Biblioteca e Configurações).
-- **Modo Superior para Painel Flex da Samsung:** quando o Painel Flex do sistema está ativo (com os controles de mídia na metade inferior), a metade superior exibe um layout limpo apenas com a **capa do álbum à esquerda** e a **letra sincronizada à direita**.
-- **Navegação livre:** a qualquer momento é possível sair temporariamente do modo Flex usando o botão Voltar (ou o atalho da Biblioteca) e retornar com um toque no botão flutuante superior direito.
+### Notificação em bolha ao conectar fones (In-Ear e TWS)
+- **Bolha flutuante no topo da tela:** ao conectar fones **Bluetooth/TWS**, **DAC USB-C** ou **cabeados (P2 3.5mm)**, uma bolha flutuante surge suavemente na parte superior exibindo as mesmas especificações técnicas da aba **In-Ear e TWS**: nome do dispositivo, tipo de conexão, selo **HI-RES**, codec ativo e taxa de amostragem/bits (`kHz` / `bit`).
+- **Nível de bateria Bluetooth (total e individual):** para fones Bluetooth e TWS compatíveis, a bolha (e também o cartão de dispositivo dentro de **Configurações > In-Ear e TWS**) exibe a bateria com cores indicativas de carga, mostrando o **nível total** e, quando suportado pelo fone/sistema, os níveis **individuais** de cada lado (**E**, **D**) e do **estojo**.
+- **Controle dedicado:** opção **Notificação em bolha ao conectar** (ativada por padrão) adicionada em **Configurações > In-Ear e TWS**, disparando também ao alternar diretamente entre fones diferentes; a bolha fecha automaticamente após alguns segundos ou imediatamente ao tocar ou deslizar para cima.
 
-### Novos modos de visualização na Biblioteca
-- O seletor ao lado da busca na Biblioteca agora oferece **5 modos persistentes** em um menu rápido:
-  - **Lista agrupada:** visualização clássica organizada por artista e álbum.
-  - **Músicas individuais:** exibe todas as faixas misturadas entre álbuns (no estilo de playlists), com capa, artista, álbum, duração, menu de contexto completo e botão rápido **Aleatório**.
-  - **Grade de álbuns:** grade visual pelas capas dos álbuns em alta qualidade (`ARGB_8888`).
-  - **Artistas:** grade de cards circulares de artistas com contagem de álbuns e músicas, entrando no artista ao tocar e retornando à grade ao pressionar Voltar.
-  - **Pastas:** navegação pelas pastas reais do armazenamento com prévia de capa, contagem de faixas e botões de reprodução direta ou aleatória dentro da pasta.
+### 6 estilos de barra de progresso da música (Configurações > Áudio)
+- Nova opção **Estilo da barra de progresso** com prévia visual ao vivo no seletor (aplicada tanto no Player principal quanto no Modo Flex 4 Quadrantes, mantendo 0 recomposições/s durante a reprodução):
+  - **Espectrograma:** forma de onda estéreo clássica da música.
+  - **Onda Fluida:** onda senoidal animada no trecho reproduzido que se acalma em linha reta quando pausada.
+  - **Barras de Estúdio:** barras verticais estilo equalizador com perfil rítmico único por faixa e marcador nítido.
+  - **Minimalista Luminosa:** barra Hi-Fi limpa com gradiente suave, halo no marcador e régua de precisão graduada.
+  - **Fita Magnética:** visor analógico retrô com fita avançando, escala graduada VU e agulha luminosa.
+  - **Pontos Rítmicos:** constelação de pontos que pulsam e crescem organicamente ao redor da agulha.
 
-### Apoio ao projeto (Ko-fi)
-- Adicionada uma seção **Apoiar o projeto** ao final de **Configurações > Sobre** com link direto para a página oficial no **Ko-fi** (`ko-fi.com/felipelodbrock`).
+### Novo tema de Natal (Configurações > Aparência)
+- Adicionado o tema **Natal**, combinando paleta de **verde pinheiro noturno**, **vermelho natalino** e **ouro champanhe** com alto contraste.
+- Fundo animado exclusivo em GPU (*zero-allocation*) com **flocos de neve caindo suavemente**, **bokeh cintilante de luzes natalinas** no topo e barra flutuante inferior adaptada em vidro verde-pinheiro com borda dourada.
+
+### Backup e Restauração de configurações e estatísticas (Configurações > Biblioteca)
+- Nova seção **Backup e Restauração** dentro de **Configurações > Biblioteca**, permitindo exportar todas as configurações do app (tema, equalizador, áudio espacial, barra de progresso, atalhos In-Ear/TWS, biblioteca, widgets e idioma) junto com o histórico completo de estatísticas de audição em um único arquivo `.json`.
+- Na importação, o app valida o arquivo, exibe um resumo com a data, quantidade de configurações e registros de estatísticas, permite escolher entre **substituir** ou **mesclar** o histórico sem duplicatas e aplica tudo ao vivo sem precisar reiniciar.
+
+### Codec ativo no Player e refinamentos de interface
+- **Codec ativo exibido no Player:** logo abaixo das especificações da faixa (`bit • kHz • formato`), o Player agora mostra em tempo real o codec/saída ativo (como **PCM Direto (bit-perfect)**, **LDAC**, **aptX HD** ou **Analógico**), tanto no modo padrão quanto no Modo Flex 4 Quadrantes.
+- **Menu de Configurações mais enxuto:** removido o título redundante no topo da lista principal de Configurações para melhor aproveitamento de tela.

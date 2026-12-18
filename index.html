@@ -384,8 +384,46 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
+      align-items: center;
       gap: 14px;
       margin-bottom: 38px;
+    }
+
+    .download-counter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      font-weight: 500;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.35s var(--ease-apple), border-color 0.3s ease;
+    }
+
+    .download-counter-pill.bump {
+      transform: scale(1.08);
+      border-color: rgba(255, 213, 79, 0.55);
+    }
+
+    .download-counter-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px rgba(0, 230, 118, 0.7);
+      flex-shrink: 0;
+    }
+
+    .download-counter-num {
+      color: var(--text);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
     }
 
     .btn-primary {
@@ -2321,6 +2359,17 @@
       background: rgba(225, 75, 106, 0.12);
     }
 
+    html[data-theme="light"] .download-counter-pill {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(17, 17, 26, 0.14);
+      color: #4a4a5a;
+      box-shadow: 0 6px 20px rgba(17, 17, 26, 0.06);
+    }
+
+    html[data-theme="light"] .download-counter-num {
+      color: #111118;
+    }
+
     html[data-theme="light"] .hero-glow {
       opacity: 0.45;
     }
@@ -2739,6 +2788,11 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
         <span><span data-i18n="hero_dl">Baixar</span> <span id="heroReleaseTitle">Semifusa</span></span>
       </a>
+      <span class="download-counter-pill" id="downloadCounterPill" aria-live="polite" title="Total de downloads do Semifusa">
+        <span class="download-counter-dot" aria-hidden="true"></span>
+        <span class="download-counter-num" id="downloadCounterVal">…</span>
+        <span data-i18n="hero_downloads">downloads</span>
+      </span>
       <a href="https://github.com/FelipePF/Semifusa-android-player" target="_blank" rel="noopener noreferrer" class="btn-secondary">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
         <span data-i18n="hero_gh">Ver no GitHub</span>
@@ -3565,45 +3619,126 @@
         applyLanguage('pt-BR', false);
       }
 
-      // 0D. Sync latest GitHub Release title into the hero download button
-      (function syncLatestReleaseTitle() {
+      // 0D. Sync latest GitHub Release title & live download counter (GitHub Releases + site clicks)
+      (function syncDownloadStats() {
         const titleEl = document.getElementById('heroReleaseTitle');
-        if (!titleEl) return;
+        const counterValEl = document.getElementById('downloadCounterVal');
+        const counterPillEl = document.getElementById('downloadCounterPill');
+        const downloadLinks = [
+          document.getElementById('heroDownloadBtn'),
+          document.querySelector('.nav-cta[download]'),
+        ].filter(Boolean);
 
-        const CACHE_KEY = 'semifusa-latest-release';
+        const CACHE_KEY = 'semifusa-dl-stats-v1';
+        const LOCAL_CLICKS_KEY = 'semifusa-local-dl-clicks';
         const CACHE_TTL_MS = 10 * 60 * 1000;
-        const API_URL = 'https://api.github.com/repos/FelipePF/Semifusa-android-player/releases/latest';
+        const GH_RELEASES_API = 'https://api.github.com/repos/FelipePF/Semifusa-android-player/releases?per_page=100';
+        const COUNTER_GET_API = 'https://api.counterapi.dev/v1/semifusa-android-player/apk-downloads';
+        const COUNTER_UP_API = 'https://api.counterapi.dev/v1/semifusa-android-player/apk-downloads/up';
+
+        let currentTotal = null;
+
+        function formatCount(n) {
+          try {
+            return new Intl.NumberFormat(document.documentElement.lang || 'pt-BR').format(n);
+          } catch (e) {
+            return String(n);
+          }
+        }
+
+        function renderCount(n, bump) {
+          if (!counterValEl || typeof n !== 'number' || !Number.isFinite(n) || n < 0) return;
+          currentTotal = Math.round(n);
+          counterValEl.textContent = formatCount(currentTotal);
+          if (bump && counterPillEl) {
+            counterPillEl.classList.add('bump');
+            setTimeout(() => counterPillEl.classList.remove('bump'), 320);
+          }
+        }
 
         function applyReleaseTitle(rawTitle) {
+          if (!titleEl) return;
           const clean = String(rawTitle || '').trim();
           if (!clean) return;
           titleEl.textContent = /semifusa/i.test(clean) ? clean : `Semifusa ${clean}`;
         }
 
+        // Bind click increment on download buttons
+        downloadLinks.forEach(link => {
+          link.addEventListener('click', () => {
+            const nextVal = (currentTotal !== null ? currentTotal : 0) + 1;
+            renderCount(nextVal, true);
+            try {
+              const localClicks = (parseInt(localStorage.getItem(LOCAL_CLICKS_KEY) || '0', 10) || 0) + 1;
+              localStorage.setItem(LOCAL_CLICKS_KEY, String(localClicks));
+              const cachedRaw = sessionStorage.getItem(CACHE_KEY);
+              if (cachedRaw) {
+                const cached = JSON.parse(cachedRaw);
+                cached.total = nextVal;
+                sessionStorage.setItem(CACHE_KEY, JSON.stringify(cached));
+              }
+            } catch (e) {}
+            if (typeof fetch === 'function') {
+              fetch(COUNTER_UP_API, { keepalive: true }).catch(() => {});
+            }
+          });
+        });
+
         try {
           const cachedRaw = sessionStorage.getItem(CACHE_KEY);
           if (cachedRaw) {
             const cached = JSON.parse(cachedRaw);
-            if (cached && cached.title && (Date.now() - cached.ts) < CACHE_TTL_MS) {
-              applyReleaseTitle(cached.title);
+            if (cached && (Date.now() - cached.ts) < CACHE_TTL_MS) {
+              if (cached.title) applyReleaseTitle(cached.title);
+              if (typeof cached.total === 'number') renderCount(cached.total, false);
               return;
             }
           }
         } catch (e) {}
 
         if (typeof fetch !== 'function') return;
-        fetch(API_URL, { headers: { Accept: 'application/vnd.github+json' } })
+
+        const ghPromise = fetch(GH_RELEASES_API, { headers: { Accept: 'application/vnd.github+json' } })
           .then(res => (res.ok ? res.json() : null))
-          .then(data => {
-            if (!data) return;
-            const raw = (data.name && data.name.trim()) || (data.tag_name && data.tag_name.trim()) || '';
-            if (!raw) return;
-            applyReleaseTitle(raw);
-            try {
-              sessionStorage.setItem(CACHE_KEY, JSON.stringify({ title: raw, ts: Date.now() }));
-            } catch (e) {}
-          })
-          .catch(() => {});
+          .catch(() => null);
+
+        const counterPromise = fetch(COUNTER_GET_API)
+          .then(res => (res.ok ? res.json() : null))
+          .catch(() => null);
+
+        Promise.all([ghPromise, counterPromise]).then(([releases, counterData]) => {
+          let latestTitle = '';
+          let ghDownloads = 0;
+          if (Array.isArray(releases) && releases.length > 0) {
+            const latest = releases[0];
+            latestTitle = (latest && latest.name && latest.name.trim()) ||
+              (latest && latest.tag_name && latest.tag_name.trim()) || '';
+            for (const rel of releases) {
+              if (rel && Array.isArray(rel.assets)) {
+                for (const asset of rel.assets) {
+                  if (asset && typeof asset.download_count === 'number') {
+                    ghDownloads += asset.download_count;
+                  }
+                }
+              }
+            }
+          }
+          if (latestTitle) applyReleaseTitle(latestTitle);
+
+          const siteClicks = counterData && typeof counterData.count === 'number' ? counterData.count : null;
+          let total;
+          if (siteClicks !== null || ghDownloads > 0) {
+            total = ghDownloads + (siteClicks || 0);
+          } else {
+            let localClicks = 0;
+            try { localClicks = parseInt(localStorage.getItem(LOCAL_CLICKS_KEY) || '0', 10) || 0; } catch (e) {}
+            total = localClicks;
+          }
+          renderCount(total, false);
+          try {
+            sessionStorage.setItem(CACHE_KEY, JSON.stringify({ title: latestTitle, total, ts: Date.now() }));
+          } catch (e) {}
+        }).catch(() => {});
       })();
 
       // 0C. Twinkling Cosmic Starfield (dark mode) & 45° Black Mini Meteors (light mode)

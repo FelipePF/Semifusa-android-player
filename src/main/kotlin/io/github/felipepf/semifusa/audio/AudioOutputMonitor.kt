@@ -20,6 +20,7 @@ import io.github.felipepf.semifusa.AppContextHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import io.github.felipepf.semifusa.generated.resources.*
 import org.jetbrains.compose.resources.StringResource
+import java.util.concurrent.ConcurrentHashMap
 
 data class AudioOutputInfo(
     val deviceName: String = "",
@@ -42,7 +44,18 @@ data class AudioOutputInfo(
     val isHiRes: Boolean,
     val isBluetooth: Boolean,
     val isHeadphonesOrTws: Boolean,
-)
+    val isUsb: Boolean = false,
+    val batteryLevel: Int? = null,
+    val leftBattery: Int? = null,
+    val rightBattery: Int? = null,
+    val caseBattery: Int? = null,
+) {
+    val hasIndividualBattery: Boolean
+        get() = leftBattery != null || rightBattery != null
+
+    val hasAnyBattery: Boolean
+        get() = batteryLevel != null || leftBattery != null || rightBattery != null || caseBattery != null
+}
 
 sealed interface HeadsetConnectionEvent {
     data class Connected(val isBluetooth: Boolean, val deviceName: String) : HeadsetConnectionEvent
@@ -77,6 +90,8 @@ object AudioOutputMonitor {
     private var lastKnownIsHeadset = false
     @Volatile
     private var lastKnownIsBluetooth = false
+    @Volatile
+    private var lastKnownDeviceSignature = ""
 
     fun lastKnownWasBluetooth(): Boolean = lastKnownIsBluetooth
     fun lastKnownWasHeadset(): Boolean = lastKnownIsHeadset
@@ -84,6 +99,7 @@ object AudioOutputMonitor {
     private var a2dpProfile: BluetoothA2dp? = null
     private var isListening = false
     private var cachedCodecResult: CodecResult? = null
+    private val broadcastBatteryByAddress = ConcurrentHashMap<String, Int>()
 
     // Cached reflection Method references to avoid repetitive method table lookups
     private var getActiveDeviceMethod: java.lang.reflect.Method? = null
@@ -93,6 +109,14 @@ object AudioOutputMonitor {
     private var getSampleRateMethod: java.lang.reflect.Method? = null
     private var getBitsPerSampleMethod: java.lang.reflect.Method? = null
     private var getCodecNameMethod: java.lang.reflect.Method? = null
+    private var getBatteryLevelMethod: java.lang.reflect.Method? = null
+    private var getMetadataMethod: java.lang.reflect.Method? = null
+
+    private const val ACTION_BATTERY_LEVEL_CHANGED = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
+    private const val EXTRA_BATTERY_LEVEL = "android.bluetooth.device.extra.BATTERY_LEVEL"
+    private const val METADATA_UNTETHERED_LEFT_BATTERY = 10
+    private const val METADATA_UNTETHERED_RIGHT_BATTERY = 11
+    private const val METADATA_UNTETHERED_CASE_BATTERY = 12
 
     private val bluetoothReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -106,6 +130,20 @@ object AudioOutputMonitor {
                         val result = parseCodecConfig(configMethod.invoke(codecStatus))
                         if (result != null) {
                             cachedCodecResult = result
+                        }
+                    }
+                } catch (_: Throwable) {}
+            } else if (action == ACTION_BATTERY_LEVEL_CHANGED) {
+                try {
+                    @Suppress("DEPRECATION")
+                    val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                    val level = intent.getIntExtra(EXTRA_BATTERY_LEVEL, -1)
+                    val addr = device?.address
+                    if (!addr.isNullOrBlank()) {
+                        if (level in 0..100) {
+                            broadcastBatteryByAddress[addr] = level
+                        } else {
+                            broadcastBatteryByAddress.remove(addr)
                         }
                     }
                 } catch (_: Throwable) {}
@@ -159,6 +197,7 @@ object AudioOutputMonitor {
             val filter = IntentFilter().apply {
                 addAction("android.bluetooth.a2dp.profile.action.CODEC_CONFIG_CHANGED")
                 addAction("android.bluetooth.a2dp.profile.action.ACTIVE_DEVICE_CHANGED")
+                addAction(ACTION_BATTERY_LEVEL_CHANGED)
                 addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
                 addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             }
@@ -205,16 +244,32 @@ object AudioOutputMonitor {
             val newInfo = when {
                 btDevice != null -> {
                     val rawName = btDevice.productName?.toString()?.takeIf { it.isNotBlank() } ?: "Fone Bluetooth"
-                    val (codec, sampleRate, bitDepth, isHiRes) = detectBluetoothCodec(rawName)
+                    val btAddress = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        btDevice.address?.takeIf { it.isNotBlank() }
+                    } else {
+                        null
+                    }
+                    val activeBtDevice = resolveActiveBluetoothDevice(context, rawName, btAddress)
+                    val (codec, sampleRate, bitDepth, isHiRes) = detectBluetoothCodec(activeBtDevice, rawName)
+                    val battery = detectBluetoothBattery(activeBtDevice, btAddress)
                     AudioOutputInfo(
                         deviceName = rawName,
-                        connectionType = "Bluetooth A2DP / TWS",
+                        connectionType = if (btDevice.type == AudioDeviceInfo.TYPE_BLE_HEADSET || btDevice.type == AudioDeviceInfo.TYPE_BLE_SPEAKER) {
+                            "Bluetooth LE Audio / TWS"
+                        } else {
+                            "Bluetooth A2DP / TWS"
+                        },
                         codec = codec,
                         sampleRateHz = sampleRate,
                         bitDepth = bitDepth,
                         isHiRes = isHiRes,
                         isBluetooth = true,
-                        isHeadphonesOrTws = true
+                        isHeadphonesOrTws = true,
+                        isUsb = false,
+                        batteryLevel = battery.total,
+                        leftBattery = battery.left,
+                        rightBattery = battery.right,
+                        caseBattery = battery.case,
                     )
                 }
 
@@ -230,7 +285,8 @@ object AudioOutputMonitor {
                         bitDepth = 24,
                         isHiRes = true,
                         isBluetooth = false,
-                        isHeadphonesOrTws = true
+                        isHeadphonesOrTws = true,
+                        isUsb = true,
                     )
                 }
 
@@ -273,16 +329,23 @@ object AudioOutputMonitor {
             val event: HeadsetConnectionEvent? = synchronized(transitionLock) {
                 val wasHeadset = lastKnownIsHeadset
                 val wasBt = lastKnownIsBluetooth
+                val prevSignature = lastKnownDeviceSignature
                 val isNowHeadset = newInfo.isHeadphonesOrTws
                 val isNowBt = newInfo.isBluetooth
+                val newSignature = if (isNowHeadset) {
+                    "${isNowBt}|${newInfo.isUsb}|${newInfo.deviceName}|${newInfo.deviceNameRes ?: 0}"
+                } else {
+                    ""
+                }
 
                 lastKnownIsHeadset = isNowHeadset
                 lastKnownIsBluetooth = isNowBt
+                lastKnownDeviceSignature = newSignature
 
                 if (!hasCompletedInitialScan) {
                     hasCompletedInitialScan = true
                     null
-                } else if (!wasHeadset && isNowHeadset) {
+                } else if ((!wasHeadset && isNowHeadset) || (wasHeadset && isNowHeadset && newSignature != prevSignature)) {
                     HeadsetConnectionEvent.Connected(
                         isBluetooth = isNowBt,
                         deviceName = newInfo.deviceName,
@@ -295,6 +358,13 @@ object AudioOutputMonitor {
             }
             if (event != null) {
                 _connectionEvents.tryEmit(event)
+                if (event is HeadsetConnectionEvent.Connected && event.isBluetooth) {
+                    // Follow-up refresh after A2DP codec negotiation & HFP/Fast-Pair battery sync settle
+                    monitorScope.launch {
+                        delay(750L)
+                        refresh()
+                    }
+                }
             }
         }
     }
@@ -355,38 +425,67 @@ object AudioOutputMonitor {
     }
 
     @SuppressLint("MissingPermission")
-    private fun detectBluetoothCodec(deviceName: String): CodecResult {
+    private fun resolveActiveBluetoothDevice(
+        context: Context,
+        deviceName: String,
+        address: String?,
+    ): BluetoothDevice? {
         val proxy = a2dpProfile
         if (proxy != null) {
-            try {
-                val activeDevice: BluetoothDevice? = try {
-                    val method = getActiveDeviceMethod ?: proxy.javaClass.getMethod("getActiveDevice").also { getActiveDeviceMethod = it }
-                    method.invoke(proxy) as? BluetoothDevice
-                } catch (_: Throwable) {
-                    null
-                } ?: try {
-                    proxy.connectedDevices.firstOrNull { device ->
+            val fromProxy: BluetoothDevice? = try {
+                val method = getActiveDeviceMethod ?: proxy.javaClass.getMethod("getActiveDevice").also { getActiveDeviceMethod = it }
+                method.invoke(proxy) as? BluetoothDevice
+            } catch (_: Throwable) {
+                null
+            } ?: try {
+                val connected = proxy.connectedDevices
+                (if (!address.isNullOrBlank()) {
+                    connected.firstOrNull { it.address.equals(address, ignoreCase = true) }
+                } else null)
+                    ?: connected.firstOrNull { device ->
                         try { device.name?.equals(deviceName, ignoreCase = true) == true } catch (_: Throwable) { false }
-                    } ?: proxy.connectedDevices.firstOrNull()
+                    }
+                    ?: connected.firstOrNull()
+            } catch (_: Throwable) {
+                null
+            }
+            if (fromProxy != null) return fromProxy
+        }
+
+        // Fallback via BluetoothAdapter (works for LE Audio / LC3 or before A2DP proxy binds)
+        return try {
+            val btManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+            val adapter = btManager?.adapter ?: BluetoothAdapter.getDefaultAdapter() ?: return null
+            if (!address.isNullOrBlank() && BluetoothAdapter.checkBluetoothAddress(address)) {
+                adapter.getRemoteDevice(address)
+            } else {
+                adapter.bondedDevices?.firstOrNull { device ->
+                    try { device.name?.equals(deviceName, ignoreCase = true) == true } catch (_: Throwable) { false }
+                }
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun detectBluetoothCodec(activeDevice: BluetoothDevice?, deviceName: String): CodecResult {
+        val proxy = a2dpProfile
+        if (proxy != null && activeDevice != null) {
+            try {
+                val codecStatus = try {
+                    val method = getCodecStatusMethod ?: proxy.javaClass.getMethod("getCodecStatus", BluetoothDevice::class.java).also { getCodecStatusMethod = it }
+                    method.invoke(proxy, activeDevice)
                 } catch (_: Throwable) {
                     null
                 }
 
-                if (activeDevice != null) {
-                    val codecStatus = try {
-                        val method = getCodecStatusMethod ?: proxy.javaClass.getMethod("getCodecStatus", BluetoothDevice::class.java).also { getCodecStatusMethod = it }
-                        method.invoke(proxy, activeDevice)
-                    } catch (_: Throwable) {
-                        null
-                    }
-
-                    if (codecStatus != null) {
-                        val configMethod = getCodecConfigMethod ?: codecStatus.javaClass.getMethod("getCodecConfig").also { getCodecConfigMethod = it }
-                        val result = parseCodecConfig(configMethod.invoke(codecStatus))
-                        if (result != null) {
-                            cachedCodecResult = result
-                            return result
-                        }
+                if (codecStatus != null) {
+                    val configMethod = getCodecConfigMethod ?: codecStatus.javaClass.getMethod("getCodecConfig").also { getCodecConfigMethod = it }
+                    val result = parseCodecConfig(configMethod.invoke(codecStatus))
+                    if (result != null) {
+                        cachedCodecResult = result
+                        return result
                     }
                 }
             } catch (_: Throwable) {}
@@ -398,6 +497,67 @@ object AudioOutputMonitor {
         // Neutral standard fallback: never guess aptX or LDAC based on brand names
         return CodecResult("Bluetooth A2DP", 48000, 16, false)
     }
+
+    @SuppressLint("MissingPermission")
+    private fun detectBluetoothBattery(device: BluetoothDevice?, fallbackAddress: String?): BatteryResult {
+        val addr = try { device?.address } catch (_: Throwable) { null } ?: fallbackAddress
+        var total: Int? = null
+        var left: Int? = null
+        var right: Int? = null
+        var caseLevel: Int? = null
+
+        if (device != null) {
+            total = try {
+                val method = getBatteryLevelMethod ?: BluetoothDevice::class.java
+                    .getMethod("getBatteryLevel")
+                    .also { getBatteryLevelMethod = it }
+                val raw = method.invoke(device) as? Int ?: -1
+                if (raw in 0..100) raw else null
+            } catch (_: Throwable) {
+                null
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                left = readBatteryMetadata(device, METADATA_UNTETHERED_LEFT_BATTERY)
+                right = readBatteryMetadata(device, METADATA_UNTETHERED_RIGHT_BATTERY)
+                caseLevel = readBatteryMetadata(device, METADATA_UNTETHERED_CASE_BATTERY)
+            }
+        }
+
+        if (total == null && !addr.isNullOrBlank()) {
+            total = broadcastBatteryByAddress[addr]?.takeIf { it in 0..100 }
+        }
+        if (total == null && left != null && right != null) {
+            total = minOf(left, right)
+        }
+
+        return BatteryResult(
+            total = total,
+            left = left,
+            right = right,
+            case = caseLevel,
+        )
+    }
+
+    private fun readBatteryMetadata(device: BluetoothDevice, key: Int): Int? {
+        return try {
+            val method = getMetadataMethod ?: BluetoothDevice::class.java
+                .getMethod("getMetadata", Int::class.javaPrimitiveType)
+                .also { getMetadataMethod = it }
+            val bytes = method.invoke(device, key) as? ByteArray ?: return null
+            val parsed = String(bytes, Charsets.UTF_8).trim().toIntOrNull()
+            if (parsed != null && parsed in 0..100) parsed else null
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private data class BatteryResult(
+        val total: Int?,
+        val left: Int?,
+        val right: Int?,
+        val case: Int?,
+    )
 
     private data class CodecResult(
         val name: String,

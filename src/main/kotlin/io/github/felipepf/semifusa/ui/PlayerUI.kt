@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.lerp
 import io.github.felipepf.semifusa.AppContextHolder
 import io.github.felipepf.semifusa.LocalUiActive
 import io.github.felipepf.semifusa.audio.AudioLabManager
+import io.github.felipepf.semifusa.audio.AudioOutputMonitor
 import io.github.felipepf.semifusa.audio.PlayerController
 import io.github.felipepf.semifusa.audio.Position
 import io.github.felipepf.semifusa.audio.SongDecoder
@@ -1232,9 +1233,10 @@ private fun Seeker(
             },
         contentAlignment = Alignment.Center,
     ) {
-        WaveformUI(
+        StyledProgressBar(
             modifier = Modifier.fillMaxWidth(),
             player = player,
+            song = song,
             activePercent = {
                 (currentMsState.floatValue / maxMs).coerceIn(0f, 1f)
             },
@@ -1468,7 +1470,10 @@ private fun SeekerTime(
             modifier = Modifier.align(Alignment.CenterStart),
         )
         val showAudioSpecs by Preferences.showAudioSpecs.state
-        if (showAudioSpecs && audioSpecs.isNotEmpty()) {
+        val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
+        if (showAudioSpecs) {
+            val activeCodecText = audioOutputInfo.codecRes?.let { stringResource(it) }
+                ?: audioOutputInfo.codec
             val defaultColor = LocalContentColor.current
             val annotatedSpecs = remember(audioSpecs, defaultColor) {
                 buildAnnotatedString {
@@ -1489,14 +1494,36 @@ private fun SeekerTime(
                     }
                 }
             }
-            Text(
-                text = annotatedSpecs,
-                style = style,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
-            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 56.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (audioSpecs.isNotEmpty()) {
+                    Text(
+                        text = annotatedSpecs,
+                        style = style,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (activeCodecText.isNotBlank()) {
+                    Text(
+                        text = activeCodecText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (audioOutputInfo.isHiRes) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
         val rightTimeText = if (showTotalDuration) {
             formatSeconds(songLength.inWholeSeconds.coerceAtLeast(0L))
@@ -1520,7 +1547,7 @@ val fakeHeight = run {
 private const val MAX_WAVEFORM_PEAK_FACTOR = 0.82
 
 @Composable
-private fun WaveformUI(
+internal fun WaveformUI(
     modifier: Modifier,
     activePercent: Density.(Size) -> Float,
     player: PlayerController,

@@ -459,6 +459,52 @@ val Res.string.library_shuffle_all get() = R.string.library_shuffle_all
 val Res.string.library_artist_stats get() = R.string.library_artist_stats
 val Res.string.library_folder_root get() = R.string.library_folder_root
 
+val Res.string.settings_headset_bubble_enable get() = R.string.settings_headset_bubble_enable
+val Res.string.settings_headset_bubble_desc get() = R.string.settings_headset_bubble_desc
+val Res.string.headset_battery_label get() = R.string.headset_battery_label
+val Res.string.headset_battery_left get() = R.string.headset_battery_left
+val Res.string.headset_battery_right get() = R.string.headset_battery_right
+val Res.string.headset_battery_case get() = R.string.headset_battery_case
+
+val Res.string.theme_christmas get() = R.string.theme_christmas
+val Res.string.theme_christmas_desc get() = R.string.theme_christmas_desc
+
+val Res.string.settings_progress_bar_style get() = R.string.settings_progress_bar_style
+val Res.string.settings_progress_bar_style_desc get() = R.string.settings_progress_bar_style_desc
+val Res.string.progress_style_waveform get() = R.string.progress_style_waveform
+val Res.string.progress_style_waveform_desc get() = R.string.progress_style_waveform_desc
+val Res.string.progress_style_squiggly get() = R.string.progress_style_squiggly
+val Res.string.progress_style_squiggly_desc get() = R.string.progress_style_squiggly_desc
+val Res.string.progress_style_led_bars get() = R.string.progress_style_led_bars
+val Res.string.progress_style_led_bars_desc get() = R.string.progress_style_led_bars_desc
+val Res.string.progress_style_minimal_glow get() = R.string.progress_style_minimal_glow
+val Res.string.progress_style_minimal_glow_desc get() = R.string.progress_style_minimal_glow_desc
+val Res.string.progress_style_cassette get() = R.string.progress_style_cassette
+val Res.string.progress_style_cassette_desc get() = R.string.progress_style_cassette_desc
+val Res.string.progress_style_pulse_dots get() = R.string.progress_style_pulse_dots
+val Res.string.progress_style_pulse_dots_desc get() = R.string.progress_style_pulse_dots_desc
+
+val Res.string.settings_backup get() = R.string.settings_backup
+val Res.string.settings_backup_desc get() = R.string.settings_backup_desc
+val Res.string.backup_info_title get() = R.string.backup_info_title
+val Res.string.backup_info_desc get() = R.string.backup_info_desc
+val Res.string.backup_current_stats get() = R.string.backup_current_stats
+val Res.string.backup_export_title get() = R.string.backup_export_title
+val Res.string.backup_export_desc get() = R.string.backup_export_desc
+val Res.string.backup_export_action get() = R.string.backup_export_action
+val Res.string.backup_import_title get() = R.string.backup_import_title
+val Res.string.backup_import_desc get() = R.string.backup_import_desc
+val Res.string.backup_import_action get() = R.string.backup_import_action
+val Res.string.backup_export_success get() = R.string.backup_export_success
+val Res.string.backup_import_success get() = R.string.backup_import_success
+val Res.string.backup_error_invalid get() = R.string.backup_error_invalid
+val Res.string.backup_error_io get() = R.string.backup_error_io
+val Res.string.backup_confirm_title get() = R.string.backup_confirm_title
+val Res.string.backup_confirm_message get() = R.string.backup_confirm_message
+val Res.string.backup_merge_stats get() = R.string.backup_merge_stats
+val Res.string.backup_merge_stats_desc get() = R.string.backup_merge_stats_desc
+val Res.string.backup_restore_button get() = R.string.backup_restore_button
+
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue
 val Res.plurals.n_songs_remaining get() = R.plurals.n_songs_remaining

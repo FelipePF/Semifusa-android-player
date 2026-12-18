@@ -465,4 +465,50 @@
     <string name="library_shuffle_all">Shuffle</string>
     <string name="library_artist_stats">%1$d albums • %2$d songs</string>
     <string name="library_folder_root">Root folder</string>
+
+    <string name="settings_headset_bubble_enable">Connection bubble notification</string>
+    <string name="settings_headset_bubble_desc">Show a floating top bubble with codec, audio specs, and battery when headphones connect</string>
+    <string name="headset_battery_label">Battery</string>
+    <string name="headset_battery_left">L %1$d%%</string>
+    <string name="headset_battery_right">R %1$d%%</string>
+    <string name="headset_battery_case">Case %1$d%%</string>
+
+    <string name="theme_christmas">Christmas</string>
+    <string name="theme_christmas_desc">Festive pine green, holly crimson, and champagne gold with gentle snowfall and warm lights</string>
+
+    <string name="settings_progress_bar_style">Progress bar style</string>
+    <string name="settings_progress_bar_style_desc">Choose the visual style of the music progress bar in the player</string>
+    <string name="progress_style_waveform">Waveform</string>
+    <string name="progress_style_waveform_desc">Classic dual-channel audio waveform</string>
+    <string name="progress_style_squiggly">Fluid Wave</string>
+    <string name="progress_style_squiggly_desc">Animated sinusoidal wave that calms smoothly when paused</string>
+    <string name="progress_style_led_bars">Studio Bars</string>
+    <string name="progress_style_led_bars_desc">Vertical equalizer-style bars with crisp playhead</string>
+    <string name="progress_style_minimal_glow">Luminous Minimal</string>
+    <string name="progress_style_minimal_glow_desc">Sleek Hi-Fi slider with glowing halo and fine ruler ticks</string>
+    <string name="progress_style_cassette">Magnetic Tape</string>
+    <string name="progress_style_cassette_desc">Retro analog VU tape window with graduated scale and needle</string>
+    <string name="progress_style_pulse_dots">Rhythmic Dots</string>
+    <string name="progress_style_pulse_dots_desc">Luminous dot constellation pulsing around the playhead</string>
+
+    <string name="settings_backup">Backup &amp; Restore</string>
+    <string name="settings_backup_desc">Export and import your settings and listening statistics</string>
+    <string name="backup_info_title">What is included</string>
+    <string name="backup_info_desc">Saves all app settings (theme, equalizer, spatial audio, progress bar, In-Ear/TWS shortcuts, library, widgets) and your full listening statistics history into a single portable .json file.</string>
+    <string name="backup_current_stats">Current listening history: %1$d records</string>
+    <string name="backup_export_title">Export backup</string>
+    <string name="backup_export_desc">Save a .json backup file to your device, SD card, or cloud drive</string>
+    <string name="backup_export_action">Export file</string>
+    <string name="backup_import_title">Import backup</string>
+    <string name="backup_import_desc">Restore settings and listening statistics from a previously exported file</string>
+    <string name="backup_import_action">Choose backup file</string>
+    <string name="backup_export_success">Backup exported (%1$d settings, %2$d stat records).</string>
+    <string name="backup_import_success">Backup restored (%1$d settings, %2$d stat records).</string>
+    <string name="backup_error_invalid">Invalid or unsupported Semifusa backup file.</string>
+    <string name="backup_error_io">Could not read or write the selected file.</string>
+    <string name="backup_confirm_title">Restore backup?</string>
+    <string name="backup_confirm_message">Exported on %1$s\n• %2$d settings\n• %3$d listening stat records</string>
+    <string name="backup_merge_stats">Merge with current statistics</string>
+    <string name="backup_merge_stats_desc">Keep existing listening history and add records from the backup without duplicates</string>
+    <string name="backup_restore_button">Restore</string>
 </resources>

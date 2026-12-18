@@ -49,14 +49,19 @@ import io.github.felipepf.semifusa.R
 import io.github.felipepf.semifusa.audio.AudioOutputMonitor
 import io.github.felipepf.semifusa.audio.WaveformPreloader
 import io.github.felipepf.semifusa.data.LibraryCache
+import io.github.felipepf.semifusa.data.ListeningStatsManager
 import io.github.felipepf.semifusa.generated.resources.*
 import io.github.felipepf.semifusa.utils.AlbumCoverStyle
 import io.github.felipepf.semifusa.utils.AppFont
 import io.github.felipepf.semifusa.utils.AppUpdateManager
+import io.github.felipepf.semifusa.utils.BackupManager
+import io.github.felipepf.semifusa.utils.BackupPreview
 import io.github.felipepf.semifusa.utils.HeadsetButtonAction
 import io.github.felipepf.semifusa.utils.HeadsetConnectAction
 import io.github.felipepf.semifusa.utils.HeadsetDisconnectAction
+import io.github.felipepf.semifusa.utils.InvalidBackupException
 import io.github.felipepf.semifusa.utils.Preferences
+import io.github.felipepf.semifusa.utils.ProgressBarStyle
 import io.github.felipepf.semifusa.utils.UpdateCheckFrequency
 import io.github.felipepf.semifusa.utils.UpdateCheckState
 import io.github.felipepf.semifusa.utils.importCustomBackgroundImage
@@ -128,6 +133,8 @@ fun AppSettingsWindow(close: () -> Unit) {
     val headsetResumeFadeIn by Preferences.headsetResumeFadeIn.state
     val headsetSafeVolumeEnabled by Preferences.headsetSafeVolumeEnabled.state
     val headsetSafeVolumePercent by Preferences.headsetSafeVolumePercent.state
+    val headsetConnectBubbleEnabled by Preferences.headsetConnectBubbleEnabled.state
+    val progressBarStyle by Preferences.progressBarStyle.state
     val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
     val preloadProgress by WaveformPreloader.progress.collectAsState()
     val updateCheckFrequency by Preferences.updateCheckFrequency.state
@@ -318,7 +325,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 .padding(bottom = 32.dp)
                                 .navigationBarsPadding()
                         ) {
-                            SectionHeader(stringResource(Res.string.settings))
+                            Spacer(Modifier.height(6.dp))
 
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_appearance),
@@ -396,6 +403,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     SemifusaTheme.UserPreference.DARK to (Res.string.theme_dark to Res.string.theme_dark_desc),
                                     SemifusaTheme.UserPreference.AMOLED to (Res.string.theme_amoled to Res.string.theme_amoled_desc),
                                     SemifusaTheme.UserPreference.WINE to (Res.string.theme_wine to Res.string.theme_wine_desc),
+                                    SemifusaTheme.UserPreference.CHRISTMAS to (Res.string.theme_christmas to Res.string.theme_christmas_desc),
                                     SemifusaTheme.UserPreference.CUSTOM_IMAGE to (Res.string.theme_custom_image to Res.string.theme_custom_image_desc),
                                 )
 
@@ -421,11 +429,23 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = stringResource(nameRes),
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                                )
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(nameRes),
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    if (pref == SemifusaTheme.UserPreference.CHRISTMAS) {
+                                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                            Box(Modifier.size(9.dp).background(Color(0xFF1E5C45), CircleShape))
+                                                            Box(Modifier.size(9.dp).background(Color(0xFFD93848), CircleShape))
+                                                            Box(Modifier.size(9.dp).background(Color(0xFFF4C86A), CircleShape))
+                                                        }
+                                                    }
+                                                }
                                                 Spacer(modifier = Modifier.height(2.dp))
                                                 Text(
                                                     text = stringResource(descRes),
@@ -872,6 +892,83 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 }
 
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_progress_bar_style))
+
+                                Text(
+                                    text = stringResource(Res.string.settings_progress_bar_style_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+                                )
+
+                                Spacer(Modifier.height(6.dp))
+
+                                ProgressBarStyle.entries.forEach { styleOption ->
+                                    val isSelected = progressBarStyle == styleOption
+                                    Surface(
+                                        onClick = { Preferences.progressBarStyle.set(styleOption) },
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+                                        },
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (isSelected) {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                            },
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            ) {
+                                                RadioButton(
+                                                    selected = isSelected,
+                                                    onClick = null,
+                                                )
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = stringResource(styleOption.labelRes),
+                                                        style = MaterialTheme.typography.titleSmall.copy(
+                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                        ),
+                                                        color = if (isSelected) {
+                                                            MaterialTheme.colorScheme.primary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        },
+                                                    )
+                                                    Text(
+                                                        text = stringResource(styleOption.descRes),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
+                                            ProgressBarStylePreview(
+                                                style = styleOption,
+                                                modifier = Modifier.padding(horizontal = 4.dp),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(8.dp))
 
                                 SectionHeader(stringResource(Res.string.settings_waveform))
 
@@ -1327,6 +1424,13 @@ fun AppSettingsWindow(close: () -> Unit) {
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                             }
+                                        }
+
+                                        if (audioOutputInfo.isBluetooth && audioOutputInfo.hasAnyBattery) {
+                                            HeadsetBatteryBadgesRow(
+                                                info = audioOutputInfo,
+                                                modifier = Modifier.fillMaxWidth(),
+                                            )
                                         }
 
                                         if (audioOutputInfo.isBluetooth) {
@@ -1862,6 +1966,23 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     )
                                 }
 
+                                // Connection bubble toggle
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_headset_bubble_enable),
+                                    value = stringResource(if (headsetConnectBubbleEnabled) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_headset_bubble_desc),
+                                    modifier = Modifier.clickable {
+                                        Preferences.headsetConnectBubbleEnabled.set(!headsetConnectBubbleEnabled)
+                                    },
+                                    leadingContent = { Icon(Icons.Default.NotificationsActive, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = headsetConnectBubbleEnabled,
+                                            onCheckedChange = { Preferences.headsetConnectBubbleEnabled.set(it) },
+                                        )
+                                    },
+                                )
+
                                 // On Disconnect selector
                                 Surface(
                                     onClick = { showDisconnectActionDialog = true },
@@ -2118,6 +2239,180 @@ fun AppSettingsWindow(close: () -> Unit) {
                         }
 
                         SettingsSection.LIBRARY -> {
+                            val statsVersion by ListeningStatsManager.version.collectAsState()
+                            var currentStatsCount by remember { mutableIntStateOf(0) }
+                            LaunchedEffect(statsVersion) {
+                                currentStatsCount = withContext(Dispatchers.IO) {
+                                    ListeningStatsManager.getEventCount()
+                                }
+                            }
+
+                            var backupBusy by remember { mutableStateOf(false) }
+                            var backupStatusMessage by remember { mutableStateOf<String?>(null) }
+                            var backupStatusIsError by remember { mutableStateOf(false) }
+                            var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
+                            var pendingImportPreview by remember { mutableStateOf<BackupPreview?>(null) }
+                            var mergeStatsOnImport by remember { mutableStateOf(false) }
+
+                            val exportLauncher = rememberLauncherForActivityResult(
+                                contract = ActivityResultContracts.CreateDocument("application/json")
+                            ) { uri: Uri? ->
+                                if (uri != null) {
+                                    backupBusy = true
+                                    backupStatusMessage = null
+                                    cs.launch {
+                                        val res = BackupManager.exportBackupToUri(context, uri)
+                                        backupBusy = false
+                                        res.onSuccess { preview ->
+                                            backupStatusIsError = false
+                                            backupStatusMessage = context.getString(
+                                                R.string.backup_export_success,
+                                                preview.settingsCount,
+                                                preview.statsEventCount,
+                                            )
+                                        }.onFailure {
+                                            backupStatusIsError = true
+                                            backupStatusMessage = context.getString(R.string.backup_error_io)
+                                        }
+                                    }
+                                }
+                            }
+
+                            val importLauncher = rememberLauncherForActivityResult(
+                                contract = ActivityResultContracts.OpenDocument()
+                            ) { uri: Uri? ->
+                                if (uri != null) {
+                                    backupBusy = true
+                                    backupStatusMessage = null
+                                    cs.launch {
+                                        val res = BackupManager.inspectBackupUri(context, uri)
+                                        backupBusy = false
+                                        res.onSuccess { preview ->
+                                            pendingImportUri = uri
+                                            pendingImportPreview = preview
+                                            mergeStatsOnImport = currentStatsCount > 0
+                                        }.onFailure { err ->
+                                            backupStatusIsError = true
+                                            backupStatusMessage = context.getString(
+                                                if (err is InvalidBackupException) R.string.backup_error_invalid
+                                                else R.string.backup_error_io
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            val previewToConfirm = pendingImportPreview
+                            val uriToConfirm = pendingImportUri
+                            if (previewToConfirm != null && uriToConfirm != null) {
+                                val formattedDate = remember(previewToConfirm.exportedAtMs) {
+                                    if (previewToConfirm.exportedAtMs > 0L) {
+                                        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                                            .format(Date(previewToConfirm.exportedAtMs))
+                                    } else {
+                                        "—"
+                                    }
+                                }
+                                AlertDialog(
+                                    onDismissRequest = {
+                                        pendingImportUri = null
+                                        pendingImportPreview = null
+                                    },
+                                    title = { Text(stringResource(Res.string.backup_confirm_title)) },
+                                    text = {
+                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                            Text(
+                                                text = stringResource(
+                                                    Res.string.backup_confirm_message,
+                                                    formattedDate,
+                                                    previewToConfirm.settingsCount,
+                                                    previewToConfirm.statsEventCount,
+                                                ),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                            )
+                                            if (currentStatsCount > 0 && previewToConfirm.statsEventCount > 0) {
+                                                Surface(
+                                                    onClick = { mergeStatsOnImport = !mergeStatsOnImport },
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                    ) {
+                                                        Column(modifier = Modifier.weight(1f)) {
+                                                            Text(
+                                                                text = stringResource(Res.string.backup_merge_stats),
+                                                                style = MaterialTheme.typography.titleSmall,
+                                                                color = MaterialTheme.colorScheme.onSurface,
+                                                            )
+                                                            Text(
+                                                                text = stringResource(Res.string.backup_merge_stats_desc),
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            )
+                                                        }
+                                                        Switch(
+                                                            checked = mergeStatsOnImport,
+                                                            onCheckedChange = { mergeStatsOnImport = it },
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    confirmButton = {
+                                        Button(
+                                            onClick = {
+                                                val targetUri = uriToConfirm
+                                                val shouldMerge = mergeStatsOnImport && currentStatsCount > 0
+                                                pendingImportUri = null
+                                                pendingImportPreview = null
+                                                backupBusy = true
+                                                backupStatusMessage = null
+                                                cs.launch {
+                                                    val res = BackupManager.importBackupFromUri(
+                                                        context = context,
+                                                        uri = targetUri,
+                                                        mergeStats = shouldMerge,
+                                                    )
+                                                    backupBusy = false
+                                                    res.onSuccess { restored ->
+                                                        backupStatusIsError = false
+                                                        backupStatusMessage = context.getString(
+                                                            R.string.backup_import_success,
+                                                            restored.settingsCount,
+                                                            restored.statsEventCount,
+                                                        )
+                                                    }.onFailure { err ->
+                                                        backupStatusIsError = true
+                                                        backupStatusMessage = context.getString(
+                                                            if (err is InvalidBackupException) R.string.backup_error_invalid
+                                                            else R.string.backup_error_io
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        ) {
+                                            Text(stringResource(Res.string.backup_restore_button))
+                                        }
+                                    },
+                                    dismissButton = {
+                                        TextButton(
+                                            onClick = {
+                                                pendingImportUri = null
+                                                pendingImportPreview = null
+                                            }
+                                        ) {
+                                            Text(stringResource(Res.string.cancel))
+                                        }
+                                    },
+                                )
+                            }
+
                             Column(
                                 Modifier
                                     .fillMaxSize()
@@ -2206,7 +2501,213 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     leadingContent = { Icon(Icons.Default.AudioFile, contentDescription = null) },
                                 )
 
-                                Spacer(Modifier.height(16.dp))
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                SectionHeader(stringResource(Res.string.settings_backup))
+
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(Res.string.backup_info_desc),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = stringResource(Res.string.backup_current_stats, currentStatsCount),
+                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+
+                                backupStatusMessage?.let { msg ->
+                                    Surface(
+                                        color = if (backupStatusIsError) {
+                                            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                                        } else {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                        },
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (backupStatusIsError) {
+                                                MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                                            } else {
+                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                                            },
+                                        ),
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(14.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = if (backupStatusIsError) Icons.Default.ErrorOutline else Icons.Default.CheckCircle,
+                                                contentDescription = null,
+                                                tint = if (backupStatusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                            Text(
+                                                text = msg,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                                // Export Card
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(42.dp)
+                                                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.UploadFile,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(22.dp),
+                                                )
+                                            }
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = stringResource(Res.string.backup_export_title),
+                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                )
+                                                Spacer(Modifier.height(2.dp))
+                                                Text(
+                                                    text = stringResource(Res.string.backup_export_desc),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                        Button(
+                                            onClick = { exportLauncher.launch(BackupManager.defaultBackupFileName()) },
+                                            enabled = !backupBusy,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(12.dp),
+                                        ) {
+                                            if (backupBusy) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(18.dp),
+                                                    strokeWidth = 2.dp,
+                                                )
+                                            } else {
+                                                Icon(
+                                                    imageVector = Icons.Default.UploadFile,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(stringResource(Res.string.backup_export_action))
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Import Card
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(42.dp)
+                                                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Restore,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.secondary,
+                                                    modifier = Modifier.size(22.dp),
+                                                )
+                                            }
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = stringResource(Res.string.backup_import_title),
+                                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                )
+                                                Spacer(Modifier.height(2.dp))
+                                                Text(
+                                                    text = stringResource(Res.string.backup_import_desc),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                        FilledTonalButton(
+                                            onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                                            enabled = !backupBusy,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(12.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Restore,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(stringResource(Res.string.backup_import_action))
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(80.dp))
                             }
                         }
 

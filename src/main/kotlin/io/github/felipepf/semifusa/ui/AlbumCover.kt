@@ -14,10 +14,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.felipepf.semifusa.LocalUiActive
 import io.github.felipepf.semifusa.data.AlbumCover
 import io.github.felipepf.semifusa.data.Song
 import io.github.felipepf.semifusa.utils.FadeIn
@@ -29,7 +32,9 @@ import io.github.felipepf.semifusa.utils.loadCustomBackgroundBitmap
 import io.github.felipepf.semifusa.utils.palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
 
 private val DEFAULT_BACKGROUND_FADE_IN_DURATION = 300.milliseconds
@@ -397,6 +402,10 @@ fun AlbumCoverBackground(cover: AlbumCover?, modifier: Modifier) {
         Box(modifier.background(Color.Black))
         return
     }
+    if (theme == SemifusaTheme.UserPreference.CHRISTMAS) {
+        ChristmasAmbientBackground(cover = cover, modifier = modifier)
+        return
+    }
     if (theme == SemifusaTheme.UserPreference.CUSTOM_IMAGE) {
         val customPath by Preferences.customBackgroundImagePath.state
         val customBlur by Preferences.customBackgroundBlur.state
@@ -433,5 +442,172 @@ fun AlbumCoverBackground(cover: AlbumCover?, modifier: Modifier) {
                 )
             }
         }
+    }
+}
+
+/**
+ * Festive zero-allocation GPU ambient backdrop for the Christmas theme:
+ * - Deep evergreen-to-crimson winter night gradient lightly tinted with the playing cover
+ * - Warm out-of-focus fairy-light bokeh gently twinkling near the top edge
+ * - Soft drifting snowflakes swaying in a gentle winter breeze (pauses completely when UI is inactive)
+ */
+@Composable
+private fun ChristmasAmbientBackground(
+    cover: AlbumCover?,
+    modifier: Modifier,
+) {
+    val uiActive = LocalUiActive.current
+    val timeSecState = remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(uiActive) {
+        if (!uiActive) return@LaunchedEffect
+        var lastNs = 0L
+        while (true) {
+            withFrameNanos { frameNs ->
+                if (lastNs != 0L) {
+                    val dt = ((frameNs - lastNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                    timeSecState.floatValue += dt
+                }
+                lastNs = frameNs
+            }
+        }
+    }
+
+    // Pre-allocated deterministic snowflake & fairy-light tables (0 allocations per frame)
+    val snowData = remember {
+        val count = 34
+        val xs = FloatArray(count)
+        val ys = FloatArray(count)
+        val speeds = FloatArray(count)
+        val radii = FloatArray(count)
+        val phases = FloatArray(count)
+        val alphas = FloatArray(count)
+        var seed = 0x5E41F05AL
+        fun nextFloat(): Float {
+            seed = (seed * 1664525L + 1013904223L) and 0xFFFFFFFFL
+            return (seed and 0xFFFFL).toFloat() / 65536f
+        }
+        for (i in 0 until count) {
+            xs[i] = nextFloat()
+            ys[i] = nextFloat()
+            val depth = nextFloat() // 0 = far/small/slow, 1 = near/larger/faster
+            speeds[i] = 0.016f + depth * 0.036f
+            radii[i] = 1.6f + depth * 3.2f
+            phases[i] = nextFloat() * 6.283185f
+            alphas[i] = 0.14f + depth * 0.34f
+        }
+        arrayOf(xs, ys, speeds, radii, phases, alphas)
+    }
+
+    val blurred = rememberBlurredCover(cover)
+    Box(modifier.background(Color(0xFF07140F))) {
+        if (blurred != null) {
+            Image(
+                blurred,
+                null,
+                alpha = 0.16f,
+                modifier = Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.Low,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawWithCache {
+                    val w = size.width.coerceAtLeast(1f)
+                    val h = size.height.coerceAtLeast(1f)
+                    val baseGradient = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xD80A1F18), // Deep pine top
+                            Color(0xCC07140F), // Midnight evergreen center
+                            Color(0xE01B0B11), // Subtle warm fireplace crimson glow at bottom
+                        ),
+                        startY = 0f,
+                        endY = h,
+                    )
+                    val goldLightBrush = Brush.radialGradient(
+                        colors = listOf(Color(0xFFF4C86A).copy(alpha = 0.24f), Color.Transparent),
+                        center = Offset(w * 0.18f, h * 0.10f),
+                        radius = (w * 0.42f).coerceAtLeast(1f),
+                    )
+                    val crimsonLightBrush = Brush.radialGradient(
+                        colors = listOf(Color(0xFFD93848).copy(alpha = 0.18f), Color.Transparent),
+                        center = Offset(w * 0.84f, h * 0.14f),
+                        radius = (w * 0.38f).coerceAtLeast(1f),
+                    )
+                    val emeraldLightBrush = Brush.radialGradient(
+                        colors = listOf(Color(0xFF2AA876).copy(alpha = 0.14f), Color.Transparent),
+                        center = Offset(w * 0.50f, h * 0.04f),
+                        radius = (w * 0.36f).coerceAtLeast(1f),
+                    )
+                    val xs = snowData[0]
+                    val ys = snowData[1]
+                    val speeds = snowData[2]
+                    val radii = snowData[3]
+                    val phases = snowData[4]
+                    val alphas = snowData[5]
+                    val snowColor = Color(0xFFF8F4EA)
+                    val goldSparkle = Color(0xFFF4C86A)
+                    val redBokeh = Color(0xFFE55B6B)
+                    val mintBokeh = Color(0xFF8CE0C5)
+                    val bokehX = floatArrayOf(0.10f, 0.24f, 0.38f, 0.52f, 0.66f, 0.79f, 0.91f)
+                    val bokehY = floatArrayOf(0.06f, 0.11f, 0.05f, 0.09f, 0.06f, 0.12f, 0.07f)
+                    val bokehR = floatArrayOf(18f, 13f, 22f, 15f, 20f, 14f, 17f)
+
+                    onDrawBehind {
+                        drawRect(brush = baseGradient)
+                        drawRect(brush = goldLightBrush)
+                        drawRect(brush = crimsonLightBrush)
+                        drawRect(brush = emeraldLightBrush)
+
+                        val t = timeSecState.floatValue
+
+                        // Twinkling fairy-light bokeh along the top edge
+                        for (i in bokehX.indices) {
+                            val pulse = 0.55f + 0.45f * sin(t * (1.1f + i * 0.23f) + i * 1.3f)
+                            val col = when (i % 3) {
+                                0 -> goldSparkle
+                                1 -> redBokeh
+                                else -> mintBokeh
+                            }
+                            val cx = bokehX[i] * w
+                            val cy = bokehY[i] * h
+                            val r = bokehR[i] * density
+                            drawCircle(
+                                color = col.copy(alpha = 0.08f * pulse),
+                                radius = r,
+                                center = Offset(cx, cy),
+                            )
+                            drawCircle(
+                                color = col.copy(alpha = 0.24f * pulse),
+                                radius = r * 0.28f,
+                                center = Offset(cx, cy),
+                            )
+                        }
+
+                        // Gentle drifting snowflakes (zero allocations per frame)
+                        for (i in xs.indices) {
+                            val yNorm = (ys[i] + t * speeds[i]) % 1.0f
+                            val sway = sin(t * (0.7f + speeds[i] * 8f) + phases[i]) * (10f * density)
+                            val px = (xs[i] * w + sway).let {
+                                when {
+                                    it < -8f -> it + w + 16f
+                                    it > w + 8f -> it - w - 16f
+                                    else -> it
+                                }
+                            }
+                            val py = yNorm * h
+                            val r = radii[i] * density * 0.45f
+                            val twinkle = 0.78f + 0.22f * cos(t * 1.4f + phases[i])
+                            drawCircle(
+                                color = snowColor.copy(alpha = (alphas[i] * twinkle).coerceIn(0f, 0.55f)),
+                                radius = r,
+                                center = Offset(px, py),
+                            )
+                        }
+                    }
+                }
+        )
     }
 }

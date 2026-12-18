@@ -16,6 +16,7 @@ import io.github.felipepf.semifusa.R
 import io.github.felipepf.semifusa.generated.resources.Res
 import io.github.felipepf.semifusa.generated.resources.theme_amoled
 import io.github.felipepf.semifusa.generated.resources.theme_auto
+import io.github.felipepf.semifusa.generated.resources.theme_christmas
 import io.github.felipepf.semifusa.generated.resources.theme_custom_image
 import io.github.felipepf.semifusa.generated.resources.theme_dark
 import io.github.felipepf.semifusa.generated.resources.theme_light
@@ -40,6 +41,7 @@ object SemifusaTheme {
         DARK(Res.string.theme_dark),
         AMOLED(Res.string.theme_amoled),
         WINE(Res.string.theme_wine),
+        CHRISTMAS(Res.string.theme_christmas),
         CUSTOM_IMAGE(Res.string.theme_custom_image),
     }
 
@@ -80,6 +82,33 @@ object SemifusaTheme {
         tertiaryContainer = Color(0xFF672A19),
         onTertiaryContainer = Color(0xFFFFDBCF),
         outlineVariant = Color(0xFFE27D8C).copy(alpha = 0.2f),
+    )
+
+    private val christmasColorScheme: ColorScheme = darkColorScheme(
+        primary = Color(0xFFF4C86A),           // Champagne Gold
+        onPrimary = Color(0xFF2B1C00),
+        primaryContainer = Color(0xFF8C1828),  // Holly Crimson
+        onPrimaryContainer = Color(0xFFFFF4DC),
+        surface = Color(0xFF0D1E17),           // Deep Pine Velvet
+        onSurface = Color(0xFFF5F1E8),         // Warm Snow Ivory
+        surfaceVariant = Color(0xFF173126),
+        onSurfaceVariant = Color(0xFFC3D4C8),
+        background = Color(0xFF07140F),        // Midnight Evergreen
+        onBackground = Color(0xFFF5F1E8),
+        surfaceContainerLowest = Color(0xFF050F0B),
+        surfaceContainerLow = Color(0xFF0B1913),
+        surfaceContainer = Color(0xFF10241C),
+        surfaceContainerHigh = Color(0xFF162F24),
+        surfaceContainerHighest = Color(0xFF1E3C2F),
+        secondary = Color(0xFFE55B6B),         // Festive Berry Red
+        onSecondary = Color(0xFF3A060E),
+        secondaryContainer = Color(0xFF661420),
+        onSecondaryContainer = Color(0xFFFFDAD9),
+        tertiary = Color(0xFF8CE0C5),          // Frosted Winter Mint
+        onTertiary = Color(0xFF052E23),
+        tertiaryContainer = Color(0xFF154437),
+        onTertiaryContainer = Color(0xFFD2F7EA),
+        outlineVariant = Color(0xFFF4C86A).copy(alpha = 0.22f),
     )
 
     @Immutable
@@ -167,6 +196,9 @@ object SemifusaTheme {
         val wine: ColorScheme
             get() = wineColorScheme
 
+        val christmas: ColorScheme
+            get() = christmasColorScheme
+
         @Composable
         fun auto(): ColorScheme {
             val theme by Preferences.theme.state
@@ -175,6 +207,7 @@ object SemifusaTheme {
                 UserPreference.DARK -> dark
                 UserPreference.AMOLED -> amoled
                 UserPreference.WINE -> wine
+                UserPreference.CHRISTMAS -> christmas
                 UserPreference.CUSTOM_IMAGE -> dark
                 UserPreference.AUTO -> when (LocalAppearanceSettings.current.colorScheme) {
                     AppearanceSettings.ColorSchemePreference.LIGHT -> light

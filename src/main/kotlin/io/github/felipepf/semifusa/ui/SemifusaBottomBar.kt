@@ -51,6 +51,7 @@ fun SemifusaBottomBar(
     val useSystemDecorations by Preferences.useSystemDecorations.state
     val theme by Preferences.theme.state
     val isAmoled = theme == SemifusaTheme.UserPreference.AMOLED
+    val isChristmas = theme == SemifusaTheme.UserPreference.CHRISTMAS
     val isCustomImage = theme == SemifusaTheme.UserPreference.CUSTOM_IMAGE
     val customBgPath by Preferences.customBackgroundImagePath.state
     val cs = rememberCoroutineScope()
@@ -80,6 +81,7 @@ fun SemifusaBottomBar(
         targetValue = when {
             isCustomImage && customWallpaperTheme != null -> customWallpaperTheme.colorScheme.dark.primary.copy(alpha = 0.26f)
             isCustomImage -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+            isChristmas -> Color(0xFFF4C86A).copy(alpha = 0.30f)
             isAmoled && currentSong != null -> coverColor.copy(alpha = 0.22f)
             isAmoled -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
             else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
@@ -90,19 +92,20 @@ fun SemifusaBottomBar(
         targetValue = when {
             isCustomImage && customWallpaperTheme != null -> customWallpaperTheme.surfaceTintColor.copy(alpha = 0.80f)
             isCustomImage -> Color(0xFF1C1C1E).copy(alpha = 0.80f)
+            isChristmas -> Color(0xFF0E231B).copy(alpha = 0.86f)
             isAmoled -> Color.Black.copy(alpha = 0.88f)
             else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
         },
         label = "islandSurfaceColor",
     )
     val blurredTexture = when {
-        isAmoled -> null
+        isAmoled || isChristmas -> null
         isCustomImage -> customWallpaperTheme?.blurredTexture
         else -> rememberBlurredCover(currentSong?.cover)
     }
     val blurBgAlphaState = animateFloatAsState(
         targetValue = when {
-            isAmoled -> 0f
+            isAmoled || isChristmas -> 0f
             isCustomImage && blurredTexture != null -> 0.36f
             !isCustomImage && currentSong?.cover != null -> 0.30f
             else -> 0f

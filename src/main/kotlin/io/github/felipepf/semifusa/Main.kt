@@ -405,6 +405,7 @@ class MainActivity : ComponentActivity() {
                                 onDismiss = { AppUpdateManager.dismissDialog() },
                             )
                         }
+                        HeadsetConnectBubbleHost()
                     }
                 }
             }

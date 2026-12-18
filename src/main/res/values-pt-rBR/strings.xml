@@ -464,4 +464,50 @@
     <string name="library_shuffle_all">Aleatório</string>
     <string name="library_artist_stats">%1$d álbuns • %2$d músicas</string>
     <string name="library_folder_root">Pasta raiz</string>
+
+    <string name="settings_headset_bubble_enable">Notificação em bolha ao conectar</string>
+    <string name="settings_headset_bubble_desc">Exibe uma bolha flutuante no topo com codec, especificações e nível de bateria ao conectar fones</string>
+    <string name="headset_battery_label">Bateria</string>
+    <string name="headset_battery_left">E %1$d%%</string>
+    <string name="headset_battery_right">D %1$d%%</string>
+    <string name="headset_battery_case">Estojo %1$d%%</string>
+
+    <string name="theme_christmas">Natal</string>
+    <string name="theme_christmas_desc">Verde pinheiro, vermelho natalino e ouro champanhe com neve suave e luzes aconchegantes</string>
+
+    <string name="settings_progress_bar_style">Estilo da barra de progresso</string>
+    <string name="settings_progress_bar_style_desc">Escolha o visual da barra de progresso da música no player</string>
+    <string name="progress_style_waveform">Espectrograma</string>
+    <string name="progress_style_waveform_desc">Forma de onda clássica estéreo da música</string>
+    <string name="progress_style_squiggly">Onda Fluida</string>
+    <string name="progress_style_squiggly_desc">Onda senoidal animada que se acalma suavemente ao pausar</string>
+    <string name="progress_style_led_bars">Barras de Estúdio</string>
+    <string name="progress_style_led_bars_desc">Barras verticais estilo equalizador com marcador nítido</string>
+    <string name="progress_style_minimal_glow">Minimalista Luminosa</string>
+    <string name="progress_style_minimal_glow_desc">Barra Hi-Fi limpa com brilho suave e régua de precisão</string>
+    <string name="progress_style_cassette">Fita Magnética</string>
+    <string name="progress_style_cassette_desc">Visor retrô analógico com escala graduada e agulha luminosa</string>
+    <string name="progress_style_pulse_dots">Pontos Rítmicos</string>
+    <string name="progress_style_pulse_dots_desc">Constelação de pontos luminosos pulsando ao redor da agulha</string>
+
+    <string name="settings_backup">Backup e Restauração</string>
+    <string name="settings_backup_desc">Exporte e importe suas configurações e estatísticas de audição</string>
+    <string name="backup_info_title">O que é salvo no backup</string>
+    <string name="backup_info_desc">Salva todas as configurações do app (tema, equalizador, áudio espacial, barra de progresso, atalhos In-Ear/TWS, biblioteca, widgets) e todo o histórico de estatísticas de audição em um único arquivo .json.</string>
+    <string name="backup_current_stats">Histórico atual de estatísticas: %1$d registros</string>
+    <string name="backup_export_title">Exportar backup</string>
+    <string name="backup_export_desc">Salve um arquivo .json no aparelho, cartão SD ou nuvem</string>
+    <string name="backup_export_action">Exportar arquivo</string>
+    <string name="backup_import_title">Importar backup</string>
+    <string name="backup_import_desc">Restaure configurações e estatísticas a partir de um arquivo salvo</string>
+    <string name="backup_import_action">Escolher arquivo de backup</string>
+    <string name="backup_export_success">Backup exportado (%1$d configurações, %2$d registros de estatísticas).</string>
+    <string name="backup_import_success">Backup restaurado (%1$d configurações, %2$d registros de estatísticas).</string>
+    <string name="backup_error_invalid">Arquivo de backup do Semifusa inválido ou incompatível.</string>
+    <string name="backup_error_io">Não foi possível ler ou gravar o arquivo selecionado.</string>
+    <string name="backup_confirm_title">Restaurar backup?</string>
+    <string name="backup_confirm_message">Exportado em %1$s\n• %2$d configurações\n• %3$d registros de estatísticas</string>
+    <string name="backup_merge_stats">Mesclar com estatísticas atuais</string>
+    <string name="backup_merge_stats_desc">Mantém o histórico atual e adiciona os registros do backup sem duplicar</string>
+    <string name="backup_restore_button">Restaurar</string>
 </resources>
