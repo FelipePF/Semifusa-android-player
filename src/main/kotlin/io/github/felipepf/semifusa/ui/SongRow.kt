@@ -49,6 +49,7 @@ fun SongRow(
     controller: SongQueueController,
     showTrackNumberPref: Boolean? = null,
     showTrackDurationPref: Boolean? = null,
+    onPlay: ((shuffle: Boolean?) -> Unit)? = null,
 ) {
     val player = playerController.current
     val isCurrentSong by remember(player, item.song.uniqueKey) {
@@ -66,7 +67,7 @@ fun SongRow(
         controller = controller,
         showTrackNumberPref = showTrackNumberPref,
         showTrackDurationPref = showTrackDurationPref,
-        play = { shuffle ->
+        play = onPlay ?: { shuffle ->
             controller.play(item.song, shuffle)
         },
     )

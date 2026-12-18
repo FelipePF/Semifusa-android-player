@@ -1,31 +1,22 @@
 ## Novidades e Melhorias
 
-### Barra flutuante adaptada ao wallpaper pessoal
-- Quando o tema de **Wallpaper Pessoal** está ativado, a barra flutuante inferior passa a usar automaticamente as cores, a textura translúcida e os destaques extraídos da própria imagem de fundo, em vez da capa do álbum em reprodução, deixando o visual mais harmônico.
+### Suporte nativo a dispositivos dobráveis (Modo Flex / Tabletop)
+- **Reconhecimento universal de dobra parcial:** o aplicativo agora detecta automaticamente quando um dispositivo dobrável (Samsung Galaxy Z Fold/Flip, Pixel Fold, OnePlus Open, Motorola Razr, Honor Magic V, Xiaomi Mix Fold e similares) está parcialmente dobrado, combinando a API **Jetpack WindowManager** (`FoldingFeature`) com o sensor físico de ângulo da dobradiça, sem impacto em aparelhos tradicionais.
+- **Modo 4 Quadrantes em paisagem (tela inteira parcialmente dobrada):** ao dobrar o aparelho de lado com uma música na fila, a interface se reorganiza automaticamente respeitando a linha da dobradiça:
+  - **Superior esquerdo:** capa do álbum em alta qualidade (`ARGB_8888`) com suporte à reação da capa à música.
+  - **Superior direito:** letras sincronizadas carregadas automaticamente, com ajuste rápido de sincronia (`-0.5s` / `+0.5s`) e busca manual.
+  - **Inferior esquerdo:** painel embutido do **Lab de Áudio** em tempo real (iniciando no **Espectrograma**), com seletor persistente entre **Espectrograma**, **Osciloscópio**, **Forma de Onda**, **Goniômetro** e **Todos**.
+  - **Inferior direito:** controles completos do player (título/artista, barra de progresso waveform com especificações de áudio, botões de reprodução, volume adaptativo e atalhos para Biblioteca e Configurações).
+- **Modo Superior para Painel Flex da Samsung:** quando o Painel Flex do sistema está ativo (com os controles de mídia na metade inferior), a metade superior exibe um layout limpo apenas com a **capa do álbum à esquerda** e a **letra sincronizada à direita**.
+- **Navegação livre:** a qualquer momento é possível sair temporariamente do modo Flex usando o botão Voltar (ou o atalho da Biblioteca) e retornar com um toque no botão flutuante superior direito.
 
-### Opção de tempo decorrido e tempo total no player
-- Adicionada a opção **Exibir tempo total no player** em **Configurações > Aparência**.
-- Com ela ativada, o player exibe o tempo decorrido e a duração total da faixa no lugar do tempo restante.
+### Novos modos de visualização na Biblioteca
+- O seletor ao lado da busca na Biblioteca agora oferece **5 modos persistentes** em um menu rápido:
+  - **Lista agrupada:** visualização clássica organizada por artista e álbum.
+  - **Músicas individuais:** exibe todas as faixas misturadas entre álbuns (no estilo de playlists), com capa, artista, álbum, duração, menu de contexto completo e botão rápido **Aleatório**.
+  - **Grade de álbuns:** grade visual pelas capas dos álbuns em alta qualidade (`ARGB_8888`).
+  - **Artistas:** grade de cards circulares de artistas com contagem de álbuns e músicas, entrando no artista ao tocar e retornando à grade ao pressionar Voltar.
+  - **Pastas:** navegação pelas pastas reais do armazenamento com prévia de capa, contagem de faixas e botões de reprodução direta ou aleatória dentro da pasta.
 
-### Notas de versão aprimoradas
-- A área de exibição das notas de lançamento ficou maior e mais confortável para leitura.
-- Ao tocar em **Procurar atualizações** mesmo com o aplicativo já atualizado, agora é possível visualizar diretamente as novidades da versão instalada.
-
-### Controle de conexão e desconexão de fones (In-Ear e TWS)
-- Adicionada a seção **Conexão e Desconexão** em **Configurações > In-Ear e TWS**, compatível com fones **Bluetooth/TWS**, **cabeados (P2)** e **DAC USB-C**.
-- **Ao desconectar o fone:** escolha entre **Pausar reprodução**, **Pausar e voltar 5 segundos**, **Continuar tocando** ou **Continuar com volume reduzido (30%)** no alto-falante.
-- **Ao conectar o fone:** escolha entre **Não fazer nada**, **Retomar se pausou ao desconectar** ou **Sempre retomar reprodução**, com opção de **Entrada suave (Fade-in)** para evitar sustos nos ouvidos.
-- **Volume seguro ao conectar:** opção de limite máximo de volume de mídia (20% a 100%) aplicado automaticamente ao conectar fones, protegendo a audição em IEMs mais sensíveis.
-- **Dispositivos monitorados:** permite escolher de forma independente se as regras valem para **Bluetooth / TWS**, **Cabeado / USB-C DAC** ou ambos.
-
-### Letras sincronizadas com busca automática multi-provedor
-- Cadeia automática gratuita (sem chave de API) que sempre prioriza letras sincronizadas: verifica primeiro tags embutidas e arquivos `.lrc` locais na pasta da faixa, depois **LRCLIB**, **SimpMusic**, **NetEase**, **KuGou** e, como último recurso para texto simples, **Lyrics.ovh**.
-- **Parser LRC aprimorado:** suporte preciso a milissegundos de 3 dígitos, múltiplos timestamps na mesma linha e filtragem de metadados extras.
-- **Indicação da fonte:** a origem da letra é exibida no modo padrão e na janela de busca manual (que agora consulta múltiplos provedores em paralelo), mantendo a tela limpa no modo **Letras em foco**.
-
-### Abertura mais rápida (Cold/Hot Start) e otimizações de CPU e GPU
-- **Decodificação paralela de capas em 32-bit (`ARGB_8888`):** o carregamento do cache da biblioteca agora decodifica todas as capas em paralelo em todos os núcleos da CPU sem reduzir a qualidade de cor, com leitura em buffer de 64 KB e menos alocações temporárias.
-- **Inicialização sob demanda e Main Thread livre:** temas de capa, índices de busca, buffers/tabelas FFT do Lab de Áudio, leitura de playlists, monitor de saída de áudio e estatísticas de reprodução saíram do caminho crítico da abertura, evitando I/O e IPC síncronos no 1º frame e no retorno ao app.
-- **Baseline Profile e DEX otimizados:** perfil AOT atualizado para `SemifusaBottomBar` e separado entre código de abertura (`HSPL`) e telas secundárias (`HPL`), reduzindo page faults no cold start.
-- **Scroll e Player mais leves (menos IC de CPU e GPU):** eliminadas recomposições por pixel de scroll na biblioteca, fast-path direto para miniaturas de capa, menos operações de recorte (`clip`) na GPU em linhas da lista e letras, `Seeker` atualizado 100% na fase de desenho (0 recomposições/s durante a reprodução) e carregamento das abas adjacentes adiado para após o 1º frame.
-- **Motor DSP 64-bit refinado:** modo Mono com cópia em bloco, instruções `FMA` (Android 13+) também no Áudio Espacial, especialização de loop no empacotamento final, dither TPDF com menos conversões de ponto flutuante e arredondamento PCM16 sem desvios extras.
+### Apoio ao projeto (Ko-fi)
+- Adicionada uma seção **Apoiar o projeto** ao final de **Configurações > Sobre** com link direto para a página oficial no **Ko-fi** (`ko-fi.com/felipelodbrock`).

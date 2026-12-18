@@ -46,6 +46,7 @@ import io.github.felipepf.semifusa.audio.AudioLabManager
 import io.github.felipepf.semifusa.audio.AudioLabSnapshot
 import io.github.felipepf.semifusa.audio.PlaybackService
 import io.github.felipepf.semifusa.generated.resources.*
+import io.github.felipepf.semifusa.utils.Preferences
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -232,6 +233,157 @@ fun AudioLabDialog(
     onDismissRequest: () -> Unit
 ) {
     AudioLabWindow(close = onDismissRequest)
+}
+
+/**
+ * Compact, embedded real-time Audio Lab panel for Foldable Flex / Tabletop Mode.
+ * Displays user-selectable visualizer modes (defaulting to Spectrogram) and shares
+ * the same zero-recomposition Draw-only canvases and reference-counted DSP tap.
+ */
+@Composable
+fun EmbeddedAudioLabPanel(
+    modifier: Modifier = Modifier,
+    active: Boolean = true,
+) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, active) {
+        if (!active) {
+            AudioLabManager.releaseLab("flex_mode")
+            onDispose { AudioLabManager.releaseLab("flex_mode") }
+        } else {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    AudioLabManager.acquireLab("flex_mode")
+                } else if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
+                    AudioLabManager.releaseLab("flex_mode")
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                AudioLabManager.acquireLab("flex_mode")
+            }
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                AudioLabManager.releaseLab("flex_mode")
+            }
+        }
+    }
+
+    val snapshotState = AudioLabManager.snapshotFlow.collectAsState()
+    val savedMode by Preferences.flexAudioLabMode.state
+    val selectedTab = remember(savedMode) {
+        AudioLabTab.entries.firstOrNull { it.name == savedMode } ?: AudioLabTab.SPECTROGRAM
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = CardSurfaceBg.copy(alpha = 0.80f),
+        border = BorderStroke(1.dp, GridColor.copy(alpha = 0.9f)),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val scrollState = rememberScrollState()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(scrollState),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val tabs: List<Pair<AudioLabTab, Int>> = listOf(
+                    AudioLabTab.SPECTROGRAM to Res.string.audio_lab_tab_spectrogram,
+                    AudioLabTab.OSCILLOSCOPE to Res.string.audio_lab_tab_oscilloscope,
+                    AudioLabTab.WAVEFORM_SPLIT to Res.string.audio_lab_tab_waveform,
+                    AudioLabTab.GONIOMETER to Res.string.audio_lab_tab_goniometer,
+                    AudioLabTab.QUAD_VIEW to Res.string.audio_lab_tab_all,
+                )
+                tabs.forEach { (tab, labelRes) ->
+                    val isSelected = selectedTab == tab
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) ColorCyan.copy(alpha = 0.22f) else DarkStudioBg.copy(alpha = 0.72f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isSelected) ColorCyan.copy(alpha = 0.75f) else GridColor.copy(alpha = 0.55f)
+                        ),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { Preferences.flexAudioLabMode.set(tab.name) }
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 10.sp
+                            ),
+                            color = if (isSelected) ColorCyan else TextMutedColor,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(DarkStudioBg.copy(alpha = 0.92f))
+            ) {
+                when (selectedTab) {
+                    AudioLabTab.SPECTROGRAM -> SpectrogramCanvas(snapshotState = snapshotState, isCompact = true)
+                    AudioLabTab.OSCILLOSCOPE -> OscilloscopeCanvas(snapshotState = snapshotState, isCompact = true)
+                    AudioLabTab.WAVEFORM_SPLIT -> {
+                        Box(Modifier.fillMaxSize()) {
+                            WaveformSplitCanvas(snapshotState = snapshotState, isCompact = true)
+                            Row(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                listOf(
+                                    "M" to Color.White,
+                                    "L" to ColorViolet,
+                                    "M" to ColorAmber,
+                                    "H" to ColorCyan
+                                ).forEach { (label, col) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(12.dp)
+                                            .background(DarkStudioBg.copy(alpha = 0.85f), CircleShape)
+                                            .border(0.7.dp, col, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 6.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = col
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    AudioLabTab.GONIOMETER -> GoniometerCanvas(snapshotState = snapshotState, isCompact = true)
+                    AudioLabTab.QUAD_VIEW -> QuadVisualizerView(
+                        snapshotState = snapshotState,
+                        onSelectTab = { Preferences.flexAudioLabMode.set(it.name) }
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

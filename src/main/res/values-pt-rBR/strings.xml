@@ -444,4 +444,24 @@
     <string name="settings_headset_safe_volume">Volume seguro ao conectar</string>
     <string name="settings_headset_safe_volume_desc">Reduz o volume de mídia do sistema se estiver acima do limite ao conectar um fone</string>
     <string name="settings_headset_safe_volume_level">Volume máximo ao conectar</string>
+
+    <string name="about_support_title">Apoiar o projeto</string>
+    <string name="about_kofi_title">Apoie no Ko-fi</string>
+    <string name="about_kofi_desc">Curtiu o Semifusa? Pague um café no Ko-fi para apoiar o desenvolvimento independente e novas atualizações.</string>
+    <string name="about_kofi_button">Doar no Ko-fi</string>
+
+    <string name="library_view_mode">Modo de visualização</string>
+    <string name="library_view_grouped">Lista agrupada</string>
+    <string name="library_view_grouped_desc">Organizado por artista e álbum</string>
+    <string name="library_view_songs">Músicas individuais</string>
+    <string name="library_view_songs_desc">Todas as faixas misturadas entre álbuns</string>
+    <string name="library_view_albums">Grade de álbuns</string>
+    <string name="library_view_albums_desc">Visualização pelas capas dos álbuns</string>
+    <string name="library_view_artists">Artistas</string>
+    <string name="library_view_artists_desc">Navegar por cards de artistas</string>
+    <string name="library_view_folders">Pastas</string>
+    <string name="library_view_folders_desc">Navegar pelas pastas do aparelho</string>
+    <string name="library_shuffle_all">Aleatório</string>
+    <string name="library_artist_stats">%1$d álbuns • %2$d músicas</string>
+    <string name="library_folder_root">Pasta raiz</string>
 </resources>

@@ -48,6 +48,7 @@ object AudioLabManager {
 
     @Volatile
     private var isActive: Boolean = false
+    private val activeOwners = HashSet<String>()
 
     @Volatile
     private var isCoverReactionActive: Boolean = false
@@ -240,15 +241,32 @@ object AudioLabManager {
     }
 
     @Synchronized
+    fun acquireLab(owner: String) {
+        activeOwners.add(owner)
+        updateActiveState()
+    }
+
+    @Synchronized
+    fun releaseLab(owner: String) {
+        activeOwners.remove(owner)
+        updateActiveState()
+    }
+
+    @Synchronized
     fun setActive(active: Boolean) {
-        if (isActive == active) return
-        if (active) {
+        if (active) acquireLab("window") else releaseLab("window")
+    }
+
+    private fun updateActiveState() {
+        val shouldBeActive = activeOwners.isNotEmpty()
+        if (isActive == shouldBeActive) return
+        if (shouldBeActive) {
             ensureLabInitialized()
         }
-        isActive = active
+        isActive = shouldBeActive
         audioProcessor?.isLabCapturing = isActive || isCoverReactionActive
 
-        if (active) {
+        if (shouldBeActive) {
             startAnalysisLoop()
         } else {
             stopAnalysisLoop()

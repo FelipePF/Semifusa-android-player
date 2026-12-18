@@ -439,6 +439,26 @@ val Res.string.settings_headset_safe_volume get() = R.string.settings_headset_sa
 val Res.string.settings_headset_safe_volume_desc get() = R.string.settings_headset_safe_volume_desc
 val Res.string.settings_headset_safe_volume_level get() = R.string.settings_headset_safe_volume_level
 
+val Res.string.about_support_title get() = R.string.about_support_title
+val Res.string.about_kofi_title get() = R.string.about_kofi_title
+val Res.string.about_kofi_desc get() = R.string.about_kofi_desc
+val Res.string.about_kofi_button get() = R.string.about_kofi_button
+
+val Res.string.library_view_mode get() = R.string.library_view_mode
+val Res.string.library_view_grouped get() = R.string.library_view_grouped
+val Res.string.library_view_grouped_desc get() = R.string.library_view_grouped_desc
+val Res.string.library_view_songs get() = R.string.library_view_songs
+val Res.string.library_view_songs_desc get() = R.string.library_view_songs_desc
+val Res.string.library_view_albums get() = R.string.library_view_albums
+val Res.string.library_view_albums_desc get() = R.string.library_view_albums_desc
+val Res.string.library_view_artists get() = R.string.library_view_artists
+val Res.string.library_view_artists_desc get() = R.string.library_view_artists_desc
+val Res.string.library_view_folders get() = R.string.library_view_folders
+val Res.string.library_view_folders_desc get() = R.string.library_view_folders_desc
+val Res.string.library_shuffle_all get() = R.string.library_shuffle_all
+val Res.string.library_artist_stats get() = R.string.library_artist_stats
+val Res.string.library_folder_root get() = R.string.library_folder_root
+
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue
 val Res.plurals.n_songs_remaining get() = R.plurals.n_songs_remaining

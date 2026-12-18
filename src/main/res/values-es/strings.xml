@@ -339,4 +339,23 @@
     <string name="update_install_permission_hint">Activa "Permitir desde esta fuente" en Ajustes y vuelve para instalar.</string>
     <string name="update_download_error">Error al descargar el APK. Inténtalo de nuevo o descárgalo desde GitHub.</string>
     <string name="update_install_error">No se pudo abrir el instalador de Android.</string>
+    <string name="about_support_title">Apoyar el proyecto</string>
+    <string name="about_kofi_title">Apoya en Ko-fi</string>
+    <string name="about_kofi_desc">¿Te gusta Semifusa? Invítame un café en Ko-fi para apoyar el desarrollo independiente y nuevas actualizaciones.</string>
+    <string name="about_kofi_button">Donar en Ko-fi</string>
+
+    <string name="library_view_mode">Modo de vista</string>
+    <string name="library_view_grouped">Lista agrupada</string>
+    <string name="library_view_grouped_desc">Organizado por artista y álbum</string>
+    <string name="library_view_songs">Canciones individuales</string>
+    <string name="library_view_songs_desc">Todas las pistas mezcladas entre álbumes</string>
+    <string name="library_view_albums">Cuadrícula de álbumes</string>
+    <string name="library_view_albums_desc">Explorar por portadas de álbumes</string>
+    <string name="library_view_artists">Artistas</string>
+    <string name="library_view_artists_desc">Explorar por tarjetas de artistas</string>
+    <string name="library_view_folders">Carpetas</string>
+    <string name="library_view_folders_desc">Explorar por carpetas del dispositivo</string>
+    <string name="library_shuffle_all">Aleatorio</string>
+    <string name="library_artist_stats">%1$d álbumes • %2$d canciones</string>
+    <string name="library_folder_root">Carpeta raíz</string>
 </resources>

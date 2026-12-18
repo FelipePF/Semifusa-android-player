@@ -140,6 +140,7 @@ dependencies {
     implementation("androidx.media:media:1.7.0")
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+    implementation("androidx.window:window:1.3.0")
 
     implementation("androidx.compose.ui:ui:$composeVersion")
     implementation("androidx.compose.foundation:foundation:$composeVersion")

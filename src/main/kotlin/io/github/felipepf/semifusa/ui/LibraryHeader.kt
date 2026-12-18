@@ -29,12 +29,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.felipepf.semifusa.data.*
 import io.github.felipepf.semifusa.generated.resources.*
 import io.github.felipepf.semifusa.ui.LibraryHeaderTab.*
+import io.github.felipepf.semifusa.utils.LibraryViewMode
 import io.github.felipepf.semifusa.utils.animateContentHeight
 import io.github.felipepf.semifusa.utils.noopComparator
 import io.github.felipepf.semifusa.utils.orNoop
@@ -140,6 +142,16 @@ enum class LibraryHeaderTab {
     ARTIST, ALBUM, SONG, PLAYLIST, SEARCH;
 }
 
+private fun libraryViewModeIcon(mode: LibraryViewMode): ImageVector {
+    return when (mode) {
+        LibraryViewMode.GROUPED_LIST -> Icons.AutoMirrored.Filled.ViewList
+        LibraryViewMode.FLAT_SONGS -> Icons.Filled.MusicNote
+        LibraryViewMode.ALBUM_GRID -> Icons.Filled.GridView
+        LibraryViewMode.ARTIST_GRID -> Icons.Filled.Groups
+        LibraryViewMode.FOLDER_LIST -> Icons.Filled.Folder
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class, ExperimentalAnimationApi::class)
 @Composable
 fun LibraryHeader(
@@ -149,8 +161,8 @@ fun LibraryHeader(
     setOptions: (SongListOptions) -> Unit,
     tab: LibraryHeaderTab?,
     setTab: (LibraryHeaderTab?) -> Unit,
-    isAlbumGridMode: Boolean,
-    onToggleAlbumGridMode: () -> Unit,
+    viewMode: LibraryViewMode,
+    onSelectViewMode: (LibraryViewMode) -> Unit,
     showToolbar: Boolean,
     openSettings: () -> Unit,
     closeApp: () -> Unit,
@@ -234,14 +246,75 @@ fun LibraryHeader(
                             }
                         }
                     }
-                    IconButton(onClick = onToggleAlbumGridMode) {
-                        Icon(
-                            imageVector = if (isAlbumGridMode) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList,
-                            contentDescription = stringResource(
-                                if (isAlbumGridMode) Res.string.action_list_view else Res.string.action_album_grid_view
-                            ),
-                            tint = if (isAlbumGridMode) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                        )
+                    var viewModeMenuExpanded by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { viewModeMenuExpanded = true }) {
+                            Icon(
+                                imageVector = libraryViewModeIcon(viewMode),
+                                contentDescription = stringResource(Res.string.library_view_mode),
+                                tint = if (viewMode != LibraryViewMode.GROUPED_LIST) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    LocalContentColor.current
+                                },
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = viewModeMenuExpanded,
+                            onDismissRequest = { viewModeMenuExpanded = false },
+                        ) {
+                            LibraryViewMode.entries.forEach { mode ->
+                                val isSelected = mode == viewMode
+                                DropdownMenuItem(
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = libraryViewModeIcon(mode),
+                                            contentDescription = null,
+                                            tint = if (isSelected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                        )
+                                    },
+                                    text = {
+                                        Column {
+                                            Text(
+                                                text = stringResource(mode.labelRes),
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                ),
+                                                color = if (isSelected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                            )
+                                            Text(
+                                                text = stringResource(mode.descRes),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    },
+                                    trailingIcon = if (isSelected) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Filled.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        viewModeMenuExpanded = false
+                                        onSelectViewMode(mode)
+                                    },
+                                )
+                            }
+                        }
                     }
                     Box(Modifier.onGloballyPositioned {
                         searchIconPos = it.localToWindow(Offset.Zero)

@@ -445,4 +445,24 @@
     <string name="settings_headset_safe_volume">Safe volume limit on connect</string>
     <string name="settings_headset_safe_volume_desc">Cap system media volume if it exceeds the chosen limit when plugging in headphones</string>
     <string name="settings_headset_safe_volume_level">Maximum volume on connect</string>
+
+    <string name="about_support_title">Support the project</string>
+    <string name="about_kofi_title">Support on Ko-fi</string>
+    <string name="about_kofi_desc">Enjoying Semifusa? Buy me a coffee on Ko-fi to support independent development and future updates.</string>
+    <string name="about_kofi_button">Donate on Ko-fi</string>
+
+    <string name="library_view_mode">View mode</string>
+    <string name="library_view_grouped">Grouped list</string>
+    <string name="library_view_grouped_desc">Organized by artist and album</string>
+    <string name="library_view_songs">Individual songs</string>
+    <string name="library_view_songs_desc">All tracks mixed across albums</string>
+    <string name="library_view_albums">Album grid</string>
+    <string name="library_view_albums_desc">Browse by album covers</string>
+    <string name="library_view_artists">Artists</string>
+    <string name="library_view_artists_desc">Browse by artist cards</string>
+    <string name="library_view_folders">Folders</string>
+    <string name="library_view_folders_desc">Browse by storage folders</string>
+    <string name="library_shuffle_all">Shuffle</string>
+    <string name="library_artist_stats">%1$d albums • %2$d songs</string>
+    <string name="library_folder_root">Root folder</string>
 </resources>

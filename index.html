@@ -1027,6 +1027,187 @@
       min-width: 138px;
     }
 
+    /* FLEX / TABLETOP 3D HORIZONTAL HINGE SPOTLIGHT (4 QUADRANTS) */
+    .flex-band {
+      padding: 40px 0 48px;
+      position: relative;
+    }
+
+    .flex-band .section-header {
+      margin-bottom: 24px;
+    }
+
+    .flex-band + .section {
+      padding-top: 76px;
+    }
+
+    .flex-runway {
+      position: relative;
+      height: 155vh;
+      margin-top: 0;
+    }
+
+    .flex-sticky {
+      position: sticky;
+      top: 72px;
+      height: calc(100vh - 110px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .flex-stage {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 2000px;
+      perspective-origin: 50% 42%;
+    }
+
+    .flex-floor-glow {
+      position: absolute;
+      width: min(620px, 88vw);
+      height: 92px;
+      bottom: -34px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 229, 255, 0.24), rgba(225, 75, 106, 0.28) 42%, rgba(0, 0, 0, 0.78) 64%, transparent 78%);
+      filter: blur(28px);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .flex-device {
+      position: relative;
+      width: min(560px, 88vw, calc(60vh * 1.1638));
+      aspect-ratio: 2160 / 1856;
+      display: flex;
+      flex-direction: column;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .flex-hinge-spine {
+      position: absolute;
+      top: 50%;
+      left: 10px;
+      right: 10px;
+      height: 13px;
+      transform: translateY(-50%) translateZ(-4px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, #1b1d24, #5a6070 48%, #22252e 100%);
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    .flex-wing {
+      position: relative;
+      width: 100%;
+      height: 50%;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      will-change: transform;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(28, 30, 38, 0.96) 28%, rgba(16, 17, 22, 0.98) 72%, rgba(0, 229, 255, 0.22));
+      box-shadow: 0 38px 90px rgba(0, 0, 0, 0.72);
+    }
+
+    .flex-wing-top {
+      transform-origin: center bottom;
+      border-radius: 30px 30px 2px 2px;
+      padding: 10px 10px 0 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom: none;
+    }
+
+    .flex-wing-bottom {
+      transform-origin: center top;
+      border-radius: 2px 2px 30px 30px;
+      padding: 0 10px 10px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-top: none;
+    }
+
+    .flex-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0b0f;
+    }
+
+    .flex-wing-top .flex-screen {
+      border-radius: 21px 21px 0 0;
+    }
+
+    .flex-wing-bottom .flex-screen {
+      border-radius: 0 0 21px 21px;
+    }
+
+    .flex-screen img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 200%;
+      max-width: none;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .flex-wing-bottom .flex-screen img {
+      transform: translateY(-50%);
+    }
+
+    .flex-crease {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    .flex-crease-top {
+      background:
+        linear-gradient(to top, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.20) 24%, transparent 56%),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.08), transparent 22%);
+    }
+
+    .flex-crease-bottom {
+      background:
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.18) 26%, transparent 60%),
+        linear-gradient(to top, rgba(0, 0, 0, 0.24), transparent 30%);
+    }
+
+    .flex-quad-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .flex-quad-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    .flex-quad-pill b {
+      color: var(--text);
+      font-weight: 700;
+    }
+
     /* Interactive cursor spotlight card base */
     .spotlight-card {
       position: relative;
@@ -2184,12 +2365,24 @@
       color: #363644;
     }
 
-    html[data-theme="light"] .fold-wing {
+    html[data-theme="light"] .fold-wing,
+    html[data-theme="light"] .flex-wing {
       box-shadow: 0 30px 70px rgba(17, 17, 26, 0.22);
     }
 
-    html[data-theme="light"] .foldable-floor-glow {
+    html[data-theme="light"] .foldable-floor-glow,
+    html[data-theme="light"] .flex-floor-glow {
       opacity: 0.35;
+    }
+
+    html[data-theme="light"] .flex-quad-pill {
+      background: rgba(17, 17, 26, 0.05);
+      border-color: rgba(17, 17, 26, 0.10);
+      color: #4a4a5a;
+    }
+
+    html[data-theme="light"] .flex-quad-pill b {
+      color: #111118;
     }
 
     html[data-theme="light"] .fold-telemetry {
@@ -2426,6 +2619,7 @@
       .sticky-visual-col { position: relative; top: 0; }
       .story-step { min-height: auto; opacity: 1; transform: none; }
       .foldable-runway { height: 145vh; }
+      .flex-runway { height: 145vh; }
       .bento-card, .bento-card.wide, .bento-card.narrow, .bento-card.third { grid-column: span 12; }
       .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .opt-grid { grid-template-columns: 1fr; }
@@ -2457,9 +2651,9 @@
         scroll-behavior: auto !important;
       }
       .reveal, .hero-anim { opacity: 1; transform: none; filter: none; }
-      .foldable-runway { height: auto; }
-      .foldable-sticky { position: relative; top: 0; height: auto; }
-      .fold-crease, .fold-hinge-spine { opacity: 0 !important; }
+      .foldable-runway, .flex-runway { height: auto; }
+      .foldable-sticky, .flex-sticky { position: relative; top: 0; height: auto; }
+      .fold-crease, .fold-hinge-spine, .flex-crease, .flex-hinge-spine { opacity: 0 !important; }
     }
   </style>
 </head>
@@ -2589,7 +2783,7 @@
       <span class="marquee-item" data-i18n-html="mq_4"><span class="marquee-dot"></span><strong>Letras em Foco</strong> + Multi-Provedor Offline</span>
       <span class="marquee-item" data-i18n-html="mq_5"><span class="marquee-dot"></span><strong>Fade 60 dB</strong> Exponencial em Decibéis</span>
       <span class="marquee-item" data-i18n-html="mq_6"><span class="marquee-dot"></span><strong>APK ~2,5 MB</strong> Universal R8</span>
-      <span class="marquee-item" data-i18n-html="mq_7"><span class="marquee-dot"></span><strong>Foldables 50/50</strong> Tempo Real</span>
+      <span class="marquee-item" data-i18n-html="mq_7"><span class="marquee-dot"></span><strong>Foldables 50/50 &amp; Flex 4Q</strong> Tempo Real</span>
       <span class="marquee-item" data-i18n-html="mq_8"><span class="marquee-dot"></span><strong>Estatísticas</strong> Hoje • Semanal • Mensal • Anual</span>
       <!-- Duplicate for seamless loop -->
       <span class="marquee-item" data-i18n-html="mq_1"><span class="marquee-dot"></span><strong>64-bit DSP</strong> Unificado</span>
@@ -2598,7 +2792,7 @@
       <span class="marquee-item" data-i18n-html="mq_4"><span class="marquee-dot"></span><strong>Letras em Foco</strong> + Multi-Provedor Offline</span>
       <span class="marquee-item" data-i18n-html="mq_5"><span class="marquee-dot"></span><strong>Fade 60 dB</strong> Exponencial em Decibéis</span>
       <span class="marquee-item" data-i18n-html="mq_6"><span class="marquee-dot"></span><strong>APK ~2,5 MB</strong> Universal R8</span>
-      <span class="marquee-item" data-i18n-html="mq_7"><span class="marquee-dot"></span><strong>Foldables 50/50</strong> Tempo Real</span>
+      <span class="marquee-item" data-i18n-html="mq_7"><span class="marquee-dot"></span><strong>Foldables 50/50 &amp; Flex 4Q</strong> Tempo Real</span>
       <span class="marquee-item" data-i18n-html="mq_8"><span class="marquee-dot"></span><strong>Estatísticas</strong> Hoje • Semanal • Mensal • Anual</span>
     </div>
   </div>
@@ -2649,13 +2843,13 @@
 
           <article class="story-step" data-step="1">
             <span class="step-badge" data-i18n="st2_badge">02 • Biblioteca &amp; Ilha Flutuante</span>
-            <h3 data-i18n="st2_h3">Grade de álbuns na nitidez exata da tela.</h3>
+            <h3 data-i18n="st2_h3">5 modos de visualização na nitidez exata da tela.</h3>
             <p data-i18n="st2_p">
-              Alterne com um toque entre a lista clássica e a grade persistente de capas. Quando a música toca, a própria barra inferior se expande fluidamente para revelar o mini-player integrado.
+              Alterne pelo seletor persistente entre Lista agrupada, Músicas individuais (misturando álbuns como em playlists), Grade de álbuns, Artistas e Pastas. Quando a música toca, a barra inferior se expande fluidamente para revelar o mini-player integrado.
             </p>
             <ul class="story-bullets">
-              <li data-i18n="st2_b1">Capas decodificadas na resolução exata em pixels da tela com LruCache adaptativo.</li>
-              <li data-i18n="st2_b2">Botão Voltar retorna direto à grade preservando a posição exata de rolagem.</li>
+              <li data-i18n="st2_b1">Capas decodificadas em 32-bit (ARGB_8888) na resolução exata da tela com LruCache adaptativo.</li>
+              <li data-i18n="st2_b2">Músicas individuais misturadas com botão Aleatório rápido, cards de Artistas e navegação por Pastas.</li>
               <li data-i18n="st2_b3">Busca instantânea normalizada sem acentos por artista, álbum, faixa ou playlist.</li>
             </ul>
           </article>
@@ -2733,6 +2927,62 @@
               <div class="fold-bar-fill" id="foldBarFill"></div>
             </div>
             <span class="fold-state-label" id="foldStateLabel" data-i18n="fold_state_scroll">Role para desdobrar</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOLDABLES FLEX / TABLETOP 4 QUADRANTS -->
+  <section class="flex-band" id="modo-flex">
+    <div class="container">
+      <div class="section-header center reveal">
+        <div class="section-kicker" data-i18n="flex_kicker">Modo Flex • Tabletop 4 Quadrantes</div>
+        <h2 class="section-title" data-i18n="flex_title">Dobre de lado. Ganhe um estúdio de mesa.</h2>
+        <p class="section-desc" data-i18n="flex_desc">
+          Ao dobrar parcialmente qualquer dobrável em paisagem, o Semifusa detecta a dobradiça em tempo real e organiza a tela em 4 quadrantes — capa e letras sincronizadas na metade superior; Lab de Áudio com seletor de modos e controles completos do player na metade inferior (além de modo capa + letras exclusivo quando o Painel Flex da Samsung está ativo).
+        </p>
+      </div>
+
+      <div class="flex-runway" id="flexRunway">
+        <div class="flex-sticky">
+          <div class="flex-stage">
+            <div class="flex-floor-glow" id="flexGlow" aria-hidden="true"></div>
+            <div class="flex-device" id="flexDevice" aria-label="Demonstração interativa do Modo Flex 4 Quadrantes em celular dobrável">
+              <div class="flex-hinge-spine" id="flexHingeSpine" aria-hidden="true"></div>
+
+              <div class="flex-wing flex-wing-top" id="flexWingTop">
+                <div class="flex-screen">
+                  <img src="screenshots/celular_dobravel_modo_flex.jpg" alt="Metade superior do Modo Flex exibindo a capa do álbum à esquerda e as letras sincronizadas à direita" />
+                  <div class="flex-crease flex-crease-top" id="flexCreaseTop" aria-hidden="true"></div>
+                  <div class="fold-sheen" id="flexSheenTop" aria-hidden="true"></div>
+                </div>
+              </div>
+
+              <div class="flex-wing flex-wing-bottom" id="flexWingBottom">
+                <div class="flex-screen">
+                  <img src="screenshots/celular_dobravel_modo_flex.jpg" alt="Metade inferior do Modo Flex exibindo o Lab de Áudio à esquerda e os controles completos do player à direita" />
+                  <div class="flex-crease flex-crease-bottom" id="flexCreaseBottom" aria-hidden="true"></div>
+                  <div class="fold-sheen" id="flexSheenBottom" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fold-telemetry" aria-live="polite">
+            <span data-i18n="flex_hinge">Modo Flex</span>
+            <span class="fold-angle-val" id="flexAngleVal">180°</span>
+            <div class="fold-bar-track" aria-hidden="true">
+              <div class="fold-bar-fill" id="flexBarFill"></div>
+            </div>
+            <span class="fold-state-label" id="flexStateLabel" data-i18n="flex_state_scroll">Role para dobrar (Flex)</span>
+          </div>
+
+          <div class="flex-quad-pills" aria-hidden="true">
+            <span class="flex-quad-pill" data-i18n-html="flex_q1"><b>Sup. Esq.</b> Capa ARGB_8888</span>
+            <span class="flex-quad-pill" data-i18n-html="flex_q2"><b>Sup. Dir.</b> Letras + ±0.5s</span>
+            <span class="flex-quad-pill" data-i18n-html="flex_q3"><b>Inf. Esq.</b> Audio Lab 60 FPS</span>
+            <span class="flex-quad-pill" data-i18n-html="flex_q4"><b>Inf. Dir.</b> Player &amp; Volume</span>
           </div>
         </div>
       </div>
@@ -2942,9 +3192,9 @@
                 Criador e desenvolvedor do <strong>Semifusa</strong>, entusiasta de Linux e áudio de alta fidelidade. Projetou o aplicativo para entregar em smartphones e celulares dobráveis máxima velocidade, transparência sonora e respeito absoluto à biblioteca local — mantendo o APK abaixo de 3 MB sem abrir mão de recursos avançados.
               </p>
               <ul class="dev-highlights">
-                <li data-i18n="d1_h1">Arquitetura Android completa em Kotlin, Jetpack Compose e Media3/ExoPlayer com suporte nativo a foldables (50/50).</li>
+                <li data-i18n="d1_h1">Arquitetura Android completa em Kotlin, Jetpack Compose e Media3/ExoPlayer com suporte nativo a foldables (50/50 &amp; Modo Flex 4 Quadrantes).</li>
                 <li data-i18n="d1_h2">Motor de DSP unificado em 64 bits (Equalizador Paramétrico RBJ, Áudio Espacial Steam Audio HRTF, Mono e Fade exponencial 60 dB).</li>
-                <li data-i18n="d1_h3">Lab de Áudio 60 FPS, Estatísticas em tela cheia, Letras multi-provedor (com Letras em foco), Wallpaper Pessoal, Grade de Álbuns e automações/atalhos de fone/TWS.</li>
+                <li data-i18n="d1_h3">Lab de Áudio 60 FPS, Estatísticas em tela cheia, Letras multi-provedor (com Letras em foco), Wallpaper Pessoal, 5 modos na Biblioteca e automações/atalhos de fone/TWS.</li>
                 <li data-i18n="d1_h4">Foco constante em escovação de bits, zero telemetria e compatibilidade do Android 8 ao Android 17.</li>
               </ul>
               <div class="dev-links">
@@ -2953,6 +3203,9 @@
                 </a>
                 <a href="https://github.com/FelipePF/Semifusa-android-player" target="_blank" rel="noopener noreferrer" class="dev-link-btn" onclick="event.stopPropagation()" data-i18n="d1_repo">
                   Repositório do Semifusa ↗
+                </a>
+                <a href="https://ko-fi.com/felipelodbrock" target="_blank" rel="noopener noreferrer" class="dev-link-btn" onclick="event.stopPropagation()" data-i18n="d1_kofi">
+                  Apoiar no Ko-fi ↗
                 </a>
               </div>
             </div>
@@ -3028,7 +3281,7 @@
                 <span class="device-check" aria-hidden="true">✓</span>
                 Galaxy Z Fold 6
               </span>
-              <span class="device-tag fold" data-i18n="dev_tag_fold">Dobrável • Tela 50/50</span>
+              <span class="device-tag fold" data-i18n="dev_tag_fold">Dobrável • 50/50 &amp; Flex 4Q</span>
             </li>
             <li class="device-row">
               <span class="device-model">
@@ -3152,7 +3405,7 @@
         <span>Semifusa</span>
       </div>
       <p data-i18n-html="footer_text">
-        <strong>Semifusa</strong> — Cada nota, otimizada. • Código aberto sob licença <a href="LICENSE">GNU GPL v3.0</a> • Fonte <a href="LICENSE-INTER.txt">Inter (SIL OFL 1.1)</a> • Letras via <a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>, SimpMusic, NetEase, KuGou &amp; Lyrics.ovh.
+        <strong>Semifusa</strong> — Cada nota, otimizada. • Código aberto sob licença <a href="LICENSE">GNU GPL v3.0</a> • Fonte <a href="LICENSE-INTER.txt">Inter (SIL OFL 1.1)</a> • Letras via <a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>, SimpMusic, NetEase, KuGou &amp; Lyrics.ovh • <a href="https://ko-fi.com/felipelodbrock" target="_blank" rel="noopener noreferrer">Apoie no Ko-fi</a>.
       </p>
     </div>
   </footer>
@@ -3173,6 +3426,9 @@
         fold_state_scroll: 'Role para desdobrar',
         fold_state_unfolding: 'Desdobrando tela...',
         fold_state_open: 'Tela Aberta • 50/50',
+        flex_state_scroll: 'Role para dobrar (Flex)',
+        flex_state_folding: 'Dobrando em Tabletop...',
+        flex_state_active: 'Modo Flex • 4 Quadrantes',
       };
       const i18nTextNodes = Array.from(document.querySelectorAll('[data-i18n]'));
       const i18nHtmlNodes = Array.from(document.querySelectorAll('[data-i18n-html]'));
@@ -3679,14 +3935,30 @@
       const foldAngleVal = document.getElementById('foldAngleVal');
       const foldBarFill = document.getElementById('foldBarFill');
       const foldStateLabel = document.getElementById('foldStateLabel');
+      const flexRunway = document.getElementById('flexRunway');
+      const flexDevice = document.getElementById('flexDevice');
+      const flexGlow = document.getElementById('flexGlow');
+      const flexHingeSpine = document.getElementById('flexHingeSpine');
+      const flexWingTop = document.getElementById('flexWingTop');
+      const flexWingBottom = document.getElementById('flexWingBottom');
+      const flexCreaseTop = document.getElementById('flexCreaseTop');
+      const flexCreaseBottom = document.getElementById('flexCreaseBottom');
+      const flexSheenTop = document.getElementById('flexSheenTop');
+      const flexSheenBottom = document.getElementById('flexSheenBottom');
+      const flexAngleVal = document.getElementById('flexAngleVal');
+      const flexBarFill = document.getElementById('flexBarFill');
+      const flexStateLabel = document.getElementById('flexStateLabel');
       const eqCanvas = document.getElementById('eqCanvas');
       const labCanvas = document.getElementById('labCanvas');
 
       let targetScroll = window.scrollY;
       let smoothScroll = window.scrollY;
       let curFold = reducedMotion ? 1 : 0;
+      let curFlex = reducedMotion ? 1 : 0;
       let lastFoldAngleText = '';
       let lastFoldStateText = '';
+      let lastFlexAngleText = '';
+      let lastFlexStateText = '';
       window.addEventListener('scroll', () => {
         targetScroll = window.scrollY;
         if (topNav) topNav.classList.toggle('scrolled', targetScroll > 24);
@@ -3697,11 +3969,20 @@
         foldBarFill.style.transform = 'scaleX(1)';
         foldStateLabel.textContent = t('fold_state_open');
       }
+      if (reducedMotion && flexAngleVal && flexBarFill && flexStateLabel) {
+        flexAngleVal.textContent = '110°';
+        flexBarFill.style.transform = 'scaleX(1)';
+        flexStateLabel.textContent = t('flex_state_active');
+      }
 
       onLangUpdated = () => {
         lastFoldStateText = '';
+        lastFlexStateText = '';
         if (reducedMotion && foldStateLabel) {
           foldStateLabel.textContent = t('fold_state_open');
+        }
+        if (reducedMotion && flexStateLabel) {
+          flexStateLabel.textContent = t('flex_state_active');
         }
       };
 
@@ -3808,6 +4089,73 @@
               if (stateTxt !== lastFoldStateText) {
                 foldStateLabel.textContent = stateTxt;
                 lastFoldStateText = stateTxt;
+              }
+            }
+          }
+
+          // True 3D Horizontal Hinge Fold Animation for Flex / Tabletop Mode (4 Quadrants)
+          if (flexRunway && flexDevice && flexWingTop && flexWingBottom) {
+            const rect = flexRunway.getBoundingClientRect();
+            const vh = window.innerHeight;
+            const travel = Math.max(1, rect.height - vh * 0.72);
+            const rawFlex = Math.min(1, Math.max(0, (vh * 0.24 - rect.top) / travel));
+            curFlex += (rawFlex - curFlex) * 0.11;
+
+            const eased = 1 - Math.pow(1 - curFlex, 3);
+            const topAngle = -eased * 14;    // 0° flat -> -14° upright screen
+            const bottomAngle = eased * 56;  // 0° flat -> +56° laptop deck facing user
+            const flexAngle = Math.round(180 - (Math.abs(topAngle) + bottomAngle)); // 180° -> 110°
+            const devRotX = eased * 6;
+            const devRotY = -Math.sin(eased * Math.PI) * 3.5;
+            const devScale = 0.94 + eased * 0.06;
+            const devTy = eased * 18;
+
+            flexDevice.style.transform =
+              `translate3d(0, ${devTy.toFixed(1)}px, 0) rotateX(${devRotX.toFixed(2)}deg) rotateY(${devRotY.toFixed(2)}deg) scale(${devScale.toFixed(4)})`;
+            flexWingTop.style.transform = `rotateX(${topAngle.toFixed(2)}deg)`;
+            flexWingBottom.style.transform = `rotateX(${bottomAngle.toFixed(2)}deg)`;
+
+            const creaseOpacity = Math.min(0.85, Math.pow(eased, 1.15) * 0.85);
+            if (flexCreaseTop) flexCreaseTop.style.opacity = creaseOpacity.toFixed(3);
+            if (flexCreaseBottom) flexCreaseBottom.style.opacity = creaseOpacity.toFixed(3);
+            if (flexHingeSpine) flexHingeSpine.style.opacity = Math.min(1, eased * 1.15).toFixed(3);
+
+            if (flexGlow) {
+              const glowScaleX = 0.78 + eased * 0.28;
+              flexGlow.style.transform = `scaleX(${glowScaleX.toFixed(3)})`;
+              flexGlow.style.opacity = (0.45 + eased * 0.55).toFixed(3);
+            }
+
+            const sheenWave = Math.max(0, (curFlex - 0.52) / 0.48);
+            const sheenOpacity = Math.sin(sheenWave * Math.PI) * 0.78;
+            const sheenShift = -110 + sheenWave * 230;
+            if (flexSheenTop) {
+              flexSheenTop.style.opacity = sheenOpacity.toFixed(3);
+              flexSheenTop.style.transform = `translateX(${sheenShift.toFixed(1)}%)`;
+            }
+            if (flexSheenBottom) {
+              flexSheenBottom.style.opacity = sheenOpacity.toFixed(3);
+              flexSheenBottom.style.transform = `translateX(${(sheenShift - 18).toFixed(1)}%)`;
+            }
+
+            if (flexAngleVal) {
+              const angleTxt = `${flexAngle}°`;
+              if (angleTxt !== lastFlexAngleText) {
+                flexAngleVal.textContent = angleTxt;
+                lastFlexAngleText = angleTxt;
+              }
+            }
+            if (flexBarFill) {
+              flexBarFill.style.transform = `scaleX(${eased.toFixed(4)})`;
+            }
+            if (flexStateLabel) {
+              const stateTxt =
+                flexAngle <= 118 ? t('flex_state_active') :
+                flexAngle <= 162 ? t('flex_state_folding') :
+                t('flex_state_scroll');
+              if (stateTxt !== lastFlexStateText) {
+                flexStateLabel.textContent = stateTxt;
+                lastFlexStateText = stateTxt;
               }
             }
           }

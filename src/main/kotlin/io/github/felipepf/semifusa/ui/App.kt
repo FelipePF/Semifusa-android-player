@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PlayCircleFilled
@@ -39,8 +41,11 @@ import io.github.felipepf.semifusa.ui.LibraryUIState.*
 import io.github.felipepf.semifusa.ui.Panel.*
 import io.github.felipepf.semifusa.utils.AlbumCoverStyle
 import io.github.felipepf.semifusa.utils.HSLColor
+import io.github.felipepf.semifusa.utils.LibraryViewMode
+import io.github.felipepf.semifusa.utils.LocalFoldPosture
 import io.github.felipepf.semifusa.utils.Preferences
 import io.github.felipepf.semifusa.utils.hsb
+import io.github.felipepf.semifusa.utils.orNoop
 import io.github.felipepf.semifusa.utils.throttle
 import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.compose.resources.StringResource
@@ -76,17 +81,38 @@ fun App(
 ) {
     var rawListOptions by remember { mutableStateOf(SongListOptions()) }
     val listOptions = rawListOptions.adjust(library)
-    val isAlbumGridMode by Preferences.libraryAlbumGridMode.state
+    val libraryViewMode by Preferences.libraryViewMode.state
     var gridAlbumEntryArtistFilter by remember { mutableStateOf<ArtistKey?>(null) }
+    var selectedFolderPath by remember { mutableStateOf<String?>(null) }
+
+    val canStepBackFromAlbumGrid = libraryViewMode == LibraryViewMode.ALBUM_GRID && listOptions.albumFilter != null
+    val canStepBackFromArtistGrid = libraryViewMode == LibraryViewMode.ARTIST_GRID &&
+        (listOptions.artistFilter != null || listOptions.albumFilter != null)
+    val canStepBackFromFolder = libraryViewMode == LibraryViewMode.FOLDER_LIST && selectedFolderPath != null
 
     BackHandler(
-        enabled = selectedPanel == LIBRARY && libraryTab == null && isAlbumGridMode && listOptions.albumFilter != null
+        enabled = selectedPanel == LIBRARY && libraryTab == null &&
+            (canStepBackFromAlbumGrid || canStepBackFromArtistGrid || canStepBackFromFolder)
     ) {
-        rawListOptions = rawListOptions.copy(
-            albumFilter = null,
-            artistFilter = gridAlbumEntryArtistFilter,
-        )
-        gridAlbumEntryArtistFilter = null
+        when {
+            canStepBackFromFolder -> {
+                selectedFolderPath = null
+            }
+            canStepBackFromAlbumGrid -> {
+                rawListOptions = rawListOptions.copy(
+                    albumFilter = null,
+                    artistFilter = gridAlbumEntryArtistFilter,
+                )
+                gridAlbumEntryArtistFilter = null
+            }
+            canStepBackFromArtistGrid -> {
+                rawListOptions = if (listOptions.albumFilter != null) {
+                    rawListOptions.copy(albumFilter = null)
+                } else {
+                    rawListOptions.withArtistFilter(null)
+                }
+            }
+        }
     }
     val player = playerController.current
     val accentColor = LocalAppearanceSettings.current.accentColor
@@ -122,8 +148,38 @@ fun App(
                 ) { lib ->
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val configuration = LocalConfiguration.current
+                        val foldPosture = LocalFoldPosture.current
                         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || maxWidth > maxHeight
                         val large = maxWidth >= 600.dp
+                        val aspectRatio = if (maxHeight > 0.dp) maxWidth / maxHeight else 1f
+
+                        // Mode 2: OS Flex Mode Panel (e.g. Samsung media controls on bottom half, app resized to top half)
+                        val isFlexTopHalfWindow = foldPosture.isPhysicallyHalfFolded &&
+                            maxWidth >= 420.dp &&
+                            maxHeight <= 460.dp &&
+                            aspectRatio >= 1.35f
+
+                        // Mode 1: Full-screen partially folded in landscape (4-Quadrant Tabletop Mode)
+                        val isFlexFullTabletopWindow = !isFlexTopHalfWindow && (
+                            (foldPosture.isTabletop && (isLandscape || maxWidth >= 540.dp)) ||
+                            (!foldPosture.hasFoldingFeature && foldPosture.isHingeAngleHalfOpen && isLandscape && maxWidth >= 540.dp && maxHeight > 460.dp)
+                        )
+
+                        val flexMode = when {
+                            player.queue == null -> 0
+                            isFlexTopHalfWindow -> 2
+                            isFlexFullTabletopWindow -> 1
+                            else -> 0
+                        }
+                        var flexDismissedForPosture by remember { mutableStateOf(false) }
+                        LaunchedEffect(flexMode) {
+                            flexDismissedForPosture = false
+                        }
+                        val activeFlexMode = if (flexDismissedForPosture) 0 else flexMode
+                        BackHandler(enabled = activeFlexMode != 0) {
+                            flexDismissedForPosture = true
+                        }
+
                         LaunchedEffect(large) {
                             if (large && selectedPanel == PLAYER) {
                                 selectPanel(LIBRARY)
@@ -158,48 +214,94 @@ fun App(
                             }
                         }
 
-                        Box(Modifier.fillMaxSize()) {
-                            BoxWithConstraints(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .then(if (!large) Modifier.padding(bottom = 74.dp).navigationBarsPadding() else Modifier),
-                            ) {
-                                MainContent(
-                                    modifier = Modifier.fillMaxSize(),
-                                    large = large,
-                                    isLandscape = isLandscape,
-                                    height = maxHeight,
-                                    selectedPanel = if (large) leftPanel else selectedPanel,
-                                    visiblePanels = visiblePanels,
-                                    selectPanel = selectPanel,
-                                    library = lib,
-                                    listOptions = listOptions,
-                                    setListOptions = { rawListOptions = it },
-                                    openSettings = openSettings,
-                                    closeApp = closeApp,
-                                    libraryTab = libraryTab,
-                                    selectLibraryTab = selectLibraryTab,
-                                    isAlbumGridMode = isAlbumGridMode,
-                                    setAlbumGridMode = { Preferences.libraryAlbumGridMode.set(it) },
-                                    onAlbumClickFromGrid = { album ->
-                                        gridAlbumEntryArtistFilter = rawListOptions.artistFilter
-                                        rawListOptions = rawListOptions.withAlbumFilter(album.uniqueKey)
-                                    },
-                                    onClearGridEntryArtistFilter = { gridAlbumEntryArtistFilter = null },
-                                    pagerState = pagerState,
-                                    pagerPanels = pagerPanels,
-                                )
-                            }
-                            if (!large) {
-                                PagerBottomBar(
-                                    pagerState = pagerState,
-                                    pagerPanels = pagerPanels,
-                                    selectPanel = selectPanel,
-                                    openSettings = openSettings,
-                                    closeApp = closeApp,
-                                    player = player,
-                                    modifier = Modifier.align(Alignment.BottomCenter),
-                                )
+                        when (activeFlexMode) {
+                            1 -> FlexTabletopPlayerUI(
+                                foldPosture = foldPosture,
+                                openSettings = openSettings,
+                                exitFlexTemporarily = { flexDismissedForPosture = true },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            2 -> FlexTopHalfPlayerUI(
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            else -> Box(Modifier.fillMaxSize()) {
+                                BoxWithConstraints(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .then(if (!large) Modifier.padding(bottom = 74.dp).navigationBarsPadding() else Modifier),
+                                ) {
+                                    MainContent(
+                                        modifier = Modifier.fillMaxSize(),
+                                        large = large,
+                                        isLandscape = isLandscape,
+                                        height = maxHeight,
+                                        selectedPanel = if (large) leftPanel else selectedPanel,
+                                        visiblePanels = visiblePanels,
+                                        selectPanel = selectPanel,
+                                        library = lib,
+                                        listOptions = listOptions,
+                                        setListOptions = { rawListOptions = it },
+                                        openSettings = openSettings,
+                                        closeApp = closeApp,
+                                        libraryTab = libraryTab,
+                                        selectLibraryTab = selectLibraryTab,
+                                        libraryViewMode = libraryViewMode,
+                                        onSelectLibraryViewMode = { newMode ->
+                                            selectLibraryTab(null)
+                                            selectedFolderPath = null
+                                            if (newMode == LibraryViewMode.ALBUM_GRID) {
+                                                gridAlbumEntryArtistFilter = null
+                                                if (rawListOptions.albumFilter != null) {
+                                                    rawListOptions = rawListOptions.withAlbumFilter(null)
+                                                }
+                                            } else if (newMode == LibraryViewMode.ARTIST_GRID) {
+                                                gridAlbumEntryArtistFilter = null
+                                                if (rawListOptions.artistFilter != null || rawListOptions.albumFilter != null) {
+                                                    rawListOptions = rawListOptions.withArtistFilter(null)
+                                                }
+                                            }
+                                            Preferences.libraryViewMode.set(newMode)
+                                        },
+                                        onAlbumClickFromGrid = { album ->
+                                            gridAlbumEntryArtistFilter = rawListOptions.artistFilter
+                                            rawListOptions = rawListOptions.withAlbumFilter(album.uniqueKey)
+                                        },
+                                        onArtistClickFromGrid = { artist ->
+                                            rawListOptions = rawListOptions.withArtistFilter(artist.uniqueKey)
+                                        },
+                                        selectedFolderPath = selectedFolderPath,
+                                        onSelectFolderPath = { selectedFolderPath = it },
+                                        pagerState = pagerState,
+                                        pagerPanels = pagerPanels,
+                                    )
+                                }
+                                if (!large) {
+                                    PagerBottomBar(
+                                        pagerState = pagerState,
+                                        pagerPanels = pagerPanels,
+                                        selectPanel = selectPanel,
+                                        openSettings = openSettings,
+                                        closeApp = closeApp,
+                                        player = player,
+                                        modifier = Modifier.align(Alignment.BottomCenter),
+                                    )
+                                }
+                                if (flexMode != 0 && flexDismissedForPosture) {
+                                    SmallFloatingActionButton(
+                                        onClick = { flexDismissedForPosture = false },
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .statusBarsPadding()
+                                            .padding(top = 12.dp, end = 12.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.GridView,
+                                            contentDescription = stringResource(Res.string.main_menu_player),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -272,10 +374,12 @@ private fun MainContent(
     closeApp: () -> Unit,
     libraryTab: LibraryHeaderTab?,
     selectLibraryTab: (LibraryHeaderTab?) -> Unit,
-    isAlbumGridMode: Boolean,
-    setAlbumGridMode: (Boolean) -> Unit,
+    libraryViewMode: LibraryViewMode,
+    onSelectLibraryViewMode: (LibraryViewMode) -> Unit,
     onAlbumClickFromGrid: (Album) -> Unit,
-    onClearGridEntryArtistFilter: () -> Unit,
+    onArtistClickFromGrid: (Artist) -> Unit,
+    selectedFolderPath: String?,
+    onSelectFolderPath: (String?) -> Unit,
     pagerState: PagerState,
     pagerPanels: List<Panel>,
 ) {
@@ -298,6 +402,10 @@ private fun MainContent(
     // This is done like this to avoid recompositions when the song changes
     val libraryScrollState = remember { mutableStateOf<LazyListState?>(null) }
     val albumGridState = rememberLazyGridState()
+    val artistGridState = rememberLazyGridState()
+    val flatSongListState = rememberLazyListState()
+    val folderListState = rememberLazyListState()
+    val folderSongsState = rememberLazyListState()
     rememberInjectedLazySongListState(
         height = height,
         items = libraryExtended?.listItems.orEmpty(),
@@ -319,12 +427,18 @@ private fun MainContent(
                 closeApp = closeApp,
                 libraryTab = libraryTab,
                 selectLibraryTab = selectLibraryTab,
-                isAlbumGridMode = isAlbumGridMode,
-                setAlbumGridMode = setAlbumGridMode,
+                libraryViewMode = libraryViewMode,
+                onSelectLibraryViewMode = onSelectLibraryViewMode,
                 onAlbumClickFromGrid = onAlbumClickFromGrid,
-                onClearGridEntryArtistFilter = onClearGridEntryArtistFilter,
+                onArtistClickFromGrid = onArtistClickFromGrid,
+                selectedFolderPath = selectedFolderPath,
+                onSelectFolderPath = onSelectFolderPath,
                 libraryScrollState = libraryScrollState,
                 albumGridState = albumGridState,
+                artistGridState = artistGridState,
+                flatSongListState = flatSongListState,
+                folderListState = folderListState,
+                folderSongsState = folderSongsState,
                 cs = cs,
                 player = player,
                 large = true,
@@ -369,12 +483,18 @@ private fun MainContent(
                     closeApp = closeApp,
                     libraryTab = libraryTab,
                     selectLibraryTab = selectLibraryTab,
-                    isAlbumGridMode = isAlbumGridMode,
-                    setAlbumGridMode = setAlbumGridMode,
+                    libraryViewMode = libraryViewMode,
+                    onSelectLibraryViewMode = onSelectLibraryViewMode,
                     onAlbumClickFromGrid = onAlbumClickFromGrid,
-                    onClearGridEntryArtistFilter = onClearGridEntryArtistFilter,
+                    onArtistClickFromGrid = onArtistClickFromGrid,
+                    selectedFolderPath = selectedFolderPath,
+                    onSelectFolderPath = onSelectFolderPath,
                     libraryScrollState = libraryScrollState,
                     albumGridState = albumGridState,
+                    artistGridState = artistGridState,
+                    flatSongListState = flatSongListState,
+                    folderListState = folderListState,
+                    folderSongsState = folderSongsState,
                     cs = cs,
                     player = player,
                     large = false,
@@ -399,12 +519,18 @@ private fun PanelContent(
     closeApp: () -> Unit,
     libraryTab: LibraryHeaderTab?,
     selectLibraryTab: (LibraryHeaderTab?) -> Unit,
-    isAlbumGridMode: Boolean,
-    setAlbumGridMode: (Boolean) -> Unit,
+    libraryViewMode: LibraryViewMode,
+    onSelectLibraryViewMode: (LibraryViewMode) -> Unit,
     onAlbumClickFromGrid: (Album) -> Unit,
-    onClearGridEntryArtistFilter: () -> Unit,
+    onArtistClickFromGrid: (Artist) -> Unit,
+    selectedFolderPath: String?,
+    onSelectFolderPath: (String?) -> Unit,
     libraryScrollState: State<LazyListState?>,
     albumGridState: LazyGridState,
+    artistGridState: LazyGridState,
+    flatSongListState: LazyListState,
+    folderListState: LazyListState,
+    folderSongsState: LazyListState,
     cs: CoroutineScope,
     player: PlayerController,
     large: Boolean,
@@ -440,32 +566,31 @@ private fun PanelContent(
                         setOptions = setListOptions,
                         tab = libraryTab,
                         setTab = selectLibraryTab,
-                        isAlbumGridMode = isAlbumGridMode,
-                        onToggleAlbumGridMode = {
-                            selectLibraryTab(null)
-                            if (!isAlbumGridMode) {
-                                onClearGridEntryArtistFilter()
-                                if (listOptions.albumFilter != null) {
-                                    setListOptions(listOptions.withAlbumFilter(null))
-                                }
-                                setAlbumGridMode(true)
-                            } else {
-                                setAlbumGridMode(false)
-                            }
-                        },
+                        viewMode = libraryViewMode,
+                        onSelectViewMode = onSelectLibraryViewMode,
                         showToolbar = showToolbar,
                         openSettings = openSettings,
                         closeApp = closeApp,
                     ) {
                         val showNoResults = listOptions.queryFilter.isNotEmpty() && libraryExtended.filteredLib.songs.isEmpty()
-                        val showAlbumGrid = isAlbumGridMode && listOptions.albumFilter == null
-                        Crossfade(
-                            targetState = when {
-                                showNoResults -> 0
-                                showAlbumGrid -> 1
-                                else -> 2
+                        val flatMixedSongs = remember(libraryExtended, listOptions.songSorter, libraryViewMode) {
+                            if (libraryViewMode == LibraryViewMode.FLAT_SONGS) {
+                                libraryExtended.filteredLib.songs.sortedWith(listOptions.songSorter.comparator.orNoop())
+                            } else {
+                                emptyList()
                             }
-                        ) { mode ->
+                        }
+                        val targetViewMode = when {
+                            showNoResults -> 0
+                            libraryViewMode == LibraryViewMode.ALBUM_GRID && listOptions.albumFilter == null -> 1
+                            libraryViewMode == LibraryViewMode.FLAT_SONGS -> 2
+                            libraryViewMode == LibraryViewMode.ARTIST_GRID &&
+                                listOptions.artistFilter == null &&
+                                listOptions.albumFilter == null -> 3
+                            libraryViewMode == LibraryViewMode.FOLDER_LIST -> 4
+                            else -> 5
+                        }
+                        Crossfade(targetState = targetViewMode, label = "libraryViewMode") { mode ->
                             when (mode) {
                                 0 -> LibraryNoSearchResultsComposable { setListOptions(listOptions.removeSearch()) }
                                 1 -> AlbumGridUI(
@@ -473,6 +598,27 @@ private fun PanelContent(
                                     songsByAlbum = libraryExtended.filteredLib.songsByAlbum,
                                     state = albumGridState,
                                     onAlbumClick = onAlbumClickFromGrid,
+                                )
+                                2 -> FlatSongListUI(
+                                    songs = flatMixedSongs,
+                                    maxTrackNumber = libraryExtended.filteredLib.stats.maxTrackNumber,
+                                    state = flatSongListState,
+                                    controller = controller,
+                                )
+                                3 -> ArtistGridUI(
+                                    artists = libraryExtended.filteredLib.artists,
+                                    songsByArtist = libraryExtended.filteredLib.songsByArtist,
+                                    state = artistGridState,
+                                    onArtistClick = onArtistClickFromGrid,
+                                )
+                                4 -> FolderListUI(
+                                    songs = libraryExtended.filteredLib.songs,
+                                    maxTrackNumber = libraryExtended.filteredLib.stats.maxTrackNumber,
+                                    selectedFolderPath = selectedFolderPath,
+                                    onSelectFolder = onSelectFolderPath,
+                                    folderListState = folderListState,
+                                    folderSongsState = folderSongsState,
+                                    controller = controller,
                                 )
                                 else -> SongListUI(
                                     libraryExtended.filteredLib.stats.maxTrackNumber,

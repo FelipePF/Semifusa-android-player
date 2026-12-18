@@ -1737,3 +1737,596 @@ fun VolumeSlider(player: PlayerController) {
         }
     }
 }
+
+/**
+ * 4-Quadrant Flex / Tabletop Mode layout for partially folded devices in landscape:
+ * - Top-Left:  Album artwork (ARGB_8888 + optional music reaction)
+ * - Top-Right: Synchronized / plain lyrics with sync offset & manual search
+ * - Bottom-Left: Embedded Audio Lab spectrogram with mode selector
+ * - Bottom-Right: Song info, waveform seeker, playback controls, and adaptive volume
+ */
+@Composable
+fun FlexTabletopPlayerUI(
+    foldPosture: FoldPosture,
+    openSettings: () -> Unit,
+    exitFlexTemporarily: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cs = rememberCoroutineScope()
+    val player = playerController.current
+    val queue = player.queue ?: return
+    val song = queue.currentSong
+    val onlineLyricsEnabled by Preferences.onlineLyricsEnabled.state
+    val lyricsFocusMode by Preferences.lyricsFocusMode.state
+    val coverMusicReaction by Preferences.coverMusicReaction.state
+    val lyricsRepoVersion by OnlineLyricsRepository.version.collectAsState()
+    val isUiActive = LocalUiActive.current
+    val isCoverReactionActive = isUiActive && coverMusicReaction && !player.pause
+
+    DisposableEffect(isCoverReactionActive) {
+        AudioLabManager.setCoverReactionActive(isCoverReactionActive)
+        onDispose {
+            AudioLabManager.setCoverReactionActive(false)
+        }
+    }
+
+    var showLyricsSearchDialog by remember { mutableStateOf(false) }
+    var resolvedLyrics by remember(song.uniqueKey) {
+        mutableStateOf(OnlineLyricsRepository.peekCached(song))
+    }
+    var isFetchingLyrics by remember(song.uniqueKey) { mutableStateOf(false) }
+
+    LaunchedEffect(song.uniqueKey, onlineLyricsEnabled, lyricsRepoVersion) {
+        val peeked = OnlineLyricsRepository.peekCached(song)
+        resolvedLyrics = peeked
+        val allowFetch = onlineLyricsEnabled
+        val needsResolve = when {
+            peeked.lyrics == null -> true
+            peeked.lyrics !is Lyrics.Synchronized && !peeked.isFromOnlineCache && allowFetch -> true
+            else -> false
+        }
+        if (needsResolve) {
+            isFetchingLyrics = peeked.lyrics == null && allowFetch
+            try {
+                resolvedLyrics = OnlineLyricsRepository.resolveLyrics(song, allowOnlineFetch = allowFetch)
+            } finally {
+                isFetchingLyrics = false
+            }
+        } else {
+            isFetchingLyrics = false
+        }
+    }
+
+    if (showLyricsSearchDialog) {
+        OnlineLyricsSearchDialog(
+            song = song,
+            hasCustomLink = resolvedLyrics.isFromOnlineCache,
+            currentProvider = resolvedLyrics.provider,
+            isCurrentSynced = resolvedLyrics.lyrics is Lyrics.Synchronized,
+            onDismiss = { showLyricsSearchDialog = false },
+            onLinked = { linked ->
+                resolvedLyrics = linked
+                showLyricsSearchDialog = false
+            },
+            onCleared = {
+                cs.launch {
+                    OnlineLyricsRepository.clearLink(song)
+                    resolvedLyrics = OnlineLyricsRepository.resolveLyrics(song, allowOnlineFetch = false)
+                    showLyricsSearchDialog = false
+                }
+            },
+        )
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val density = LocalDensity.current
+        val totalHeight = maxHeight
+        val totalHeightPx = with(density) { totalHeight.toPx() }.coerceAtLeast(1f)
+        val rawTopPx = foldPosture.hingeTopPx.toFloat()
+        val rawBottomPx = foldPosture.hingeBottomPx.toFloat().coerceAtLeast(rawTopPx)
+        val hasValidHinge = rawTopPx > 0f && rawTopPx < totalHeightPx
+
+        val physicalHingePx = if (hasValidHinge) (rawBottomPx - rawTopPx).coerceAtLeast(0f) else 0f
+        val hingeGapDp = with(density) { physicalHingePx.toDp() }.coerceAtLeast(10.dp)
+        val topHalfHeight = (if (hasValidHinge) {
+            val hingeCenterPx = ((rawTopPx + rawBottomPx) * 0.5f)
+                .coerceIn(totalHeightPx * 0.36f, totalHeightPx * 0.64f)
+            with(density) { (hingeCenterPx - physicalHingePx * 0.5f).toDp() }
+                .coerceIn(totalHeight * 0.34f, totalHeight * 0.62f)
+        } else {
+            (totalHeight - hingeGapDp) * 0.5f
+        }).coerceAtLeast(0.dp)
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            // ================= TOP HALF (ABOVE HINGE) =================
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(topHalfHeight)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Top-Left: Album Cover
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(0.42f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val coverSize = minOf(maxWidth, maxHeight).coerceAtLeast(0.dp)
+                    CoverOrLyrics(
+                        modifier = Modifier.size(coverSize),
+                        song = song,
+                        shape = RoundedCornerShape(18.dp),
+                        elevation = 12.dp,
+                        isFull = false,
+                        musicReactionActive = isCoverReactionActive,
+                    )
+                }
+
+                // Top-Right: Synchronized Lyrics
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.24f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)),
+                    modifier = Modifier
+                        .weight(0.58f)
+                        .fillMaxHeight(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Lyrics,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(15.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = stringResource(Res.string.lyrics_button),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                            }
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                if (resolvedLyrics.lyrics is Lyrics.Synchronized) {
+                                    val offsetMs = resolvedLyrics.offsetMs
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = "-0.5s",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier = Modifier
+                                                    .clickable {
+                                                        val newOffset = offsetMs - 500
+                                                        cs.launch {
+                                                            OnlineLyricsRepository.updateOffset(song, newOffset)
+                                                            resolvedLyrics = OnlineLyricsRepository.peekCached(song)
+                                                        }
+                                                    }
+                                                    .padding(horizontal = 5.dp, vertical = 3.dp),
+                                            )
+                                            Text(
+                                                text = if (offsetMs == 0) {
+                                                    stringResource(Res.string.lyrics_sync_offset)
+                                                } else {
+                                                    val tenths = offsetMs / 100
+                                                    val sign = if (tenths >= 0) "+" else "-"
+                                                    val absT = kotlin.math.abs(tenths)
+                                                    "$sign${absT / 10}.${absT % 10}s"
+                                                },
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(horizontal = 3.dp),
+                                            )
+                                            Text(
+                                                text = "+0.5s",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                modifier = Modifier
+                                                    .clickable {
+                                                        val newOffset = offsetMs + 500
+                                                        cs.launch {
+                                                            OnlineLyricsRepository.updateOffset(song, newOffset)
+                                                            resolvedLyrics = OnlineLyricsRepository.peekCached(song)
+                                                        }
+                                                    }
+                                                    .padding(horizontal = 5.dp, vertical = 3.dp),
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Surface(
+                                    onClick = { showLyricsSearchDialog = true },
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Search,
+                                            contentDescription = stringResource(Res.string.lyrics_search_manual),
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(4.dp))
+
+                        PlayerLyricsPanel(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            song = song,
+                            player = player,
+                            resolved = resolvedLyrics,
+                            isLoading = isFetchingLyrics,
+                            focusMode = lyricsFocusMode,
+                            onSearchManual = { showLyricsSearchDialog = true },
+                        )
+                    }
+                }
+            }
+
+            // ================= HINGE / CREASE CLEARANCE =================
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(hingeGapDp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(2.dp)
+                        .background(
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f),
+                            CircleShape,
+                        )
+                )
+            }
+
+            // ================= BOTTOM HALF (BELOW HINGE) =================
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    )
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Bottom-Left: Spectrogram & Audio Lab Mode Selector
+                EmbeddedAudioLabPanel(
+                    modifier = Modifier
+                        .weight(0.50f)
+                        .fillMaxHeight(),
+                    active = isUiActive,
+                )
+
+                // Bottom-Right: Player Controls
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.28f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)),
+                    modifier = Modifier
+                        .weight(0.50f)
+                        .fillMaxHeight(),
+                ) {
+                    BoxWithConstraints(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        val panelWidth = maxWidth
+                        val panelHeight = maxHeight
+                        val showVolume = panelHeight >= 225.dp
+                        val useLargeButtons = panelWidth >= 340.dp && panelHeight >= 205.dp
+
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            // Track metadata + quick actions (Library / Settings)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    key(song.uniqueKey) {
+                                        Text(
+                                            text = song.title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 1,
+                                            modifier = Modifier.basicMarquee(),
+                                        )
+                                    }
+                                    SingleLineText(
+                                        text = "${song.album.artist.name} • ${song.album.title}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    IconButton(
+                                        onClick = exitFlexTemporarily,
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.LibraryMusic,
+                                            contentDescription = stringResource(Res.string.main_menu_library),
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = openSettings,
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Settings,
+                                            contentDescription = stringResource(Res.string.action_open_settings),
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Waveform Seeker + Time / Audio Specs
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Seeker(Modifier.fillMaxWidth(), player, song)
+                                Spacer(Modifier.height(4.dp))
+                                SeekerTime(Modifier.fillMaxWidth(), player, song)
+                            }
+
+                            // Playback Controls (Shuffle, Prev, Play/Pause, Next, Repeat)
+                            PlaybackControlsRow(
+                                cs = cs,
+                                player = player,
+                                queue = queue,
+                                largeControls = useLargeButtons,
+                                totalWidth = panelWidth,
+                            )
+
+                            // Adaptive Volume Control (when vertical room allows)
+                            if (showVolume) {
+                                FlexVolumeRow(
+                                    player = player,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FlexVolumeRow(
+    player: PlayerController,
+    modifier: Modifier = Modifier,
+) {
+    val level = player.level
+    val cs = rememberCoroutineScope()
+    var nonZeroLevel by remember { mutableStateOf(level) }
+    if (level > 0f) {
+        nonZeroLevel = level
+    }
+    var seeking by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        PlayerIcon(
+            cs = cs,
+            icon = if (level == 0f) Icons.AutoMirrored.Default.VolumeOff else Icons.AutoMirrored.Default.VolumeDown,
+            label = stringResource(Res.string.action_mute_volume),
+            size = 34.dp,
+            iconModifier = Modifier.size(22.dp),
+        ) {
+            player.setLevel(if (level == 0f) nonZeroLevel else 0f)
+        }
+        Slider(
+            value = level,
+            onValueChange = {
+                val start = !seeking
+                seeking = true
+                cs.launch {
+                    if (start) {
+                        player.enterLowLatencyMode()
+                    }
+                    player.setLevel(it)
+                }
+            },
+            onValueChangeFinished = {
+                cs.launch {
+                    player.exitLowLatencyMode()
+                }
+                seeking = false
+            },
+            modifier = Modifier
+                .weight(1f)
+                .height(28.dp),
+            colors = SliderDefaults.colors(
+                thumbColor = LocalContentColor.current,
+                activeTrackColor = LocalContentColor.current,
+            ),
+        )
+        PlayerIcon(
+            cs = cs,
+            icon = Icons.AutoMirrored.Default.VolumeUp,
+            label = stringResource(Res.string.action_max_volume),
+            size = 34.dp,
+            iconModifier = Modifier.size(22.dp),
+        ) {
+            player.setLevel(1f)
+        }
+    }
+}
+
+/**
+ * Top-Half Flex Mode layout when the OS (e.g. Samsung One UI Flex Mode Panel)
+ * occupies the bottom half with system media controls and resizes the app to the top half:
+ * - Left:  High-res Album artwork (ARGB_8888 + optional cover music reaction)
+ * - Right: Synchronized / plain song lyrics only (clean, distraction-free)
+ */
+@Composable
+fun FlexTopHalfPlayerUI(
+    modifier: Modifier = Modifier,
+) {
+    val cs = rememberCoroutineScope()
+    val player = playerController.current
+    val queue = player.queue ?: return
+    val song = queue.currentSong
+    val onlineLyricsEnabled by Preferences.onlineLyricsEnabled.state
+    val coverMusicReaction by Preferences.coverMusicReaction.state
+    val lyricsRepoVersion by OnlineLyricsRepository.version.collectAsState()
+    val isUiActive = LocalUiActive.current
+    val isCoverReactionActive = isUiActive && coverMusicReaction && !player.pause
+
+    DisposableEffect(isCoverReactionActive) {
+        AudioLabManager.setCoverReactionActive(isCoverReactionActive)
+        onDispose {
+            AudioLabManager.setCoverReactionActive(false)
+        }
+    }
+
+    var showLyricsSearchDialog by remember { mutableStateOf(false) }
+    var resolvedLyrics by remember(song.uniqueKey) {
+        mutableStateOf(OnlineLyricsRepository.peekCached(song))
+    }
+    var isFetchingLyrics by remember(song.uniqueKey) { mutableStateOf(false) }
+
+    LaunchedEffect(song.uniqueKey, onlineLyricsEnabled, lyricsRepoVersion) {
+        val peeked = OnlineLyricsRepository.peekCached(song)
+        resolvedLyrics = peeked
+        val allowFetch = onlineLyricsEnabled
+        val needsResolve = when {
+            peeked.lyrics == null -> true
+            peeked.lyrics !is Lyrics.Synchronized && !peeked.isFromOnlineCache && allowFetch -> true
+            else -> false
+        }
+        if (needsResolve) {
+            isFetchingLyrics = peeked.lyrics == null && allowFetch
+            try {
+                resolvedLyrics = OnlineLyricsRepository.resolveLyrics(song, allowOnlineFetch = allowFetch)
+            } finally {
+                isFetchingLyrics = false
+            }
+        } else {
+            isFetchingLyrics = false
+        }
+    }
+
+    if (showLyricsSearchDialog) {
+        OnlineLyricsSearchDialog(
+            song = song,
+            hasCustomLink = resolvedLyrics.isFromOnlineCache,
+            currentProvider = resolvedLyrics.provider,
+            isCurrentSynced = resolvedLyrics.lyrics is Lyrics.Synchronized,
+            onDismiss = { showLyricsSearchDialog = false },
+            onLinked = { linked ->
+                resolvedLyrics = linked
+                showLyricsSearchDialog = false
+            },
+            onCleared = {
+                cs.launch {
+                    OnlineLyricsRepository.clearLink(song)
+                    resolvedLyrics = OnlineLyricsRepository.resolveLyrics(song, allowOnlineFetch = false)
+                    showLyricsSearchDialog = false
+                }
+            },
+        )
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Left: Album Cover
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(0.42f)
+                .fillMaxHeight(),
+            contentAlignment = Alignment.Center,
+        ) {
+            val coverSize = minOf(maxWidth, maxHeight).coerceAtLeast(0.dp)
+            CoverOrLyrics(
+                modifier = Modifier.size(coverSize),
+                song = song,
+                shape = RoundedCornerShape(18.dp),
+                elevation = 12.dp,
+                isFull = false,
+                musicReactionActive = isCoverReactionActive,
+            )
+        }
+
+        // Right: Song Lyrics only
+        Box(
+            modifier = Modifier
+                .weight(0.58f)
+                .fillMaxHeight(),
+            contentAlignment = Alignment.Center,
+        ) {
+            PlayerLyricsPanel(
+                modifier = Modifier.fillMaxSize(),
+                song = song,
+                player = player,
+                resolved = resolvedLyrics,
+                isLoading = isFetchingLyrics,
+                focusMode = true,
+                onSearchManual = { showLyricsSearchDialog = true },
+            )
+        }
+    }
+}

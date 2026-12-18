@@ -1,4 +1,5 @@
 <p align="center">
+  <img src="assets/logo.png" alt="Semifusa" width="128" />
 </p>
 
 # Semifusa
@@ -26,16 +27,21 @@ Esta versão para Android foi projetada e otimizada tanto para **smartphones con
   - **Cápsula Flutuante Unificada:** Todos os botões inferiores (**Playlists**, **Biblioteca**, **Player**, **Fila** e **Configurações**, com indicador de cronômetro quando o Sleep Timer está ativo) ficam acomodados em uma barra flutuante translúcida com cantos arredondados e fundo desfocado na paleta da capa atual — ou adaptado automaticamente às cores do **Wallpaper Pessoal** quando esse tema está ativo (e preto puro com borda sutil no modo AMOLED).
   - **Mini-Player Expansível (Estilo Ilha Dinâmica):** Quando uma música está tocando e você navega pela Biblioteca, Playlists ou Fila, a própria cápsula flutuante se expande suavemente para cima com animação `spring` mantendo a mesma largura, revelando a capa do álbum, título com *marquee*, artista e controle de Play/Pause — retraindo fluidamente ao entrar na tela do Player.
 - **Divisão Automática 50/50 (Tela Aberta / Foldable):** Ao abrir o dispositivo dobrável, a interface divide-se automaticamente em dois painéis simultâneos lado a lado (**Biblioteca/Fila** + **Player**), sem recarregar o app nem interromper o áudio.
+- **Modo Flex / Tabletop em 4 Quadrantes (Dobrável Parcialmente Dobrado):** Reconhecimento universal de dobra parcial via **Jetpack WindowManager** (`FoldingFeature`) combinado ao sensor físico de ângulo da dobradiça (`Sensor.TYPE_HINGE_ANGLE`):
+  - **Tela inteira parcialmente dobrada em paisagem (4 Quadrantes):** divide a interface exatamente na linha da dobradiça com **Capa do Álbum** (`ARGB_8888`) no quadrante superior esquerdo, **Letras Sincronizadas** com ajuste `±0.5s` no superior direito, **Lab de Áudio embutido** (com seletor persistente entre Espectrograma, Osciloscópio, Waveform Split, Goniômetro e Quad View) no inferior esquerdo e **Controles completos do Player** (waveform, specs Hi-Res, reprodução e volume adaptativo) no inferior direito.
+  - **Painel Flex da Samsung ativo:** quando o sistema ocupa a metade inferior com os controles de mídia da Samsung, a metade superior exibe um layout limpo exclusivamente com a **Capa do Álbum à esquerda** e a **Letra Sincronizada à direita**.
 
 ---
 
 ## ✨ Funcionalidades
 
 ### 🎵 Biblioteca, Fila e Playlists
-- **Visualização em Grade de Álbuns (Modo Persistente):** Botão dedicado no cabeçalho da Biblioteca (ao lado da pesquisa) para alternar entre a lista tradicional e uma grade adaptativa exibindo apenas as capas e títulos dos álbuns.
-  - O modo escolhido fica salvo entre sessões.
-  - Ao tocar em um álbum na grade, o app abre a lista completa de faixas daquele álbum; pressionar **Voltar** retorna diretamente à grade na mesma posição de rolagem.
-  - As capas da grade são decodificadas assincronamente na **resolução exata de pixels ocupados na tela** e mantidas em `LruCache` em memória para nitidez nativa sem desperdiçar RAM.
+- **5 Modos de Visualização Persistentes na Biblioteca:** Menu seletor dedicado no cabeçalho da Biblioteca (ao lado da busca) com o modo salvo entre sessões:
+  - **Lista agrupada:** visualização clássica organizada por artista e álbum.
+  - **Músicas individuais:** todas as faixas misturadas entre álbuns (no estilo de playlists), com capa, artista, álbum, duração, menu de contexto completo e botão rápido **Aleatório**.
+  - **Grade de álbuns:** grade adaptativa exibindo as capas e títulos dos álbuns decodificadas assincronamente na **resolução exata de pixels ocupados na tela** (`ARGB_8888`, `LruCache` adaptativo); tocar abre o álbum e **Voltar** retorna na mesma posição de rolagem.
+  - **Artistas:** grade de cards circulares de artistas com contagem de álbuns e músicas; tocar entra no artista e **Voltar** retorna à grade.
+  - **Pastas:** navegação pelas pastas reais do armazenamento com prévia de capa, contagem de faixas e botões diretos de Tocar/Aleatório dentro da pasta.
 - **Fila Interativa com Reordenação Livre (Drag & Drop):** Toque e segure qualquer faixa na Fila para arrastá-la livremente sobre as demais com animações fluidas e soltar na nova posição desejada.
 - **Área Dedicada e Gerenciamento Nativo de Playlists:** Crie e gerencie playlists persistidas em formato `.m3u` padrão, adicione músicas pelo menu de contexto e reproduza em 1 toque.
 - **Filtros e Busca Instantânea sem Acentos:** Filtragem e ordenação por artistas, álbuns, títulos, data e playlists com busca normalizada insensível a acentos e maiúsculas.
@@ -132,7 +138,7 @@ O projeto passa continuamente por auditorias de CPU, RAM, GPU, I/O e bytecode, m
 | Player | Biblioteca (Grade de Álbuns) | Letras em Foco | Fila de Reprodução |
 | :---: | :---: | :---: | :---: |
 | <img src="screenshots/player_tela_principal.jpg" alt="Player principal com capa expandida, waveform real, selo Hi-Res e barra flutuante" width="210" /> | <img src="screenshots/biblioteca_grade_albuns.jpg" alt="Biblioteca em grade de álbuns com mini-player expansível na barra inferior" width="210" /> | <img src="screenshots/letras_em_foco.jpg" alt="Letras sincronizadas em foco com capa reduzida no canto superior direito e ajuste de sincronia" width="210" /> | <img src="screenshots/fila_reproducao.jpg" alt="Fila de reprodução com reordenação por arraste e mini-player flutuante" width="210" /> |
-| Capa expandida, espectrograma real, selo Hi-Res (`24-bit • 44.1 kHz • FLAC`), botão **Letra** e barra flutuante | Grade persistente com capas na resolução nativa da tela e barra inferior expandida com mini-player | **Letras em foco** com capa reduzida no canto superior direito, destaque sincronizado e ajuste `±0.5s` | Reordenação livre por arraste (*drag & drop*) e mini-player flutuante translúcido |
+| Capa expandida, espectrograma real, selo Hi-Res (`24-bit • 48 kHz • FLAC`), tempo total, botão **Letra** e barra flutuante | Grade persistente com capas na resolução nativa da tela e barra inferior expandida com mini-player | **Letras em foco** com capa reduzida no canto superior direito, destaque sincronizado e ajuste `±0.5s` | Reordenação livre por arraste (*drag & drop*) e mini-player flutuante translúcido |
 
 ### Modo Celular Dobrável (Tela Aberta 50/50)
 
@@ -141,6 +147,14 @@ O projeto passa continuamente por auditorias de CPU, RAM, GPU, I/O e bytecode, m
 </p>
 
 *Divisão automática lado a lado em dispositivos dobráveis e tablets: grade de álbuns à esquerda e Player completo à direita.*
+
+### Modo Flex / Tabletop (Dobrável Parcialmente Dobrado — 4 Quadrantes)
+
+<p align="center">
+  <img src="screenshots/celular_dobravel_modo_flex.jpg" alt="Modo Flex 4 Quadrantes em celular dobrável parcialmente dobrado: capa e letras em cima, Lab de Áudio e controles do player embaixo" width="680" />
+</p>
+
+*Reconhecimento automático de dobra parcial em modo paisagem: capa do álbum e letras sincronizadas na metade superior; Lab de Áudio (Espectrograma, Osciloscópio, Waveform Split e Goniômetro) e controles completos do player na metade inferior.*
 
 ---
 
@@ -158,6 +172,14 @@ O aplicativo está traduzido para:
 - Russo (`ru`)
 
 Para adicionar ou editar uma tradução, edite o arquivo `strings.xml` na pasta correspondente dentro dos [recursos do app](src/main/res), como o arquivo em [Português Brasileiro](src/main/res/values-pt-rBR/strings.xml).
+
+---
+
+## ☕ Apoie o Projeto
+
+Se o **Semifusa** faz diferença na sua rotina musical e você quiser apoiar o desenvolvimento independente e futuras atualizações, considere pagar um café no Ko-fi:
+
+- **Ko-fi:** [https://ko-fi.com/felipelodbrock](https://ko-fi.com/felipelodbrock)
 
 ---
 

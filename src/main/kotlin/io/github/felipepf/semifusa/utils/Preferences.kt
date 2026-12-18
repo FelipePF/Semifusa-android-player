@@ -33,6 +33,17 @@ enum class AlbumCoverStyle {
     FULL,
 }
 
+enum class LibraryViewMode(
+    val labelRes: StringResource,
+    val descRes: StringResource,
+) {
+    GROUPED_LIST(Res.string.library_view_grouped, Res.string.library_view_grouped_desc),
+    FLAT_SONGS(Res.string.library_view_songs, Res.string.library_view_songs_desc),
+    ALBUM_GRID(Res.string.library_view_albums, Res.string.library_view_albums_desc),
+    ARTIST_GRID(Res.string.library_view_artists, Res.string.library_view_artists_desc),
+    FOLDER_LIST(Res.string.library_view_folders, Res.string.library_view_folders_desc),
+}
+
 enum class HeadsetButtonAction(val labelRes: StringResource) {
     PLAY_PAUSE(Res.string.headset_action_play_pause),
     NEXT_TRACK(Res.string.headset_action_next),
@@ -290,6 +301,26 @@ object Preferences {
         }
     )
 
+    val libraryViewMode = PreferenceContainer(
+        read = {
+            val saved = sharedPrefs?.getString("library_view_mode", null)
+            if (saved != null) {
+                LibraryViewMode.entries.firstOrNull { it.name.equals(saved, ignoreCase = true) }
+                    ?: LibraryViewMode.GROUPED_LIST
+            } else if (sharedPrefs?.getBoolean("library_album_grid_mode", false) == true) {
+                LibraryViewMode.ALBUM_GRID
+            } else {
+                LibraryViewMode.GROUPED_LIST
+            }
+        },
+        write = { value ->
+            sharedPrefs?.edit()
+                ?.putString("library_view_mode", value.name)
+                ?.putBoolean("library_album_grid_mode", value == LibraryViewMode.ALBUM_GRID)
+                ?.apply()
+        }
+    )
+
     val spatialAudioEnabled = PreferenceContainer(
         read = { sharedPrefs?.getBoolean("spatial_audio_enabled", false) ?: false },
         write = { value ->
@@ -499,6 +530,13 @@ object Preferences {
         read = { sharedPrefs?.getLong("last_update_check_ms", 0L) ?: 0L },
         write = { value ->
             sharedPrefs?.edit()?.putLong("last_update_check_ms", value)?.apply()
+        }
+    )
+
+    val flexAudioLabMode = PreferenceContainer(
+        read = { sharedPrefs?.getString("flex_audio_lab_mode", "SPECTROGRAM") ?: "SPECTROGRAM" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("flex_audio_lab_mode", value)?.apply()
         }
     )
 

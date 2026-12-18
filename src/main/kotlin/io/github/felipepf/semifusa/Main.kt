@@ -5,6 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -23,6 +27,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
 import io.github.felipepf.semifusa.audio.AudioOutputMonitor
 import io.github.felipepf.semifusa.audio.PlayerController
 import io.github.felipepf.semifusa.audio.Position
@@ -34,11 +42,14 @@ import io.github.felipepf.semifusa.data.SongQueue
 import io.github.felipepf.semifusa.data.toLibrary
 import io.github.felipepf.semifusa.ui.*
 import io.github.felipepf.semifusa.utils.AppUpdateManager
+import io.github.felipepf.semifusa.utils.FoldPosture
+import io.github.felipepf.semifusa.utils.LocalFoldPosture
 import io.github.felipepf.semifusa.utils.Preferences
 import io.github.felipepf.semifusa.utils.UpdateDownloadState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -234,9 +245,115 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val configuration = remember(currentLang) {
+            var windowFoldState by remember { mutableStateOf(FoldPosture()) }
+            var hingeAngleHalfOpen by remember { mutableStateOf(false) }
+
+            DisposableEffect(this@MainActivity) {
+                val activity = this@MainActivity
+                var windowJob: Job? = null
+                val sensorManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    activity.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+                } else {
+                    null
+                }
+                val hingeSensor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    sensorManager?.getDefaultSensor(Sensor.TYPE_HINGE_ANGLE)
+                } else {
+                    null
+                }
+                val hingeListener = if (hingeSensor != null) {
+                    object : SensorEventListener {
+                        override fun onSensorChanged(event: SensorEvent?) {
+                            val angle = event?.values?.firstOrNull() ?: return
+                            val next = when {
+                                angle in 45f..155f -> true
+                                angle < 30f || angle > 165f -> false
+                                else -> hingeAngleHalfOpen
+                            }
+                            if (next != hingeAngleHalfOpen) {
+                                hingeAngleHalfOpen = next
+                            }
+                        }
+                        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+                    }
+                } else {
+                    null
+                }
+
+                fun startFoldTracking() {
+                    if (windowJob?.isActive != true) {
+                        windowJob = cs.launch(Dispatchers.Main.immediate) {
+                            try {
+                                WindowInfoTracker.getOrCreate(activity)
+                                    .windowLayoutInfo(activity)
+                                    .collect { layoutInfo ->
+                                        val foldingFeature = layoutInfo.displayFeatures
+                                            .filterIsInstance<FoldingFeature>()
+                                            .firstOrNull()
+                                        val bounds = foldingFeature?.bounds
+                                        windowFoldState = if (foldingFeature != null && bounds != null) {
+                                            FoldPosture(
+                                                hasFoldingFeature = true,
+                                                isHalfOpened = foldingFeature.state == FoldingFeature.State.HALF_OPENED,
+                                                isHorizontalFold = foldingFeature.orientation == FoldingFeature.Orientation.HORIZONTAL,
+                                                hingeTopPx = bounds.top,
+                                                hingeBottomPx = bounds.bottom,
+                                                hingeLeftPx = bounds.left,
+                                                hingeRightPx = bounds.right,
+                                            )
+                                        } else {
+                                            FoldPosture()
+                                        }
+                                    }
+                            } catch (_: Throwable) {
+                                windowFoldState = FoldPosture()
+                            }
+                        }
+                    }
+                    if (hingeSensor != null && hingeListener != null) {
+                        try {
+                            sensorManager?.registerListener(hingeListener, hingeSensor, SensorManager.SENSOR_DELAY_NORMAL)
+                        } catch (_: Throwable) {
+                        }
+                    }
+                }
+
+                fun stopFoldTracking() {
+                    windowJob?.cancel()
+                    windowJob = null
+                    if (hingeListener != null) {
+                        try {
+                            sensorManager?.unregisterListener(hingeListener)
+                        } catch (_: Throwable) {
+                        }
+                    }
+                }
+
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_START -> startFoldTracking()
+                        Lifecycle.Event.ON_STOP -> stopFoldTracking()
+                        else -> {}
+                    }
+                }
+                activity.lifecycle.addObserver(observer)
+                if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    startFoldTracking()
+                }
+                onDispose {
+                    activity.lifecycle.removeObserver(observer)
+                    stopFoldTracking()
+                }
+            }
+
+            val foldPosture = remember(windowFoldState, hingeAngleHalfOpen) {
+                windowFoldState.copy(isHingeAngleHalfOpen = hingeAngleHalfOpen)
+            }
+
+            val baseConfig = LocalConfiguration.current
+            val configuration = remember(baseConfig, currentLang) {
                 val locale = if (currentLang.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(currentLang)
-                Configuration(resources.configuration).apply {
+                Configuration(baseConfig).apply {
                     setLocale(locale)
                     setLayoutDirection(locale)
                 }
@@ -246,6 +363,7 @@ class MainActivity : ComponentActivity() {
                 LocalConfiguration provides configuration,
                 playerController provides AppState.player,
                 LocalAppearanceSettings provides systemAppearance,
+                LocalFoldPosture provides foldPosture,
             ) {
                 MaterialTheme(
                     colorScheme = SemifusaTheme.getDefaultScheme(),

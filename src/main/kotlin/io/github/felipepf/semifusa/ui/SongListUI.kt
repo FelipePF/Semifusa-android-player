@@ -4,26 +4,38 @@ import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateTo
 import androidx.compose.animation.core.copy
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.felipepf.semifusa.data.Album
+import io.github.felipepf.semifusa.data.Artist
 import io.github.felipepf.semifusa.data.Song
 import io.github.felipepf.semifusa.data.SongListItem
 import io.github.felipepf.semifusa.data.SongQueueController
+import io.github.felipepf.semifusa.generated.resources.*
 import io.github.felipepf.semifusa.playerController
 import io.github.felipepf.semifusa.utils.Preferences
+import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
@@ -316,6 +328,418 @@ private suspend fun resumableScroll(
             state.animateScrollToItem(targetIndex, targetOffset)
         } catch (_: Exception) {
             state.scrollToItem(targetIndex, targetOffset)
+        }
+    }
+}
+
+@Composable
+fun FlatSongListUI(
+    songs: List<Song>,
+    maxTrackNumber: Int?,
+    state: LazyListState,
+    controller: SongQueueController,
+    contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 128.dp),
+) {
+    val showTrackDurationPref by Preferences.showTrackDuration.state
+    val keys = remember(songs) {
+        val counter = HashMap<String, Int>(songs.size)
+        ArrayList<String>(songs.size).apply {
+            for (song in songs) {
+                val baseKey = "flat:${song.file}"
+                val count = (counter[baseKey] ?: 0) + 1
+                counter[baseKey] = count
+                add("$baseKey#$count")
+            }
+        }
+    }
+
+    LazyColumn(
+        state = state,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+    ) {
+        if (songs.isNotEmpty()) {
+            item(key = "flat_songs_header", contentType = 0) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.playlist_songs_count, songs.size),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FilledTonalButton(
+                        onClick = { controller.playSongs(songs, null, shuffle = true) },
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.height(34.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Shuffle,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(Res.string.library_shuffle_all),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        }
+        itemsIndexed(
+            items = songs,
+            key = { index, _ -> keys[index] },
+            contentType = { _, _ -> 1 },
+        ) { _, song ->
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 3.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
+            ) {
+                SongRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    maxTrackNumber = maxTrackNumber,
+                    item = SongListItem.SongListItem(song),
+                    showTrackNumber = false,
+                    showAlbumInfo = true,
+                    showArtistInfo = true,
+                    showAlbumCover = true,
+                    controller = controller,
+                    showTrackNumberPref = false,
+                    showTrackDurationPref = showTrackDurationPref,
+                    onPlay = { shuffle ->
+                        controller.playSongs(songs, song, shuffle = shuffle ?: false)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ArtistGridUI(
+    artists: List<Artist>,
+    songsByArtist: Map<Artist, List<Song>>,
+    state: LazyGridState,
+    onArtistClick: (Artist) -> Unit,
+    contentPadding: PaddingValues = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 128.dp),
+) {
+    val keys = remember(artists) {
+        val counter = HashMap<String, Int>(artists.size)
+        ArrayList<String>(artists.size).apply {
+            for (artist in artists) {
+                val baseKey = "artist:${artist.name}"
+                val count = (counter[baseKey] ?: 0) + 1
+                counter[baseKey] = count
+                add("$baseKey#$count")
+            }
+        }
+    }
+    val albumCountByArtist = remember(artists, songsByArtist) {
+        HashMap<Artist, Int>(artists.size).apply {
+            for (artist in artists) {
+                val artistSongs = songsByArtist[artist].orEmpty()
+                val uniqueAlbums = HashSet<Any>()
+                for (song in artistSongs) {
+                    uniqueAlbums.add(song.album.uniqueKey)
+                }
+                put(artist, uniqueAlbums.size)
+            }
+        }
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(150.dp),
+        state = state,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+    ) {
+        itemsIndexed(artists, key = { index, _ -> keys[index] }) { _, artist ->
+            val artistSongs = songsByArtist[artist].orEmpty()
+            val previewSong = remember(artistSongs) {
+                artistSongs.firstOrNull { it.cover != null } ?: artistSongs.firstOrNull()
+            }
+            val albumCount = albumCountByArtist[artist] ?: 0
+            Surface(
+                onClick = { onArtistClick(artist) },
+                color = Color.Transparent,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.padding(4.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    AlbumCover(
+                        previewSong?.cover,
+                        Modifier.fillMaxWidth(),
+                        CircleShape,
+                        elevation = 0.dp,
+                        fullResolutionSource = previewSong,
+                        matchScreenPixels = true,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    SingleLineText(
+                        artist.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    SingleLineText(
+                        stringResource(Res.string.library_artist_stats, albumCount, artistSongs.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Immutable
+private data class LibraryFolderEntry(
+    val path: String,
+    val name: String,
+    val parentHint: String,
+    val songs: List<Song>,
+    val previewSong: Song?,
+)
+
+@Composable
+fun FolderListUI(
+    songs: List<Song>,
+    maxTrackNumber: Int?,
+    selectedFolderPath: String?,
+    onSelectFolder: (String?) -> Unit,
+    folderListState: LazyListState,
+    folderSongsState: LazyListState,
+    controller: SongQueueController,
+    contentPadding: PaddingValues = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 128.dp),
+) {
+    val rootLabel = stringResource(Res.string.library_folder_root)
+    val showTrackDurationPref by Preferences.showTrackDuration.state
+
+    val folders = remember(songs, rootLabel) {
+        val grouped = LinkedHashMap<String, MutableList<Song>>()
+        for (song in songs) {
+            val parent = song.file.parent
+            val key = parent?.toString().orEmpty()
+            grouped.getOrPut(key) { ArrayList() }.add(song)
+        }
+        grouped.entries.map { (pathStr, folderSongs) ->
+            val parentPath = folderSongs.first().file.parent
+            val folderName = parentPath?.fileName?.toString()?.takeIf { it.isNotBlank() } ?: rootLabel
+            val rawHint = parentPath?.parent?.toString().orEmpty()
+                .removePrefix("/storage/emulated/0/")
+                .removePrefix("/storage/emulated/0")
+                .trimStart('/')
+            LibraryFolderEntry(
+                path = pathStr,
+                name = folderName,
+                parentHint = rawHint,
+                songs = folderSongs,
+                previewSong = folderSongs.firstOrNull { it.cover != null } ?: folderSongs.firstOrNull(),
+            )
+        }.sortedBy { it.name.lowercase() }
+    }
+
+    val activeFolder = remember(folders, selectedFolderPath) {
+        if (selectedFolderPath == null) null else folders.firstOrNull { it.path == selectedFolderPath }
+    }
+
+    if (activeFolder == null) {
+        LazyColumn(
+            state = folderListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(folders, key = { "folder:${it.path}" }) { folder ->
+                Surface(
+                    onClick = { onSelectFolder(folder.path) },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (folder.previewSong?.cover != null) {
+                            AlbumCover(
+                                folder.previewSong.cover,
+                                Modifier.size(48.dp),
+                                RoundedCornerShape(10.dp),
+                                elevation = 0.dp,
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .background(
+                                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                        RoundedCornerShape(10.dp),
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Folder,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            SingleLineText(
+                                text = folder.name,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            val subtitle = if (folder.parentHint.isNotEmpty()) {
+                                "${stringResource(Res.string.playlist_songs_count, folder.songs.size)} • ${folder.parentHint}"
+                            } else {
+                                stringResource(Res.string.playlist_songs_count, folder.songs.size)
+                            }
+                            SingleLineText(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    } else {
+        val folderSongKeys = remember(activeFolder) {
+            val counter = HashMap<String, Int>(activeFolder.songs.size)
+            ArrayList<String>(activeFolder.songs.size).apply {
+                for (song in activeFolder.songs) {
+                    val baseKey = "fsong:${song.file}"
+                    val count = (counter[baseKey] ?: 0) + 1
+                    counter[baseKey] = count
+                    add("$baseKey#$count")
+                }
+            }
+        }
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                IconButton(
+                    onClick = { onSelectFolder(null) },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(Res.string.action_close),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    SingleLineText(
+                        text = activeFolder.name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    )
+                    SingleLineText(
+                        text = stringResource(Res.string.playlist_songs_count, activeFolder.songs.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(
+                    onClick = { controller.playSongs(activeFolder.songs, null, shuffle = true) },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Shuffle,
+                        contentDescription = stringResource(Res.string.library_shuffle_all),
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                IconButton(
+                    onClick = { controller.playSongs(activeFolder.songs, activeFolder.songs.first(), shuffle = false) },
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = stringResource(Res.string.action_play),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
+            LazyColumn(
+                state = folderSongsState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = contentPadding,
+            ) {
+                itemsIndexed(
+                    items = activeFolder.songs,
+                    key = { index, _ -> folderSongKeys[index] },
+                ) { _, song ->
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 3.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f),
+                    ) {
+                        SongRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            maxTrackNumber = maxTrackNumber,
+                            item = SongListItem.SongListItem(song),
+                            showTrackNumber = false,
+                            showAlbumInfo = true,
+                            showArtistInfo = true,
+                            showAlbumCover = true,
+                            controller = controller,
+                            showTrackNumberPref = false,
+                            showTrackDurationPref = showTrackDurationPref,
+                            onPlay = { shuffle ->
+                                controller.playSongs(activeFolder.songs, song, shuffle = shuffle ?: false)
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }
