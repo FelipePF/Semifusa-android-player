@@ -35,7 +35,9 @@ import io.github.felipepf.semifusa.audio.PlayerController
 import io.github.felipepf.semifusa.data.*
 import io.github.felipepf.semifusa.generated.resources.*
 import io.github.felipepf.semifusa.utils.Preferences
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import java.nio.file.Paths
 import java.time.LocalDate
@@ -67,8 +69,33 @@ fun StatsWindow(
     }
 
     val locale = remember { Locale.getDefault() }
-    val summary = remember(selectedPeriod, statsVersion, locale) {
-        ListeningStatsManager.computeSummary(selectedPeriod, locale)
+    val summaryState = produceState<ListeningStatsSummary?>(
+        initialValue = null,
+        key1 = selectedPeriod,
+        key2 = statsVersion,
+        key3 = locale,
+    ) {
+        value = withContext(Dispatchers.Default) {
+            ListeningStatsManager.computeSummary(selectedPeriod, locale)
+        }
+    }
+    val summary = summaryState.value ?: remember(selectedPeriod) {
+        ListeningStatsSummary(
+            period = selectedPeriod,
+            totalDurationMs = 0L,
+            totalPlays = 0,
+            uniqueSongs = 0,
+            uniqueArtists = 0,
+            activeDays = 0,
+            dailyAverageMs = 0L,
+            currentStreakDays = 0,
+            peakHour = null,
+            favoriteDayPart = null,
+            activityBuckets = emptyList(),
+            topArtists = emptyList(),
+            topSongs = emptyList(),
+            topAlbums = emptyList(),
+        )
     }
 
     // Direct O(1) lookup via Library.songsByKey only for the ~20 displayed items (avoids allocating full-library maps)

@@ -218,7 +218,9 @@ object OnlineLyricsRepository {
     }
 
     fun peekCached(song: Song): ResolvedSongLyrics {
-        val record = readDiskRecord(song)
+        // Strictly memory-only lookup so UI composition / Main Thread never touches SHA-256 or disk I/O
+        val cached = memoryCache[song.uniqueKey]
+        val record = if (cached != null && cached !== EMPTY_DISK_RECORD) cached else null
         val offset = record?.offsetMs ?: 0
         val useCache = record?.rawLyrics != null && (record.isExplicitLink || song.lyrics == null)
         val effectiveBase = if (useCache) Lyrics.of(record?.rawLyrics) else song.lyrics

@@ -24,7 +24,8 @@ enum class ParametricEqFilterType(val id: Int) {
 enum class SpatialAudioMode(val id: Int) {
     STEAM_AUDIO_HRTF(0),
     WIDE_SOUNDSTAGE(1),
-    STUDIO_MONITORS(2);
+    STUDIO_MONITORS(2),
+    DOLBY_ATMOS(3);
 
     companion object {
         fun fromId(id: Int): SpatialAudioMode = entries.firstOrNull { it.id == id } ?: STEAM_AUDIO_HRTF
@@ -152,6 +153,7 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     private var lastSampleRate: Int = 48000
 
     private var currentPreampLinear: Double = 1.0
+    @Volatile
     private var targetPreampLinear: Double = 1.0
 
     // Pre-allocated L1-cache-friendly block buffers (512 stereo frames = 8 KB total)
@@ -306,6 +308,9 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
     }
 
     private fun updateSpatialCoefficientsIfNeeded(sampleRate: Int, mode: SpatialAudioMode, strength: Float) {
+        if (mode == SpatialAudioMode.DOLBY_ATMOS) {
+            return
+        }
         if (sampleRate == lastSpatialSampleRate && mode == lastSpatialMode && strength == lastSpatialStrength) {
             return
         }
@@ -317,12 +322,14 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
             SpatialAudioMode.STEAM_AUDIO_HRTF -> (0.00028 * sampleRate).toInt().coerceIn(6, 48)
             SpatialAudioMode.WIDE_SOUNDSTAGE -> (0.00038 * sampleRate).toInt().coerceIn(8, 64)
             SpatialAudioMode.STUDIO_MONITORS -> (0.00024 * sampleRate).toInt().coerceIn(5, 40)
+            SpatialAudioMode.DOLBY_ATMOS -> 0
         }
 
         val cutoffHz = when (mode) {
             SpatialAudioMode.STEAM_AUDIO_HRTF -> 1100.0
             SpatialAudioMode.WIDE_SOUNDSTAGE -> 1600.0
             SpatialAudioMode.STUDIO_MONITORS -> 950.0
+            SpatialAudioMode.DOLBY_ATMOS -> 1100.0
         }
         val rc = 1.0 / (2.0 * Math.PI * cutoffHz)
         val dt = 1.0 / sampleRate
@@ -333,6 +340,7 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
             SpatialAudioMode.STEAM_AUDIO_HRTF -> 0.38 * str
             SpatialAudioMode.WIDE_SOUNDSTAGE -> 0.26 * str
             SpatialAudioMode.STUDIO_MONITORS -> 0.44 * str
+            SpatialAudioMode.DOLBY_ATMOS -> 0.0
         }
         cachedDirectGain = 1.0 - (cachedCrossGain * 0.42)
 
@@ -340,6 +348,7 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
             SpatialAudioMode.STEAM_AUDIO_HRTF -> 1.08 + (0.15 * str)
             SpatialAudioMode.WIDE_SOUNDSTAGE -> 1.18 + (0.28 * str)
             SpatialAudioMode.STUDIO_MONITORS -> 1.02
+            SpatialAudioMode.DOLBY_ATMOS -> 1.0
         }
     }
 
@@ -358,7 +367,10 @@ class ParametricEqAudioProcessor : BaseAudioProcessor() {
         val eqActive = isEnabled && (activeBandCount > 0 ||
             abs(targetPreampLinear - 1.0) > 1e-4 ||
             abs(currentPreampLinear - 1.0) > 1e-4)
-        val spatialActive = isSpatialEnabled && spatialStrength > 0.01f && channels == 2
+        val spatialActive = isSpatialEnabled &&
+            spatialMode != SpatialAudioMode.DOLBY_ATMOS &&
+            spatialStrength > 0.01f &&
+            channels == 2
         val monoActive = isMonoEnabled && channels == 2
         val labActive = isLabCapturing
 

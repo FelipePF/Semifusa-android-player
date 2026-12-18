@@ -242,7 +242,7 @@
     <string name="settings_peq_type_low_pass">Low Pass</string>
     <string name="settings_peq_type_high_pass">High Pass</string>
 
-    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets">Widgets &amp; Pop-ups</string>
     <string name="settings_widgets_desc">Aussehen und Optionen des Startbildschirm-Widgets anpassen</string>
     <string name="widget_preview_title">Live-Vorschau</string>
     <string name="widget_preview_hint">So sieht das Widget auf Ihrem Startbildschirm aus</string>

@@ -138,10 +138,9 @@ fun AppUpdateDialog(
                     val notes = release.releaseNotes.ifBlank {
                         stringResource(Res.string.update_no_release_notes)
                     }
-                    Text(
-                        text = notes,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    MarkdownReleaseNotes(
+                        markdown = notes,
+                        compact = false,
                         modifier = Modifier
                             .verticalScroll(rememberScrollState())
                             .padding(14.dp)

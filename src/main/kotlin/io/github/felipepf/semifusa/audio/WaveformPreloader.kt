@@ -10,6 +10,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 private val logger = KotlinLogging.logger {}
 
@@ -31,6 +32,8 @@ object WaveformPreloader {
 
         preloadJob?.cancel()
         preloadJob = scope.launch(Dispatchers.Default) {
+            // Brief startup grace window so background waveform extraction never competes with cold-start rendering
+            delay(3500L)
             val ctx = AppContextHolder.appContext ?: return@launch
             isRunningFlag.set(true)
 
@@ -44,34 +47,36 @@ object WaveformPreloader {
 
                 logger.info { "Starting background waveform preload for ${missingSongs.size} songs (${songs.size - missingSongs.size} already cached)" }
                 val total = missingSongs.size
-                var done = 0
+                val nextIndex = AtomicInteger(0)
+                val doneCount = AtomicInteger(0)
                 progressFlow.value = PreloadProgress(total = total, processed = 0, isRunning = true)
 
-                // Decode up to 2 tracks concurrently (or 1 when Battery Saver is active)
+                // Fixed pool of 1-2 workers pulling via AtomicInteger (eliminates N upfront coroutine Job allocations)
                 val powerManager = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager
                 val parallelism = if (powerManager?.isPowerSaveMode == true) 1 else 2
-                val dispatcher = Dispatchers.Default.limitedParallelism(parallelism)
 
                 coroutineScope {
-                    for (song in missingSongs) {
-                        if (!isActive || !Preferences.realWaveform.get()) break
-                        launch(dispatcher) {
-                            if (!WaveformCache.has(song)) {
-                                val real = WaveformExtractor.extract(ctx, song) {
-                                    !isActive || !Preferences.realWaveform.get()
+                    repeat(parallelism) {
+                        launch(Dispatchers.Default) {
+                            while (isActive && Preferences.realWaveform.get()) {
+                                val idx = nextIndex.getAndIncrement()
+                                if (idx >= total) break
+                                val song = missingSongs[idx]
+                                if (!WaveformCache.has(song)) {
+                                    val real = WaveformExtractor.extract(ctx, song) {
+                                        !isActive || !Preferences.realWaveform.get()
+                                    }
+                                    if (real != null && isActive) {
+                                        WaveformCache.put(song, real)
+                                    }
                                 }
-                                if (real != null && isActive) {
-                                    WaveformCache.put(song, real)
-                                }
-                            }
-                            synchronized(this@WaveformPreloader) {
-                                done++
-                                progressFlow.value = PreloadProgress(total = total, processed = done, isRunning = true)
+                                val completed = doneCount.incrementAndGet()
+                                progressFlow.value = PreloadProgress(total = total, processed = completed, isRunning = true)
                             }
                         }
                     }
                 }
-                logger.info { "Background waveform preload finished: $done/$total songs processed" }
+                logger.info { "Background waveform preload finished: ${doneCount.get()}/$total songs processed" }
             } catch (e: CancellationException) {
                 logger.debug { "Waveform preload cancelled" }
             } catch (e: Exception) {

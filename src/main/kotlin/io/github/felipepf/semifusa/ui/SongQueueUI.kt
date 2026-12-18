@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -325,7 +327,7 @@ private fun ReorderableQueueList(
                     itemKey = item.id,
                     isBeingDragged = isBeingDragged,
                     isCurrentSong = isCurrentSong,
-                    dragOffsetY = if (isBeingDragged) dragOffsetY else 0f,
+                    dragOffsetYProvider = { if (isBeingDragged) dragOffsetY else 0f },
                     canRemove = queueEntries.size > 1,
                     onItemClick = {
                         if (draggedIndex == null) {
@@ -350,7 +352,7 @@ private fun LazyItemScope.QueueSongRowItem(
     itemKey: String,
     isBeingDragged: Boolean,
     isCurrentSong: Boolean,
-    dragOffsetY: Float,
+    dragOffsetYProvider: () -> Float,
     canRemove: Boolean,
     onItemClick: () -> Unit,
     onStartDrag: () -> Unit,
@@ -415,38 +417,46 @@ private fun LazyItemScope.QueueSongRowItem(
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
                     } else {
-                        userPlaylists.forEach { pl ->
-                            Surface(
-                                onClick = {
-                                    PlaylistManager.addSongToPlaylist(pl, song)
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.toast_added_to_playlist, pl.name),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    showSelectPlaylistDialog = false
-                                },
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 300.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            userPlaylists.forEach { pl ->
+                                Surface(
+                                    onClick = {
+                                        PlaylistManager.addSongToPlaylist(pl, song)
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.toast_added_to_playlist, pl.name),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        showSelectPlaylistDialog = false
+                                    },
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = pl.name,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            text = pl.name,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -480,9 +490,8 @@ private fun LazyItemScope.QueueSongRowItem(
                 TextButton(
                     onClick = {
                         if (newPlaylistName.isNotBlank()) {
-                            val created = PlaylistManager.createPlaylist(newPlaylistName.trim())
+                            val created = PlaylistManager.createPlaylistWithSong(newPlaylistName.trim(), song)
                             if (created != null) {
-                                PlaylistManager.addSongToPlaylist(created, song)
                                 Toast.makeText(
                                     context,
                                     context.getString(R.string.toast_added_to_playlist, created.name),
@@ -511,7 +520,7 @@ private fun LazyItemScope.QueueSongRowItem(
             .zIndex(if (isBeingDragged) 10f else 0f)
             .graphicsLayer {
                 if (isBeingDragged) {
-                    translationY = dragOffsetY
+                    translationY = dragOffsetYProvider()
                     scaleX = 1.025f
                     scaleY = 1.025f
                 }
@@ -624,10 +633,11 @@ private fun LazyItemScope.QueueSongRowItem(
                         modifier = Modifier.size(18.dp)
                     )
                 }
-                DropdownMenu(
-                    expanded = showMenu,
-                    onDismissRequest = { showMenu = false }
-                ) {
+                if (showMenu) {
+                    DropdownMenu(
+                        expanded = true,
+                        onDismissRequest = { showMenu = false }
+                    ) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.action_shuffle_from_here)) },
                         leadingIcon = { Icon(Icons.Default.Shuffle, null) },
@@ -677,6 +687,7 @@ private fun LazyItemScope.QueueSongRowItem(
                                 onRemove()
                             }
                         )
+                    }
                     }
                 }
             }

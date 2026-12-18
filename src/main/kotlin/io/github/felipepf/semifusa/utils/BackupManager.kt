@@ -91,14 +91,13 @@ object BackupManager {
                 put("listeningStatsTsv", statsTsv)
             }
 
-            val payload = root.toString(2).toByteArray(StandardCharsets.UTF_8)
             val outputStream = context.contentResolver.openOutputStream(uri, "wt")
                 ?: context.contentResolver.openOutputStream(uri)
                 ?: throw IllegalStateException("Unable to open output stream")
 
-            outputStream.use { out ->
-                out.write(payload)
-                out.flush()
+            outputStream.bufferedWriter(StandardCharsets.UTF_8).use { writer ->
+                writer.write(root.toString(2))
+                writer.flush()
             }
 
             BackupPreview(

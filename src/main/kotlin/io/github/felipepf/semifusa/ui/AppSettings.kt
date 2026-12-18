@@ -45,8 +45,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.felipepf.semifusa.R
 import io.github.felipepf.semifusa.audio.AudioOutputMonitor
+import io.github.felipepf.semifusa.audio.DolbyAtmosDetector
+import io.github.felipepf.semifusa.audio.PlayerController
+import io.github.felipepf.semifusa.audio.SpatialAudioMode
 import io.github.felipepf.semifusa.audio.WaveformPreloader
 import io.github.felipepf.semifusa.data.LibraryCache
 import io.github.felipepf.semifusa.data.ListeningStatsManager
@@ -1469,12 +1475,90 @@ fun AppSettingsWindow(close: () -> Unit) {
 
                                 SectionHeader(stringResource(Res.string.settings_in_ear_spatial_title))
 
+                                val lifecycleOwner = LocalLifecycleOwner.current
+                                var dolbyStatus by remember(context) {
+                                    mutableStateOf(
+                                        io.github.felipepf.semifusa.audio.SystemSpatialStatus(
+                                            isSupported = false,
+                                            hasDolbyHardware = false,
+                                            hasNativeSpatializer = false,
+                                            isSystemActive = null,
+                                        )
+                                    )
+                                }
+                                var dolbyLoaded by remember(context) { mutableStateOf(false) }
+                                val refreshDolbyStatusAsync = remember(context, cs) {
+                                    {
+                                        cs.launch(Dispatchers.IO) {
+                                            val latest = DolbyAtmosDetector.detect(context)
+                                            withContext(Dispatchers.Main) {
+                                                dolbyStatus = latest
+                                                dolbyLoaded = true
+                                            }
+                                        }
+                                        Unit
+                                    }
+                                }
+                                val refreshDolbyStatus = remember(context) {
+                                    {
+                                        DolbyAtmosDetector.detect(context).also { latest ->
+                                            dolbyStatus = latest
+                                            dolbyLoaded = true
+                                        }
+                                    }
+                                }
+                                LaunchedEffect(context) {
+                                    refreshDolbyStatusAsync()
+                                }
+                                DisposableEffect(lifecycleOwner, context) {
+                                    val observer = LifecycleEventObserver { _, event ->
+                                        if (event == Lifecycle.Event.ON_RESUME) {
+                                            refreshDolbyStatusAsync()
+                                        }
+                                    }
+                                    lifecycleOwner.lifecycle.addObserver(observer)
+                                    val stopObservingDolby = DolbyAtmosDetector.observeChanges(context) { latest ->
+                                        dolbyStatus = latest
+                                        dolbyLoaded = true
+                                    }
+                                    onDispose {
+                                        lifecycleOwner.lifecycle.removeObserver(observer)
+                                        stopObservingDolby()
+                                    }
+                                }
+                                val isDolbySystemActive = dolbyStatus.isSupported && dolbyStatus.isSystemActive == true
+                                LaunchedEffect(dolbyLoaded, dolbyStatus.isSupported, isDolbySystemActive, spatialAudioMode, spatialAudioEnabled) {
+                                    if (!dolbyLoaded) return@LaunchedEffect
+                                    if (!dolbyStatus.isSupported && spatialAudioMode == SpatialAudioMode.DOLBY_ATMOS.id) {
+                                        Preferences.spatialAudioMode.set(SpatialAudioMode.STEAM_AUDIO_HRTF.id)
+                                    } else if (isDolbySystemActive) {
+                                        if (spatialAudioMode != SpatialAudioMode.DOLBY_ATMOS.id) {
+                                            Preferences.spatialAudioMode.set(SpatialAudioMode.DOLBY_ATMOS.id)
+                                        }
+                                        if (!spatialAudioEnabled) {
+                                            Preferences.spatialAudioEnabled.set(true)
+                                        }
+                                    }
+                                }
+
                                 // Spatial Audio Toggle
+                                val effectiveSpatialEnabled = spatialAudioEnabled || isDolbySystemActive
                                 Surface(
                                     color = Color.Transparent,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable { Preferences.spatialAudioEnabled.set(!spatialAudioEnabled) }
+                                        .clickable {
+                                            val latest = refreshDolbyStatus()
+                                            val latestDolbyOn = latest.isSupported && latest.isSystemActive == true
+                                            if (latestDolbyOn) {
+                                                Preferences.spatialAudioMode.set(SpatialAudioMode.DOLBY_ATMOS.id)
+                                                if (!spatialAudioEnabled) {
+                                                    Preferences.spatialAudioEnabled.set(true)
+                                                }
+                                            } else {
+                                                Preferences.spatialAudioEnabled.set(!spatialAudioEnabled)
+                                            }
+                                        }
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -1487,7 +1571,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             modifier = Modifier
                                                 .size(40.dp)
                                                 .background(
-                                                    color = if (spatialAudioEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                                    color = if (effectiveSpatialEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                                     shape = CircleShape
                                                 ),
                                             contentAlignment = Alignment.Center
@@ -1495,7 +1579,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             Icon(
                                                 imageVector = Icons.Default.SpatialAudio,
                                                 contentDescription = null,
-                                                tint = if (spatialAudioEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = if (effectiveSpatialEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
@@ -1508,15 +1592,28 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             )
                                             Spacer(Modifier.height(2.dp))
                                             Text(
-                                                text = stringResource(Res.string.settings_in_ear_spatial_desc),
+                                                text = stringResource(
+                                                    if (isDolbySystemActive) Res.string.settings_spatial_dolby_toggle_locked
+                                                    else Res.string.settings_in_ear_spatial_desc
+                                                ),
                                                 style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = if (isDolbySystemActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
 
                                         Switch(
-                                            checked = spatialAudioEnabled,
-                                            onCheckedChange = { Preferences.spatialAudioEnabled.set(it) }
+                                            checked = effectiveSpatialEnabled,
+                                            enabled = !isDolbySystemActive,
+                                            onCheckedChange = { enabled ->
+                                                val latest = refreshDolbyStatus()
+                                                val latestDolbyOn = latest.isSupported && latest.isSystemActive == true
+                                                if (latestDolbyOn) {
+                                                    Preferences.spatialAudioMode.set(SpatialAudioMode.DOLBY_ATMOS.id)
+                                                    Preferences.spatialAudioEnabled.set(true)
+                                                } else {
+                                                    Preferences.spatialAudioEnabled.set(enabled)
+                                                }
+                                            }
                                         )
                                     }
                                 }
@@ -1536,7 +1633,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     )
                                 }
 
-                                AnimatedVisibility(visible = spatialAudioEnabled) {
+                                AnimatedVisibility(visible = effectiveSpatialEnabled) {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1552,14 +1649,25 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         )
 
                                         modes.forEach { (id, titleRes, descRes) ->
-                                            val isSelected = spatialAudioMode == id
+                                            val modeEnabled = !isDolbySystemActive
+                                            val isSelected = spatialAudioMode == id && modeEnabled
+                                            val onSelectInternalMode = {
+                                                val latest = refreshDolbyStatus()
+                                                if (latest.isSupported && latest.isSystemActive == true) {
+                                                    Preferences.spatialAudioMode.set(SpatialAudioMode.DOLBY_ATMOS.id)
+                                                } else {
+                                                    Preferences.spatialAudioMode.set(id)
+                                                }
+                                            }
                                             Surface(
-                                                onClick = { Preferences.spatialAudioMode.set(id) },
+                                                onClick = onSelectInternalMode,
+                                                enabled = modeEnabled,
                                                 color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else Color.Transparent,
                                                 shape = RoundedCornerShape(12.dp),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                    .alpha(if (modeEnabled) 1f else 0.45f),
                                                 border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null
                                             ) {
                                                 Row(
@@ -1571,13 +1679,18 @@ fun AppSettingsWindow(close: () -> Unit) {
                                                 ) {
                                                     RadioButton(
                                                         selected = isSelected,
-                                                        onClick = { Preferences.spatialAudioMode.set(id) }
+                                                        enabled = modeEnabled,
+                                                        onClick = onSelectInternalMode
                                                     )
                                                     Column(modifier = Modifier.weight(1f)) {
                                                         Text(
                                                             text = stringResource(titleRes),
                                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium),
-                                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                            color = when {
+                                                                !modeEnabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                                                                isSelected -> MaterialTheme.colorScheme.primary
+                                                                else -> MaterialTheme.colorScheme.onSurface
+                                                            }
                                                         )
                                                         Spacer(Modifier.height(2.dp))
                                                         Text(
@@ -1590,48 +1703,272 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             }
                                         }
 
-                                        Spacer(Modifier.height(14.dp))
-
-                                        // Strength Slider
-                                        Column(
+                                        // 4th Mode: Dolby Atmos / System Spatial Audio
+                                        val isDolbySelected = (spatialAudioMode == SpatialAudioMode.DOLBY_ATMOS.id || isDolbySystemActive) && dolbyStatus.isSupported
+                                        val onSelectDolby = {
+                                            val latest = refreshDolbyStatus()
+                                            if (latest.isSupported) {
+                                                Preferences.spatialAudioMode.set(SpatialAudioMode.DOLBY_ATMOS.id)
+                                            }
+                                        }
+                                        Surface(
+                                            onClick = onSelectDolby,
+                                            enabled = dolbyStatus.isSupported,
+                                            color = if (isDolbySelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f) else Color.Transparent,
+                                            shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 24.dp, vertical = 6.dp)
+                                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                                .alpha(if (dolbyStatus.isSupported) 1f else 0.45f),
+                                            border = if (isDolbySelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null
                                         ) {
                                             Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(16.dp)
                                             ) {
-                                                Text(
-                                                    text = stringResource(Res.string.settings_spatial_strength),
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                                RadioButton(
+                                                    selected = isDolbySelected,
+                                                    enabled = dolbyStatus.isSupported,
+                                                    onClick = onSelectDolby
                                                 )
-                                                val intensityLabel = when {
-                                                    spatialAudioStrength <= 0.45f -> stringResource(Res.string.settings_spatial_subtle)
-                                                    spatialAudioStrength <= 0.78f -> stringResource(Res.string.settings_spatial_balanced)
-                                                    else -> stringResource(Res.string.settings_spatial_immersive)
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(Res.string.settings_spatial_mode_dolby),
+                                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                                fontWeight = if (isDolbySelected) FontWeight.Bold else FontWeight.Medium
+                                                            ),
+                                                            color = when {
+                                                                !dolbyStatus.isSupported -> MaterialTheme.colorScheme.onSurfaceVariant
+                                                                isDolbySelected -> MaterialTheme.colorScheme.primary
+                                                                else -> MaterialTheme.colorScheme.onSurface
+                                                            }
+                                                        )
+                                                        if (dolbyStatus.isSupported) {
+                                                            val (badgeLabelRes, badgeBg, badgeFg) = when (dolbyStatus.isSystemActive) {
+                                                                true -> Triple(
+                                                                    Res.string.settings_spatial_dolby_status_on,
+                                                                    Color(0xFF2E7D32).copy(alpha = 0.2f),
+                                                                    Color(0xFF4CAF50)
+                                                                )
+                                                                false -> Triple(
+                                                                    Res.string.settings_spatial_dolby_status_off,
+                                                                    MaterialTheme.colorScheme.surfaceVariant,
+                                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                                )
+                                                                null -> Triple(
+                                                                    Res.string.settings_spatial_dolby_status_ready,
+                                                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                                                                    MaterialTheme.colorScheme.primary
+                                                                )
+                                                            }
+                                                            Surface(
+                                                                color = badgeBg,
+                                                                shape = RoundedCornerShape(6.dp)
+                                                            ) {
+                                                                Text(
+                                                                    text = stringResource(badgeLabelRes),
+                                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                                    color = badgeFg,
+                                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                                )
+                                                            }
+                                                        }
+                                                    }
+                                                    Spacer(Modifier.height(2.dp))
+                                                    Text(
+                                                        text = stringResource(
+                                                            if (dolbyStatus.isSupported) Res.string.settings_spatial_mode_dolby_desc
+                                                            else Res.string.settings_spatial_mode_dolby_incompatible
+                                                        ),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
                                                 }
-                                                Text(
-                                                    text = "$intensityLabel (${(spatialAudioStrength * 100).roundToInt()}%)",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = MaterialTheme.colorScheme.primary
+                                            }
+                                        }
+
+                                        // Collision Warning when internal HRTF is active alongside System Dolby Atmos
+                                        if (spatialAudioMode != SpatialAudioMode.DOLBY_ATMOS.id && dolbyStatus.isSystemActive == true) {
+                                            Surface(
+                                                color = Color(0xFFFFA000).copy(alpha = 0.14f),
+                                                shape = RoundedCornerShape(12.dp),
+                                                border = BorderStroke(1.dp, Color(0xFFFFA000).copy(alpha = 0.45f)),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(14.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Warning,
+                                                            contentDescription = null,
+                                                            tint = Color(0xFFFFB300),
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                        Text(
+                                                            text = stringResource(Res.string.settings_spatial_dolby_collision_title),
+                                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = stringResource(Res.string.settings_spatial_dolby_collision_desc),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                    Row(
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        FilledTonalButton(
+                                                            onClick = {
+                                                                Preferences.spatialAudioMode.set(SpatialAudioMode.DOLBY_ATMOS.id)
+                                                            },
+                                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = stringResource(Res.string.settings_spatial_dolby_switch_action),
+                                                                style = MaterialTheme.typography.labelMedium
+                                                            )
+                                                        }
+                                                        OutlinedButton(
+                                                            onClick = {
+                                                                DolbyAtmosDetector.openSystemDolbyPanel(
+                                                                    context = context,
+                                                                    audioSessionId = PlayerController.activeAudioSessionId,
+                                                                )
+                                                            },
+                                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = stringResource(Res.string.settings_spatial_dolby_open_panel),
+                                                                style = MaterialTheme.typography.labelMedium
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Spacer(Modifier.height(14.dp))
+
+                                        if (isDolbySelected) {
+                                            // Dolby Atmos status note & quick panel launcher (internal HRTF slider not applicable)
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                val noteRes = when (dolbyStatus.isSystemActive) {
+                                                    true -> Res.string.settings_spatial_dolby_active_note
+                                                    false -> Res.string.settings_spatial_dolby_off_note
+                                                    null -> Res.string.settings_spatial_mode_dolby_desc
+                                                }
+                                                Surface(
+                                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                                    shape = RoundedCornerShape(12.dp),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(noteRes),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.padding(14.dp)
+                                                    )
+                                                }
+                                                OutlinedButton(
+                                                    onClick = {
+                                                        refreshDolbyStatus()
+                                                        DolbyAtmosDetector.openSystemDolbyPanel(
+                                                            context = context,
+                                                            audioSessionId = PlayerController.activeAudioSessionId,
+                                                        )
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                                        contentDescription = null,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Text(
+                                                        text = stringResource(Res.string.settings_spatial_dolby_open_panel),
+                                                        style = MaterialTheme.typography.labelMedium
+                                                    )
+                                                }
+                                            }
+                                        } else {
+                                            // Strength Slider (for internal Steam Audio / Wide / Studio modes)
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 24.dp, vertical = 6.dp)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(Res.string.settings_spatial_strength),
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        color = MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    val intensityLabel = when {
+                                                        spatialAudioStrength <= 0.45f -> stringResource(Res.string.settings_spatial_subtle)
+                                                        spatialAudioStrength <= 0.78f -> stringResource(Res.string.settings_spatial_balanced)
+                                                        else -> stringResource(Res.string.settings_spatial_immersive)
+                                                    }
+                                                    Text(
+                                                        text = "$intensityLabel (${(spatialAudioStrength * 100).roundToInt()}%)",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                }
+
+                                                Spacer(Modifier.height(6.dp))
+
+                                                var localStrength by remember(spatialAudioStrength) {
+                                                    mutableFloatStateOf(spatialAudioStrength)
+                                                }
+                                                Slider(
+                                                    value = localStrength,
+                                                    onValueChange = { next ->
+                                                        localStrength = next
+                                                        if (isDolbySystemActive) {
+                                                            Preferences.spatialAudioMode.set(SpatialAudioMode.DOLBY_ATMOS.id)
+                                                        } else {
+                                                            Preferences.spatialAudioStrength.set(next)
+                                                        }
+                                                    },
+                                                    onValueChangeFinished = {
+                                                        refreshDolbyStatusAsync()
+                                                    },
+                                                    valueRange = 0.2f..1.0f,
+                                                    colors = SliderDefaults.colors(
+                                                        thumbColor = MaterialTheme.colorScheme.primary,
+                                                        activeTrackColor = MaterialTheme.colorScheme.primary
+                                                    ),
+                                                    modifier = Modifier.fillMaxWidth()
                                                 )
                                             }
-
-                                            Spacer(Modifier.height(6.dp))
-
-                                            Slider(
-                                                value = spatialAudioStrength,
-                                                onValueChange = { Preferences.spatialAudioStrength.set(it) },
-                                                valueRange = 0.2f..1.0f,
-                                                colors = SliderDefaults.colors(
-                                                    thumbColor = MaterialTheme.colorScheme.primary,
-                                                    activeTrackColor = MaterialTheme.colorScheme.primary
-                                                ),
-                                                modifier = Modifier.fillMaxWidth()
-                                            )
                                         }
                                     }
                                 }
@@ -2914,10 +3251,9 @@ fun AppSettingsWindow(close: () -> Unit) {
                                                             .fillMaxWidth()
                                                             .heightIn(max = 240.dp)
                                                     ) {
-                                                        Text(
-                                                            text = release.releaseNotes,
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        MarkdownReleaseNotes(
+                                                            markdown = release.releaseNotes,
+                                                            compact = true,
                                                             modifier = Modifier
                                                                 .verticalScroll(rememberScrollState())
                                                                 .padding(12.dp)
@@ -2990,10 +3326,9 @@ fun AppSettingsWindow(close: () -> Unit) {
                                                             .fillMaxWidth()
                                                             .heightIn(max = 240.dp)
                                                     ) {
-                                                        Text(
-                                                            text = currentNotes,
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        MarkdownReleaseNotes(
+                                                            markdown = currentNotes,
+                                                            compact = true,
                                                             modifier = Modifier
                                                                 .verticalScroll(rememberScrollState())
                                                                 .padding(12.dp)

@@ -260,7 +260,7 @@ class LiveLibrary(
 fun Flow<Set<Path>>.toLibrary(): Flow<Library?> {
     return transformLatest { roots ->
         emit(null)
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             val liveLibrary = LiveLibrary(this, roots)
             liveLibrary.start(this@transformLatest)
         }

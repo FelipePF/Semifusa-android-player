@@ -25,6 +25,7 @@ import io.github.felipepf.semifusa.audio.PlayerController
 import io.github.felipepf.semifusa.data.Song
 import io.github.felipepf.semifusa.utils.Preferences
 import io.github.felipepf.semifusa.utils.ProgressBarStyle
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
@@ -225,15 +226,13 @@ private fun SquigglyWaveBar(
 
     LaunchedEffect(isPlaying, uiActive) {
         if (!isPlaying || !uiActive) return@LaunchedEffect
-        var lastNs = 0L
+        var lastNs = System.nanoTime()
         while (true) {
-            withFrameNanos { frameNs ->
-                if (lastNs != 0L) {
-                    val dt = ((frameNs - lastNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                    phaseState.floatValue = (phaseState.floatValue + dt * 5.2f) % (2f * PI.toFloat())
-                }
-                lastNs = frameNs
-            }
+            delay(22L)
+            val now = System.nanoTime()
+            val dt = ((now - lastNs) / 1_000_000_000f).coerceIn(0f, 0.06f)
+            lastNs = now
+            phaseState.floatValue = (phaseState.floatValue + dt * 5.2f) % (2f * PI.toFloat())
         }
     }
 
@@ -281,7 +280,7 @@ private fun SquigglyWaveBar(
                         )
                     } else {
                         wavePath.rewind()
-                        val stepPx = (2.5f * density).coerceAtLeast(2f)
+                        val stepPx = (4.5f * density).coerceAtLeast(3.5f)
                         val k = (2f * PI.toFloat()) / wavelength
                         var x = 0f
                         val startFade = 0f
@@ -604,15 +603,13 @@ private fun PulseDotsProgressBar(
 
     LaunchedEffect(isPlaying, uiActive) {
         if (!isPlaying || !uiActive) return@LaunchedEffect
-        var lastNs = 0L
+        var lastNs = System.nanoTime()
         while (true) {
-            withFrameNanos { frameNs ->
-                if (lastNs != 0L) {
-                    val dt = ((frameNs - lastNs) / 1_000_000_000f).coerceIn(0f, 0.05f)
-                    pulsePhase.floatValue = (pulsePhase.floatValue + dt * 4.0f) % (2f * PI.toFloat())
-                }
-                lastNs = frameNs
-            }
+            delay(22L)
+            val now = System.nanoTime()
+            val dt = ((now - lastNs) / 1_000_000_000f).coerceIn(0f, 0.06f)
+            lastNs = now
+            pulsePhase.floatValue = (pulsePhase.floatValue + dt * 4.0f) % (2f * PI.toFloat())
         }
     }
 
@@ -638,7 +635,7 @@ private fun PulseDotsProgressBar(
                 for (i in 0 until dotCount) {
                     val cx = padX + (i.toFloat() / (dotCount - 1)) * spanW
                     val dx = (cx - playX) / sigma
-                    val proximity = exp((-dx * dx * 0.5f).toDouble()).toFloat()
+                    val proximity = if (abs(dx) > 3.2f) 0f else exp((-dx * dx * 0.5f).toDouble()).toFloat()
                     val r = baseR + (peakR - baseR) * proximity * breath
                     val isPlayed = cx <= playX + (spanW / (dotCount * 2f))
 

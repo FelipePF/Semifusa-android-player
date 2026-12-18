@@ -30,6 +30,7 @@ import io.github.felipepf.semifusa.data.SongQueueController
 import io.github.felipepf.semifusa.data.UserPlaylist
 import io.github.felipepf.semifusa.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
+import java.nio.file.Path
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,7 +43,13 @@ fun PlaylistsUI(
 ) {
     val userPlaylists by PlaylistManager.playlists.collectAsState()
     var showCreateDialog by remember { mutableStateOf(false) }
-    var selectedPlaylist by remember { mutableStateOf<UserPlaylist?>(null) }
+    var selectedPlaylistFile by remember { mutableStateOf<Path?>(null) }
+    val selectedPlaylist = remember(userPlaylists, selectedPlaylistFile) {
+        selectedPlaylistFile?.let { file -> userPlaylists.firstOrNull { it.file == file } }
+    }
+    val pathMap = remember(library) {
+        library?.songs?.associateBy { it.file.toString() } ?: emptyMap()
+    }
     val cs = rememberCoroutineScope()
 
     if (showCreateDialog) {
@@ -160,7 +167,7 @@ fun PlaylistsUI(
                         items(userPlaylists, key = { it.file.toString() }) { playlist ->
                             PlaylistCard(
                                 playlist = playlist,
-                                onClick = { selectedPlaylist = playlist },
+                                onClick = { selectedPlaylistFile = playlist.file },
                                 onDelete = { PlaylistManager.deletePlaylist(playlist) }
                             )
                         }
@@ -169,10 +176,7 @@ fun PlaylistsUI(
             }
         } else {
             // Detailed Playlist View
-            val currentSelected = selectedPlaylist!!
-            val pathMap = remember(library) {
-                library?.songs?.associateBy { it.file.toString() } ?: emptyMap()
-            }
+            val currentSelected = selectedPlaylist
             val playlistSongs = remember(currentSelected, pathMap) {
                 currentSelected.songFilePaths.mapNotNull { pathMap[it] }
             }
@@ -201,7 +205,7 @@ fun PlaylistsUI(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
-                        onClick = { selectedPlaylist = null },
+                        onClick = { selectedPlaylistFile = null },
                         modifier = Modifier
                             .size(40.dp)
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), CircleShape)

@@ -513,7 +513,7 @@ private interface OptionsRenderer : TabRenderer {
 
 private class ArtistOptionsRenderer(
     override val tab: LibraryHeaderTab,
-    library: Library,
+    private val library: Library,
     private val options: SongListOptions,
     override val setOptions: (SongListOptions) -> Unit,
 ) : OptionsRenderer {
@@ -522,24 +522,35 @@ private class ArtistOptionsRenderer(
     override val icon = Icons.Default.Groups
     override val activeFilter = options.artistFilter
     override val withoutFilter = options.withArtistFilter(null)
-    private val libForArtists = library.sort(
-        options.artistSorter.comparator ?: compareBy { it.name },
-        noopComparator(), noopComparator()
-    )
+    private val libForArtists by lazy(LazyThreadSafetyMode.NONE) {
+        library.sort(
+            options.artistSorter.comparator ?: compareBy { it.name },
+            noopComparator(), noopComparator()
+        )
+    }
     private val artistsSorters = ArtistSorter.entries.associateWith { sorter ->
         SortFilterOption.Sort(sorter) {
             it.withArtistFilter(null).copy(artistSorter = sorter)
         }
     }
-    private val artistsFilters = libForArtists.artists.associate { artist ->
-        artist.uniqueKey to SortFilterOption.Filter(artist.name, artist.uniqueKey) {
-            it.withArtistFilter(artist.uniqueKey)
+    private val artistsFilters by lazy(LazyThreadSafetyMode.NONE) {
+        libForArtists.artists.associate { artist ->
+            artist.uniqueKey to SortFilterOption.Filter(artist.name, artist.uniqueKey) {
+                it.withArtistFilter(artist.uniqueKey)
+            }
         }
     }
-    override val selectedOption = if (options.artistFilter == null) {
+    override val selectedOption: SortFilterOption = if (options.artistFilter == null) {
         artistsSorters.getValue(options.artistSorter)
     } else {
-        artistsFilters.getValue(options.artistFilter)
+        val artist = library.artists.firstOrNull { it.uniqueKey == options.artistFilter }
+        if (artist != null) {
+            SortFilterOption.Filter(artist.name, artist.uniqueKey) {
+                it.withArtistFilter(artist.uniqueKey)
+            }
+        } else {
+            artistsSorters.getValue(options.artistSorter)
+        }
     }
 
     @Composable
@@ -557,7 +568,7 @@ private class ArtistOptionsRenderer(
 
 private class AlbumOptionsRenderer(
     override val tab: LibraryHeaderTab,
-    library: Library,
+    private val library: Library,
     private val options: SongListOptions,
     override val setOptions: (SongListOptions) -> Unit,
 ) : OptionsRenderer {
@@ -566,25 +577,39 @@ private class AlbumOptionsRenderer(
     override val icon = Icons.Default.Album
     override val activeFilter = options.albumFilter
     override val withoutFilter = options.withAlbumFilter(null)
-    private val libForAlbums = library.sort(
-        options.artistSorter.comparator.orNoop(),
-        options.albumSorter.comparator ?: compareBy { it.title },
-        noopComparator()
-    ).filter(options.artistFilter, null, null, "")
+    private val libForAlbums by lazy(LazyThreadSafetyMode.NONE) {
+        library.sort(
+            options.artistSorter.comparator.orNoop(),
+            options.albumSorter.comparator ?: compareBy { it.title },
+            noopComparator()
+        ).filter(options.artistFilter, null, null, "")
+    }
+    private val albumsByKey by lazy(LazyThreadSafetyMode.NONE) {
+        libForAlbums.albums.associateBy { it.uniqueKey }
+    }
     private val albumsSorters = AlbumSorter.entries.associateWith { sorter ->
         SortFilterOption.Sort(sorter) {
             it.withAlbumFilter(null).copy(albumSorter = sorter)
         }
     }
-    private val albumsFilters = libForAlbums.albums.associate { album ->
-        album.uniqueKey to SortFilterOption.Filter(album.title, album.uniqueKey) {
-            it.withAlbumFilter(album.uniqueKey)
+    private val albumsFilters by lazy(LazyThreadSafetyMode.NONE) {
+        libForAlbums.albums.associate { album ->
+            album.uniqueKey to SortFilterOption.Filter(album.title, album.uniqueKey) {
+                it.withAlbumFilter(album.uniqueKey)
+            }
         }
     }
-    override val selectedOption = if (options.albumFilter == null) {
+    override val selectedOption: SortFilterOption = if (options.albumFilter == null) {
         albumsSorters.getValue(options.albumSorter)
     } else {
-        albumsFilters.getValue(options.albumFilter)
+        val album = library.albums.firstOrNull { it.uniqueKey == options.albumFilter }
+        if (album != null) {
+            SortFilterOption.Filter(album.title, album.uniqueKey) {
+                it.withAlbumFilter(album.uniqueKey)
+            }
+        } else {
+            albumsSorters.getValue(options.albumSorter)
+        }
     }
 
     @Composable
@@ -593,6 +618,8 @@ private class AlbumOptionsRenderer(
             options, selectedOption, close, setOptions
         ).render {
             val state = rememberLazyGridState()
+            val sorterList = remember(albumsSorters) { albumsSorters.values.toList() }
+            val filterList = remember(albumsFilters) { albumsFilters.values.toList() }
             LazyVerticalGrid(
                 GridCells.Adaptive(160.dp),
                 state = state,
@@ -600,12 +627,14 @@ private class AlbumOptionsRenderer(
             ) {
                 val fullSpan: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxCurrentLineSpan) }
                 item(span = fullSpan, content = { CategorySeparatorSort() })
-                items(albumsSorters.values.toList(), span = { fullSpan() }) { item ->
+                items(sorterList, span = { fullSpan() }) { item ->
                     Row(item)
                 }
                 item(span = fullSpan, content = { CategorySeparatorFilter() })
-                items(albumsFilters.values.toList()) { item ->
-                    AlbumGridItem(item, libForAlbums.albums.single { it.uniqueKey == item.element })
+                items(filterList, key = { it.element.toString() }) { item ->
+                    albumsByKey[item.element]?.let { album ->
+                        AlbumGridItem(item, album)
+                    }
                 }
             }
             ScrollBar(state)

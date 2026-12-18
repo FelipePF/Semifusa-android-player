@@ -48,6 +48,9 @@ import io.github.felipepf.semifusa.utils.hsb
 import io.github.felipepf.semifusa.utils.orNoop
 import io.github.felipepf.semifusa.utils.throttle
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.absoluteValue
@@ -80,7 +83,7 @@ fun App(
     selectLibraryTab: (LibraryHeaderTab?) -> Unit,
 ) {
     var rawListOptions by remember { mutableStateOf(SongListOptions()) }
-    val listOptions = rawListOptions.adjust(library)
+    val listOptions = remember(rawListOptions, library) { rawListOptions.adjust(library) }
     val libraryViewMode by Preferences.libraryViewMode.state
     var gridAlbumEntryArtistFilter by remember { mutableStateOf<ArtistKey?>(null) }
     var selectedFolderPath by remember { mutableStateOf<String?>(null) }
@@ -137,8 +140,10 @@ fun App(
         ) {
             AlbumCoverBackground(mainImage, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize()) {
-                val libUIState by derivedStateOf {
-                    if (player.queue != null) NORMAL else library.toUIState()
+                val libUIState by remember(library) {
+                    derivedStateOf {
+                        if (player.queue != null) NORMAL else library.toUIState()
+                    }
                 }
                 LibraryContainer(
                     state = libUIState,
@@ -385,19 +390,61 @@ private fun MainContent(
 ) {
     val cs = rememberCoroutineScope()
     val player = playerController.current
-    val libraryExtended = remember(library, listOptions) {
-        library?.let {
-            val sortedLib = library.sort(listOptions)
-            val filteredLib = sortedLib.filter(listOptions)
+    val sortKey = listOptions.sortKey()
+    val sortedLibState = produceState<Library?>(
+        initialValue = remember(library, sortKey) { library?.let { if (it.songs.size <= 300) it.sort(listOptions) else null } },
+        key1 = library,
+        key2 = sortKey,
+    ) {
+        val lib = library
+        if (lib == null) {
+            value = null
+            return@produceState
+        }
+        value = withContext(Dispatchers.Default) {
+            lib.sort(listOptions)
+        }
+    }
+    val sortedLib = sortedLibState.value
+
+    var debouncedQuery by remember { mutableStateOf(listOptions.queryFilter) }
+    LaunchedEffect(listOptions.queryFilter) {
+        if (listOptions.queryFilter.isEmpty()) {
+            debouncedQuery = ""
+        } else {
+            delay(110L)
+            debouncedQuery = listOptions.queryFilter
+        }
+    }
+
+    val effectiveFilterOptions = remember(listOptions, debouncedQuery) {
+        if (debouncedQuery == listOptions.queryFilter) listOptions
+        else listOptions.copy(queryFilter = debouncedQuery)
+    }
+
+    val libraryExtendedState = produceState<LibraryExtended?>(
+        initialValue = null,
+        key1 = library,
+        key2 = sortedLib,
+        key3 = effectiveFilterOptions,
+    ) {
+        val lib = library
+        val sorted = sortedLib
+        if (lib == null || sorted == null) {
+            if (lib == null) value = null
+            return@produceState
+        }
+        value = withContext(Dispatchers.Default) {
+            val filteredLib = sorted.filter(effectiveFilterOptions)
             LibraryExtended(
-                library = library,
-                sortedLib = sortedLib,
+                library = lib,
+                sortedLib = sorted,
                 filteredLib = filteredLib,
-                listItems = filteredLib.toListItems(listOptions),
+                listItems = filteredLib.toListItems(effectiveFilterOptions),
             )
         }
-
     }
+    val libraryExtended = libraryExtendedState.value
 
     // This is done like this to avoid recompositions when the song changes
     val libraryScrollState = remember { mutableStateOf<LazyListState?>(null) }

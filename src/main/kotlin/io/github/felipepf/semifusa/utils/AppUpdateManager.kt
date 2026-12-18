@@ -527,8 +527,8 @@ object AppUpdateManager {
     private fun parseReleaseJson(json: JSONObject, currentVersion: String): AppReleaseInfo? {
         val tag = json.optString("tag_name", "").trim()
         val rawName = json.optString("name", "").trim()
-        val rawBody = json.optString("body", "")
-        val notes = formatReleaseNotes(rawBody)
+        val rawBody = json.optString("body", "").replace("\r\n", "\n").replace('\r', '\n').trim()
+        val notes = rawBody
         val htmlUrl = json.optString("html_url", "").trim().ifEmpty { RELEASES_WEB_URL }
 
         var apkUrl: String? = null
@@ -793,7 +793,7 @@ object AppUpdateManager {
         )
         val title = context.getString(R.string.update_notif_available_title)
         val notesHeader = context.getString(R.string.update_whats_new)
-        val notesBody = release.releaseNotes.ifBlank {
+        val notesBody = formatReleaseNotes(release.releaseNotes).ifBlank {
             context.getString(R.string.update_no_release_notes)
         }
         val bigText = "$transition\n\n$notesHeader:\n$notesBody"
@@ -861,9 +861,10 @@ object AppUpdateManager {
 
         val title = context.getString(R.string.update_notif_up_to_date_title)
         val summary = context.getString(R.string.update_notif_up_to_date_text, currentVersion)
-        val bigText = if (!currentReleaseNotes.isNullOrBlank()) {
+        val formattedNotes = formatReleaseNotes(currentReleaseNotes)
+        val bigText = if (formattedNotes.isNotBlank()) {
             val notesHeader = context.getString(R.string.update_whats_new)
-            "$summary\n\n$notesHeader (v$currentVersion):\n$currentReleaseNotes"
+            "$summary\n\n$notesHeader (v$currentVersion):\n$formattedNotes"
         } else {
             summary
         }

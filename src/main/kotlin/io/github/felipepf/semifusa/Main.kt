@@ -68,6 +68,9 @@ val LocalUiActive = compositionLocalOf { true }
 object AppContextHolder {
     @Volatile
     var appContext: Context? = null
+
+    @Volatile
+    var isAppInForeground: Boolean = false
 }
 
 object AppState {
@@ -425,7 +428,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        AppContextHolder.isAppInForeground = true
+        io.github.felipepf.semifusa.audio.PlaybackService.dismissTrackChangePopup(this)
+    }
+
     override fun onStop() {
+        AppContextHolder.isAppInForeground = false
         AppState.player.flushListeningStatsNow()
         super.onStop()
     }

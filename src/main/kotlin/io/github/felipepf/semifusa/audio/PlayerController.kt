@@ -29,6 +29,7 @@ import io.github.felipepf.semifusa.AppContextHolder
 import io.github.felipepf.semifusa.data.Library
 import io.github.felipepf.semifusa.data.ListeningStatsManager
 import io.github.felipepf.semifusa.data.Song
+import io.github.felipepf.semifusa.data.SongKey
 import io.github.felipepf.semifusa.data.SongQueue
 import io.github.felipepf.semifusa.utils.HeadsetButtonAction
 import io.github.felipepf.semifusa.utils.HeadsetConnectAction
@@ -82,12 +83,18 @@ class PlayerController(
     @Suppress("UNUSED_PARAMETER") raise: () -> Unit,
     musicLibrary: Flow<Library?>,
 ) {
+    companion object {
+        @Volatile
+        var activeAudioSessionId: Int = 0
+            private set
+    }
     private val commandChannel: Channel<PlayerCommand> = Channel(Channel.UNLIMITED)
     private var gapJob: Job? = null
     private var fadeInJob: Job? = null
     private var transitionMonitorJob: Job? = null
     private var fadeFactor: Float = 1f
     private var headsetTapCount: Int = 0
+    private var lastMetadataSongKey: SongKey? = null
     private var headsetTapJob: Job? = null
     private var headsetReconnectJob: Job? = null
     private var pausedByHeadsetDisconnect: Boolean = false
@@ -289,7 +296,12 @@ class PlayerController(
             )
             .setLooper(Looper.getMainLooper())
             .build().apply {
+                activeAudioSessionId = audioSessionId
                 addListener(object : Player.Listener {
+                    override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                        activeAudioSessionId = audioSessionId
+                    }
+
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (playbackState == Player.STATE_ENDED) {
                             commandChannel.trySend(PlayerCommand.TrackFinished)
@@ -469,7 +481,8 @@ class PlayerController(
 
     @Composable
     fun DecodedSongData(): androidx.compose.runtime.State<SongDecoder.DecodedSongData?> {
-        val cp = derivedStateOf { observableState.currentlyPlaying }.value
+        val cpState = remember { derivedStateOf { observableState.currentlyPlaying } }
+        val cp = cpState.value
         return if (cp != null) {
             cp.decodedSongData.collectAsState(null)
         } else {
@@ -478,13 +491,14 @@ class PlayerController(
     }
 
     @Composable
-    fun Position(enabled: Boolean = true): androidx.compose.runtime.State<Duration> {
-        return Position(enabled = enabled) { it }
+    fun Position(enabled: Boolean = true, intervalMs: Long = 50L): androidx.compose.runtime.State<Duration> {
+        return Position(enabled = enabled, intervalMs = intervalMs) { it }
     }
 
     @Composable
     fun <T> Position(
         enabled: Boolean = true,
+        intervalMs: Long = 50L,
         transform: (Duration) -> T
     ): androidx.compose.runtime.State<T> {
         val ret = remember {
@@ -492,7 +506,7 @@ class PlayerController(
                 transform(observableState.calculateCurrentPosition(Clock.System.now()))
             )
         }
-        ObservePosition(enabled = enabled) {
+        ObservePosition(enabled = enabled, intervalMs = intervalMs) {
             ret.value = transform(it)
         }
         return ret
@@ -501,19 +515,20 @@ class PlayerController(
     @Composable
     fun ObservePosition(
         enabled: Boolean = true,
+        intervalMs: Long = 50L,
         onPositionChange: (Duration) -> Unit,
     ) {
         val currentCallback by rememberUpdatedState(onPositionChange)
         val isPaused = pause
-        val currentPositionState = observableState.position
-        val currentPlaying = observableState.currentlyPlaying
+        val currentPositionState = position
+        val currentPlaying by remember { derivedStateOf { observableState.currentlyPlaying } }
 
-        LaunchedEffect(enabled, isPaused, currentPositionState, currentPlaying) {
+        LaunchedEffect(enabled, isPaused, currentPositionState, currentPlaying, intervalMs) {
             if (!enabled) return@LaunchedEffect
             currentCallback(observableState.calculateCurrentPosition(Clock.System.now()))
             if (!isPaused && currentPlaying != null) {
                 while (isActive) {
-                    delay(50.milliseconds)
+                    delay(intervalMs.milliseconds)
                     currentCallback(observableState.calculateCurrentPosition(Clock.System.now()))
                 }
             }
@@ -588,18 +603,23 @@ class PlayerController(
 
                 if (cp != null) {
                     val song = cp.queue.currentSong
-                    val metaBuilder = MediaMetadata.Builder()
-                        .putString(MediaMetadata.METADATA_KEY_TITLE, song.title)
-                        .putString(MediaMetadata.METADATA_KEY_ALBUM, song.album.title)
-                        .putString(MediaMetadata.METADATA_KEY_ARTIST, song.artist.name)
-                        .putLong(MediaMetadata.METADATA_KEY_DURATION, song.length.inWholeMilliseconds)
-                    song.cover?.previewImage?.let { img ->
-                        try {
-                            metaBuilder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, img.asAndroidBitmap())
-                        } catch (_: Exception) {
+                    if (lastMetadataSongKey != song.uniqueKey) {
+                        lastMetadataSongKey = song.uniqueKey
+                        val metaBuilder = MediaMetadata.Builder()
+                            .putString(MediaMetadata.METADATA_KEY_TITLE, song.title)
+                            .putString(MediaMetadata.METADATA_KEY_ALBUM, song.album.title)
+                            .putString(MediaMetadata.METADATA_KEY_ARTIST, song.artist.name)
+                            .putLong(MediaMetadata.METADATA_KEY_DURATION, song.length.inWholeMilliseconds)
+                        song.cover?.previewImage?.let { img ->
+                            try {
+                                metaBuilder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, img.asAndroidBitmap())
+                            } catch (_: Exception) {
+                            }
                         }
+                        session.setMetadata(metaBuilder.build())
                     }
-                    session.setMetadata(metaBuilder.build())
+                } else {
+                    lastMetadataSongKey = null
                 }
             }
             AppContextHolder.appContext?.let { ctx ->
@@ -788,7 +808,7 @@ class PlayerController(
                         exoPlayer.volume = (observableState.level * fadeFactor).coerceIn(0f, 1f)
                     } catch (_: Exception) {
                     }
-                    delay(10L)
+                    delay(20L)
                 } else {
                     if (fadeInJob == null && fadeFactor < 1f) {
                         fadeFactor = 1f
@@ -798,9 +818,9 @@ class PlayerController(
                         }
                     }
                     val waitMs = if (durationMs > 0 && remainingMs > transitionMs + 250L) {
-                        (remainingMs - transitionMs - 100L).coerceIn(40L, 200L)
+                        (remainingMs - transitionMs - 150L).coerceIn(60L, 2500L)
                     } else {
-                        25L
+                        30L
                     }
                     delay(waitMs)
                 }

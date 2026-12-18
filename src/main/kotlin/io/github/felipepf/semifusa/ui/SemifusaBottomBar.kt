@@ -136,13 +136,6 @@ fun SemifusaBottomBar(
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
-            modifier = Modifier
-                .animateContentSize(
-                    animationSpec = spring(
-                        dampingRatio = 0.85f,
-                        stiffness = Spring.StiffnessMediumLow,
-                    )
-                ),
             shape = islandShape,
             color = surfaceColor,
             border = BorderStroke(1.dp, borderColor),

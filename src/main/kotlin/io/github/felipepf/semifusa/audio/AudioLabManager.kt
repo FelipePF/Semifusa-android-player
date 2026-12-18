@@ -370,6 +370,8 @@ object AudioLabManager {
                 }
             } else {
                 val lpAlpha = cachedCoverLpAlphaFull
+                val rL = ringLeft
+                val rR = ringRight
                 for (f in 0 until frames) {
                     val l: Float
                     val r: Float
@@ -381,8 +383,8 @@ object AudioLabManager {
                         l = shortBuffer.get() * scale
                         r = l
                     }
-                    ringLeft[head] = l
-                    ringRight[head] = r
+                    rL[head] = l
+                    rR[head] = r
                     head = (head + 1) and mask
                     if (cover) {
                         val mono = (l + r) * 0.5f
@@ -416,6 +418,8 @@ object AudioLabManager {
                 }
             } else {
                 val lpAlpha = cachedCoverLpAlphaFull
+                val rL = ringLeft
+                val rR = ringRight
                 for (f in 0 until frames) {
                     val l: Float
                     val r: Float
@@ -427,8 +431,8 @@ object AudioLabManager {
                         l = floatBuffer.get().coerceIn(-1.0f, 1.0f)
                         r = l
                     }
-                    ringLeft[head] = l
-                    ringRight[head] = r
+                    rL[head] = l
+                    rR[head] = r
                     head = (head + 1) and mask
                     if (cover) {
                         val mono = (l + r) * 0.5f
@@ -479,11 +483,13 @@ object AudioLabManager {
             }
         } else {
             val lpAlpha = cachedCoverLpAlphaFull
+            val rL = ringLeft
+            val rR = ringRight
             for (i in 0 until frames) {
                 val l = left[i].toFloat().coerceIn(-1.0f, 1.0f)
                 val r = right[i].toFloat().coerceIn(-1.0f, 1.0f)
-                ringLeft[head] = l
-                ringRight[head] = r
+                rL[head] = l
+                rR[head] = r
                 head = (head + 1) and mask
                 if (cover) {
                     val mono = (l + r) * 0.5f
@@ -518,12 +524,24 @@ object AudioLabManager {
         val target = snapshotPool[poolIndex]
         target.frameSeq = ++frameCounter
 
+        // Hoist lazy backing arrays to local refs once per frame (eliminates ~1.5M/s Lazy.getValue() calls)
+        val rL = ringLeft
+        val rR = ringRight
+        val wMono = warmupMono
+        val localRawL = rawL
+        val localRawR = rawR
+        val localDecayed = decayedBands
+        val localFftReal = fftReal
+        val localFftImag = fftImag
+        val localFftWindow = fftWindow
+        val localBandBins = bandBinIndices
+
         // 1. Copy raw samples from ring buffer into linear analysis buffer + 512-sample filter warmup prefix
         val ringMask = RING_SIZE - 1
         val warmupStart = (head - FFT_SIZE - WARMUP_POINTS + RING_SIZE) and ringMask
         for (i in 0 until WARMUP_POINTS) {
             val idx = (warmupStart + i) and ringMask
-            warmupMono[i] = (ringLeft[idx] + ringRight[idx]) * 0.5f
+            wMono[i] = (rL[idx] + rR[idx]) * 0.5f
         }
 
         val start = (head - FFT_SIZE + RING_SIZE) and ringMask
@@ -534,10 +552,10 @@ object AudioLabManager {
 
         for (i in 0 until FFT_SIZE) {
             val idx = (start + i) and ringMask
-            val l = ringLeft[idx]
-            val r = ringRight[idx]
-            rawL[i] = l
-            rawR[i] = r
+            val l = rL[idx]
+            val r = rR[idx]
+            localRawL[i] = l
+            localRawR[i] = r
 
             if (!hasEnergy && (abs(l) > 0.005f || abs(r) > 0.005f)) {
                 hasEnergy = true
@@ -551,8 +569,8 @@ object AudioLabManager {
         val spectrum = target.spectrumBands
         if (!hasEnergy) {
             for (b in 0 until SPECTRUM_BANDS) {
-                val d = decayedBands[b] * 0.85f
-                decayedBands[b] = d
+                val d = localDecayed[b] * 0.85f
+                localDecayed[b] = d
                 spectrum[b] = d
             }
             target.leftWaveform.fill(0f)
@@ -573,7 +591,7 @@ object AudioLabManager {
         // 2. Oscilloscope: zero-crossing trigger stabilization within [0, 256)
         var triggerOffset = 0
         for (i in 0 until 256) {
-            if (rawL[i] <= 0f && rawL[i + 1] > 0f) {
+            if (localRawL[i] <= 0f && localRawL[i + 1] > 0f) {
                 triggerOffset = i
                 break
             }
@@ -586,8 +604,8 @@ object AudioLabManager {
 
         for (i in 0 until WAVE_POINTS) {
             val idx = (triggerOffset + i) and fftMask
-            val l = rawL[idx]
-            val r = rawR[idx]
+            val l = localRawL[idx]
+            val r = localRawR[idx]
             leftWave[i] = l
             rightWave[i] = r
             mainWave[i] = (l + r) * 0.5f
@@ -604,10 +622,10 @@ object AudioLabManager {
 
         // 4. In-place 1024-point Radix-2 FFT
         for (i in 0 until FFT_SIZE) {
-            fftReal[i] = ((rawL[i] + rawR[i]) * 0.5f) * fftWindow[i]
-            fftImag[i] = 0f
+            localFftReal[i] = ((localRawL[i] + localRawR[i]) * 0.5f) * localFftWindow[i]
+            localFftImag[i] = 0f
         }
-        runInPlaceFFT(fftReal, fftImag)
+        runInPlaceFFT(localFftReal, localFftImag)
 
         // 5. Compute Log Spectrum Bands & Dominant Peak Frequency
         var maxMagSq = 0f
@@ -615,14 +633,14 @@ object AudioLabManager {
         val halfN = FFT_SIZE shr 1
 
         for (b in 0 until SPECTRUM_BANDS) {
-            val bStart = bandBinIndices[b]
-            val bEnd = max(bStart + 1, bandBinIndices[b + 1])
+            val bStart = localBandBins[b]
+            val bEnd = max(bStart + 1, localBandBins[b + 1])
             var bandSum = 0f
             var binCount = 0
 
             val limit = min(bEnd, halfN)
             for (bin in bStart until limit) {
-                val re = fftReal[bin]
+                val re = localFftReal[bin]
                 val im = fftImag[bin]
                 val magSq = re * re + im * im
                 val mag = sqrt(magSq)
@@ -673,8 +691,12 @@ object AudioLabManager {
      * Ultra-fast in-place radix-2 Cooley-Tukey FFT with precomputed tables.
      */
     private fun runInPlaceFFT(real: FloatArray, imag: FloatArray) {
+        val localBitRev = bitRev
+        val localCos = cosTable
+        val localSin = sinTable
+
         for (i in 0 until FFT_SIZE) {
-            val j = bitRev[i]
+            val j = localBitRev[i]
             if (i < j) {
                 val tempR = real[i]
                 real[i] = real[j]
@@ -693,8 +715,8 @@ object AudioLabManager {
             for (i in 0 until FFT_SIZE step len) {
                 var twiddleIdx = 0
                 for (k in 0 until halfLen) {
-                    val c = cosTable[twiddleIdx]
-                    val s = sinTable[twiddleIdx]
+                    val c = localCos[twiddleIdx]
+                    val s = localSin[twiddleIdx]
                     val uR = real[i + k]
                     val uI = imag[i + k]
                     val idx2 = i + k + halfLen

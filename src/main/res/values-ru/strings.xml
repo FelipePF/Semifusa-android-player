@@ -245,7 +245,7 @@
     <string name="settings_peq_type_low_pass">Low Pass</string>
     <string name="settings_peq_type_high_pass">High Pass</string>
 
-    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets">Виджеты и pop-up</string>
     <string name="settings_widgets_desc">Настройка внешнего вида и параметров виджета на главном экране</string>
     <string name="widget_preview_title">Предварительный просмотр</string>
     <string name="widget_preview_hint">Так виджет выглядит на главном экране</string>

@@ -77,7 +77,8 @@ fun BoxScope.LibrarySearchBar(
 ) {
     val focusRequester = remember { FocusRequester() }
     var placeholder by remember { mutableStateOf("") }
-    LaunchedEffect(library) {
+    LaunchedEffect(library, mode.targetState) {
+        if (mode.targetState != EXPANDED) return@LaunchedEffect
         while (true) {
             placeholder = library.artists.randomOrNull()?.name.orEmpty()
             delay(5.seconds)

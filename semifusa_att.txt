@@ -25,3 +25,8 @@
 ### Codec ativo no Player e refinamentos de interface
 - **Codec ativo exibido no Player:** logo abaixo das especificações da faixa (`bit • kHz • formato`), o Player agora mostra em tempo real o codec/saída ativo (como **PCM Direto (bit-perfect)**, **LDAC**, **aptX HD** ou **Analógico**), tanto no modo padrão quanto no Modo Flex 4 Quadrantes.
 - **Menu de Configurações mais enxuto:** removido o título redundante no topo da lista principal de Configurações para melhor aproveitamento de tela.
+
+### Suporte e detecção ao vivo de Dolby Atmos (Configurações > In-Ear e TWS)
+- **Modo Dolby Atmos em pass-through:** nova opção **Dolby Atmos** dentro de **Áudio Espacial** que desativa completamente o motor HRTF interno do Semifusa para entregar áudio limpo ao processamento espacial do aparelho, evitando colisão e duplo processamento.
+- **Detecção automática de compatibilidade e status em tempo real:** o app verifica se o dispositivo possui suporte a Dolby Atmos ou Spatializer nativo do Android, exibindo o selo ao vivo (**Ativo**, **Desligado** ou **Disponível**) atualizado automaticamente a cada interação e até ao alternar o Dolby Atmos pela barra de notificações. Em aparelhos sem suporte, a opção aparece desabilitada em cinza indicando incompatibilidade.
+- **Bloqueio anti-colisão e atalho para o painel:** enquanto o Dolby Atmos do sistema estiver ativo, o Semifusa seleciona automaticamente o modo **Dolby Atmos** e bloqueia os modos HRTF internos (**Steam Audio**, **Palco Amplo** e **Monitores de Estúdio**) até que seja desativado, oferecendo também um botão rápido para abrir o painel Dolby Atmos do aparelho.

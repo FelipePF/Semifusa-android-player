@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import io.github.felipepf.semifusa.AppContextHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -98,19 +99,22 @@ object AudioOutputMonitor {
 
     private var a2dpProfile: BluetoothA2dp? = null
     private var isListening = false
+    @Volatile
     private var cachedCodecResult: CodecResult? = null
     private val broadcastBatteryByAddress = ConcurrentHashMap<String, Int>()
+    private val refreshLock = Any()
+    private var refreshJob: Job? = null
 
     // Cached reflection Method references to avoid repetitive method table lookups
-    private var getActiveDeviceMethod: java.lang.reflect.Method? = null
-    private var getCodecStatusMethod: java.lang.reflect.Method? = null
-    private var getCodecConfigMethod: java.lang.reflect.Method? = null
-    private var getCodecTypeMethod: java.lang.reflect.Method? = null
-    private var getSampleRateMethod: java.lang.reflect.Method? = null
-    private var getBitsPerSampleMethod: java.lang.reflect.Method? = null
-    private var getCodecNameMethod: java.lang.reflect.Method? = null
-    private var getBatteryLevelMethod: java.lang.reflect.Method? = null
-    private var getMetadataMethod: java.lang.reflect.Method? = null
+    @Volatile private var getActiveDeviceMethod: java.lang.reflect.Method? = null
+    @Volatile private var getCodecStatusMethod: java.lang.reflect.Method? = null
+    @Volatile private var getCodecConfigMethod: java.lang.reflect.Method? = null
+    @Volatile private var getCodecTypeMethod: java.lang.reflect.Method? = null
+    @Volatile private var getSampleRateMethod: java.lang.reflect.Method? = null
+    @Volatile private var getBitsPerSampleMethod: java.lang.reflect.Method? = null
+    @Volatile private var getCodecNameMethod: java.lang.reflect.Method? = null
+    @Volatile private var getBatteryLevelMethod: java.lang.reflect.Method? = null
+    @Volatile private var getMetadataMethod: java.lang.reflect.Method? = null
 
     private const val ACTION_BATTERY_LEVEL_CHANGED = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
     private const val EXTRA_BATTERY_LEVEL = "android.bluetooth.device.extra.BATTERY_LEVEL"
@@ -122,17 +126,27 @@ object AudioOutputMonitor {
         override fun onReceive(context: Context?, intent: Intent?) {
             val action = intent?.action ?: return
             if (action == "android.bluetooth.a2dp.profile.action.CODEC_CONFIG_CHANGED") {
-                try {
-                    @Suppress("DEPRECATION")
-                    val codecStatus = intent.getParcelableExtra<Parcelable>("android.bluetooth.extra.CODEC_STATUS")
-                    if (codecStatus != null) {
-                        val configMethod = getCodecConfigMethod ?: codecStatus.javaClass.getMethod("getCodecConfig").also { getCodecConfigMethod = it }
-                        val result = parseCodecConfig(configMethod.invoke(codecStatus))
-                        if (result != null) {
-                            cachedCodecResult = result
+                @Suppress("DEPRECATION")
+                val codecStatus = try {
+                    intent.getParcelableExtra<Parcelable>("android.bluetooth.extra.CODEC_STATUS")
+                } catch (_: Throwable) {
+                    null
+                }
+                if (codecStatus != null) {
+                    monitorScope.launch {
+                        try {
+                            val configMethod = getCodecConfigMethod
+                                ?: codecStatus.javaClass.getMethod("getCodecConfig").also { getCodecConfigMethod = it }
+                            val result = parseCodecConfig(configMethod.invoke(codecStatus))
+                            if (result != null) {
+                                cachedCodecResult = result
+                            }
+                        } catch (_: Throwable) {
                         }
+                        refresh()
                     }
-                } catch (_: Throwable) {}
+                    return
+                }
             } else if (action == ACTION_BATTERY_LEVEL_CHANGED) {
                 try {
                     @Suppress("DEPRECATION")
@@ -217,8 +231,12 @@ object AudioOutputMonitor {
         val context = AppContextHolder.appContext ?: return
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
 
-        monitorScope.launch {
-            val devices = try {
+        synchronized(refreshLock) {
+            refreshJob?.cancel()
+            refreshJob = monitorScope.launch {
+                // Coalesce burst of simultaneous BT/AudioDevice callbacks into 1 clean scan
+                delay(60L)
+                val devices = try {
                 audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             } catch (_: Throwable) {
                 emptyArray()
@@ -365,6 +383,7 @@ object AudioOutputMonitor {
                         refresh()
                     }
                 }
+            }
             }
         }
     }

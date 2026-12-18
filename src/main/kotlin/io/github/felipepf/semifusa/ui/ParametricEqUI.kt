@@ -475,11 +475,15 @@ private fun FrequencyResponseCanvas(
     // Reusable native SkPaths (0 JNI allocations during band drag)
     val curvePath = remember { Path() }
     val fillPath = remember { Path() }
+    val latestBands by rememberUpdatedState(bands)
+    val latestOnBandSelected by rememberUpdatedState(onBandSelected)
+    val latestOnBandDrag by rememberUpdatedState(onBandDrag)
+    val preparedBiquads = remember(bands) { ParametricEqManager.prepareMagnitudeResponse(bands) }
 
     Spacer(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(bands) {
+            .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val w = size.width.toFloat()
                     val h = size.height.toFloat()
@@ -489,7 +493,7 @@ private fun FrequencyResponseCanvas(
                     var closestBand: ParametricBand? = null
                     var minDist = Float.MAX_VALUE
 
-                    for (band in bands) {
+                    for (band in latestBands) {
                         val normX = (ln(band.frequencyHz) - logMin) / (logMax - logMin)
                         val px = normX * w
                         val normY = (MAX_DB - band.gainDb) / (MAX_DB - MIN_DB)
@@ -503,11 +507,11 @@ private fun FrequencyResponseCanvas(
                     }
 
                     if (closestBand != null) {
-                        onBandSelected(closestBand.id)
+                        latestOnBandSelected(closestBand.id)
                     }
                 }
             }
-            .pointerInput(bands) {
+            .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = { offset ->
                         val w = size.width.toFloat()
@@ -516,7 +520,7 @@ private fun FrequencyResponseCanvas(
                         var closestBand: ParametricBand? = null
                         var minDist = Float.MAX_VALUE
 
-                        for (band in bands) {
+                        for (band in latestBands) {
                             val normX = (ln(band.frequencyHz) - logMin) / (logMax - logMin)
                             val px = normX * w
                             val normY = (MAX_DB - band.gainDb) / (MAX_DB - MIN_DB)
@@ -531,7 +535,7 @@ private fun FrequencyResponseCanvas(
 
                         if (closestBand != null) {
                             draggingBandId = closestBand.id
-                            onBandSelected(closestBand.id)
+                            latestOnBandSelected(closestBand.id)
                         }
                     },
                     onDrag = { change, _ ->
@@ -547,7 +551,7 @@ private fun FrequencyResponseCanvas(
                             val freq = exp(logMin + normX * (logMax - logMin))
                             val gain = MAX_DB - normY * (MAX_DB - MIN_DB)
 
-                            onBandDrag(bandId, roundFreq(freq), gain.coerceIn(MIN_DB, MAX_DB))
+                            latestOnBandDrag(bandId, roundFreq(freq), gain.coerceIn(MIN_DB, MAX_DB))
                         }
                     },
                     onDragEnd = { draggingBandId = null },
@@ -615,7 +619,7 @@ private fun FrequencyResponseCanvas(
                     var x = 0f
                     while (x <= w) {
                         val freq = exp(logMin + (x * invW) * (logMax - logMin))
-                        val magDb = ParametricEqManager.calculateMagnitudeResponseDb(freq, bands, preampDb)
+                        val magDb = ParametricEqManager.evaluateMagnitudeResponseDb(freq, preparedBiquads, preampDb)
                         val y = ((MAX_DB - magDb) * invDbRange) * h
 
                         if (first) {
@@ -630,7 +634,7 @@ private fun FrequencyResponseCanvas(
                         x += stepPx
                     }
                     if (w > 0f) {
-                        val endMagDb = ParametricEqManager.calculateMagnitudeResponseDb(MAX_FREQ, bands, preampDb)
+                        val endMagDb = ParametricEqManager.evaluateMagnitudeResponseDb(MAX_FREQ, preparedBiquads, preampDb)
                         val endY = ((MAX_DB - endMagDb) * invDbRange) * h
                         curvePath.lineTo(w, endY)
                         fillPath.lineTo(w, endY)

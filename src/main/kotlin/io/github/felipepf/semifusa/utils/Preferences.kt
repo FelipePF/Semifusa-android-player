@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import android.os.Environment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import io.github.felipepf.semifusa.AppContextHolder
@@ -547,6 +547,63 @@ object Preferences {
         }
     )
 
+    val backgroundTrackChangePopup = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("background_track_change_popup", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("background_track_change_popup", value)?.apply()
+        }
+    )
+
+    val popupOpacity = PreferenceContainer(
+        read = { (sharedPrefs?.getFloat("popup_opacity", 0.92f) ?: 0.92f).coerceIn(0.40f, 1.0f) },
+        write = { value ->
+            sharedPrefs?.edit()?.putFloat("popup_opacity", value.coerceIn(0.40f, 1.0f))?.apply()
+        }
+    )
+
+    val popupDurationSec = PreferenceContainer(
+        read = { (sharedPrefs?.getInt("popup_duration_sec", 4) ?: 4).coerceIn(2, 10) },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("popup_duration_sec", value.coerceIn(2, 10))?.apply()
+        }
+    )
+
+    val popupTintFromCover = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("popup_tint_from_cover", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("popup_tint_from_cover", value)?.apply()
+        }
+    )
+
+    val popupShowCover = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("popup_show_cover", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("popup_show_cover", value)?.apply()
+        }
+    )
+
+    val popupShowAlbum = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("popup_show_album", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("popup_show_album", value)?.apply()
+        }
+    )
+
+    val popupCornerRadiusDp = PreferenceContainer(
+        read = { (sharedPrefs?.getInt("popup_corner_radius_dp", 20) ?: 20).coerceIn(8, 28) },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("popup_corner_radius_dp", value.coerceIn(8, 28))?.apply()
+        }
+    )
+
+    /** 0 = Top, 1 = Bottom */
+    val popupPosition = PreferenceContainer(
+        read = { (sharedPrefs?.getInt("popup_position", 0) ?: 0).coerceIn(0, 1) },
+        write = { value ->
+            sharedPrefs?.edit()?.putInt("popup_position", value.coerceIn(0, 1))?.apply()
+        }
+    )
+
     val updateCheckFrequency = PreferenceContainer(
         read = {
             val pref = sharedPrefs?.getString("update_check_frequency", "") ?: ""
@@ -592,36 +649,37 @@ object Preferences {
         }
         private class Box<T>(val wrapped: T)
 
-        private val currentValueBoxed by lazy { MutableStateFlow(Box(read())) }
-        private val currentValue by lazy { currentValueBoxed.map { it.wrapped } }
+        private val composeState by lazy(LazyThreadSafetyMode.PUBLICATION) { mutableStateOf(read()) }
+        private val currentValueBoxed by lazy(LazyThreadSafetyMode.PUBLICATION) { MutableStateFlow(Box(composeState.value)) }
+        private val currentValue by lazy(LazyThreadSafetyMode.PUBLICATION) { currentValueBoxed.map { it.wrapped } }
 
         val flow: Flow<T>
             get() = currentValue
 
         val state: State<T>
-            @OptIn(ExperimentalCoroutinesApi::class)
             @Composable
-            get() {
-                return currentValue.collectAsState(initial = currentValueBoxed.value.wrapped)
-            }
+            get() = composeState
 
         fun reloadFromDisk() {
             val diskValue = read()
-            if (diskValue != currentValueBoxed.value.wrapped) {
+            if (diskValue != composeState.value) {
+                composeState.value = diskValue
                 currentValueBoxed.value = Box(diskValue)
             }
         }
 
         fun sendSignal() {
-            currentValueBoxed.value = Box(currentValueBoxed.value.wrapped)
+            currentValueBoxed.value = Box(composeState.value)
         }
 
         fun get(): T {
-            return currentValueBoxed.value.wrapped
+            return composeState.value
         }
 
         fun set(value: T) {
+            if (value == composeState.value) return
             write(value)
+            composeState.value = value
             currentValueBoxed.value = Box(value)
         }
     }

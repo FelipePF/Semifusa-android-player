@@ -242,7 +242,7 @@
     <string name="settings_peq_type_low_pass">Low Pass</string>
     <string name="settings_peq_type_high_pass">High Pass</string>
 
-    <string name="settings_widgets">Widgets</string>
+    <string name="settings_widgets">Widgets et pop-ups</string>
     <string name="settings_widgets_desc">Personnaliser l\'apparence et les options du widget de l\'écran d\'accueil</string>
     <string name="widget_preview_title">Aperçu en direct</string>
     <string name="widget_preview_hint">Voici comment le widget s\'affichera sur votre écran d\'accueil</string>

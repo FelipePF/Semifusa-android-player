@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
@@ -118,9 +119,6 @@ sealed interface AlbumCover {
                 targetH = targetH,
                 currentDecodedImage = currentDecodedImage,
             ) {
-                val embeddedBitmap = extractHighResCoverBytes(song)?.let {
-                    decodeByteArrayToBitmap(it, targetW, targetH, preferHardware = true)
-                }
                 val uriBitmap = AppContextHolder.appContext?.let { ctx ->
                     try {
                         ctx.contentResolver.openInputStream(uri)?.use { stream ->
@@ -130,11 +128,19 @@ sealed interface AlbumCover {
                         null
                     }
                 }
+                if (uriBitmap != null && uriBitmap.width >= targetW && uriBitmap.height >= targetH) {
+                    return@decode uriBitmap
+                }
+                val embeddedBitmap = extractHighResCoverBytes(song)?.let {
+                    decodeByteArrayToBitmap(it, targetW, targetH, preferHardware = true)
+                }
                 when {
                     embeddedBitmap != null && uriBitmap != null -> {
                         if (embeddedBitmap.width.toLong() * embeddedBitmap.height >= uriBitmap.width.toLong() * uriBitmap.height) {
+                            uriBitmap.recycle()
                             embeddedBitmap
                         } else {
+                            embeddedBitmap.recycle()
                             uriBitmap
                         }
                     }
@@ -235,6 +241,8 @@ private fun extractHighResCoverBytes(song: Song): ByteArray? {
     return null
 }
 
+private val fullImageDecodeSemaphore = Semaphore(4)
+
 private suspend fun AlbumCover.decode(
     logTag: Any,
     targetW: Int,
@@ -253,15 +261,23 @@ private suspend fun AlbumCover.decode(
     } else if (this !is AlbumCover.UriBacked && fallback.width == fullWidth && fallback.height == fullHeight) {
         fallback
     } else {
-        withContext(Dispatchers.Default) {
-            try {
-                logger.debugElapsed("Decoding Full Image $logTag at $targetW:$targetH") {
-                    val image = decoder()
-                    image?.scaleToMin(targetW, targetH)?.asImageBitmap()
+        fullImageDecodeSemaphore.withPermit {
+            withContext(Dispatchers.IO) {
+                try {
+                    logger.debugElapsed("Decoding Full Image $logTag at $targetW:$targetH") {
+                        val image = decoder() ?: return@debugElapsed null
+                        val isHardware = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                            image.config == Bitmap.Config.HARDWARE
+                        if (isHardware) {
+                            image.asImageBitmap()
+                        } else {
+                            image.scaleToMin(targetW, targetH).asImageBitmap()
+                        }
+                    }
+                } catch (e: Exception) {
+                    logger.error(e) { "Error decoding image $logTag" }
+                    null
                 }
-            } catch (e: Exception) {
-                logger.error(e) { "Error decoding image $logTag" }
-                null
             }
         }
     }

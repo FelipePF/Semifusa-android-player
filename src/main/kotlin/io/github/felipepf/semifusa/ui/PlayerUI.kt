@@ -1025,8 +1025,10 @@ private fun CoverOrLyrics(
                 targetState = song.cover to song,
                 contentKey = { (cover, _) -> cover },
                 duration = 300.milliseconds,
+                modulateAlpha = true,
             ) { (cover, song) ->
-                val renderGlowLayer = musicReactionActive || activeWeight > 0.001f
+                val hasActiveWeight by remember { derivedStateOf { activeWeight > 0.001f } }
+                val renderGlowLayer = musicReactionActive || hasActiveWeight
                 Box(Modifier.fillMaxSize()) {
                     AlbumCoverContent(
                         cover,
@@ -1277,6 +1279,8 @@ private fun mimeToFormatName(mime: String?): String? {
     }
 }
 
+private val LOSSY_AUDIO_FORMATS = setOf("MP3", "AAC", "M4A", "OGG", "OPUS", "WMA")
+
 private fun resolveSongAudioSpecs(song: Song): List<AudioSpecSegment> {
     audioSpecsCache[song.uniqueKey]?.let { return it }
 
@@ -1306,7 +1310,12 @@ private fun resolveSongAudioSpecs(song: Song): List<AudioSpecSegment> {
         }
     }
 
-    if (bitsPerSample == null || sampleRate == null || formatName == null) {
+    val needsMoreMetadata = {
+        val isLossy = formatName in LOSSY_AUDIO_FORMATS
+        sampleRate == null || formatName == null || (bitsPerSample == null && !isLossy)
+    }
+
+    if (needsMoreMetadata()) {
         val retriever = MediaMetadataRetriever()
         try {
             val ctx = AppContextHolder.appContext
@@ -1346,7 +1355,7 @@ private fun resolveSongAudioSpecs(song: Song): List<AudioSpecSegment> {
         }
     }
 
-    if (bitsPerSample == null || sampleRate == null || formatName == null) {
+    if (needsMoreMetadata()) {
         val extractor = MediaExtractor()
         try {
             val ctx = AppContextHolder.appContext
@@ -1458,7 +1467,7 @@ private fun SeekerTime(
         val songLength by rememberUpdatedState(song.length)
         val showTotalDuration by Preferences.showTotalDurationInPlayer.state
         val uiActive = LocalUiActive.current
-        val secondTimes by player.Position(enabled = uiActive) { pos ->
+        val secondTimes by player.Position(enabled = uiActive, intervalMs = 250L) { pos ->
             val elapsedSec = pos.inWholeSeconds
             val remainingSec = (pos - songLength).coerceAtMost(ZERO).inWholeSeconds
             elapsedSec to remainingSec

@@ -193,16 +193,22 @@ object ListeningStatsManager {
     }
 
     fun clearAll() {
+        val fileToDelete: File?
         synchronized(lock) {
             loaded = true
             events.clear()
             summaryCache.clear()
-            try {
-                statsFile()?.delete()
-            } catch (e: Exception) {
-                logger.warn(e) { "Failed to delete listening stats file" }
-            }
+            fileToDelete = statsFile()
             _version.value = _version.value + 1L
+        }
+        if (fileToDelete != null) {
+            ioScope.launch {
+                try {
+                    if (fileToDelete.exists()) fileToDelete.delete()
+                } catch (e: Exception) {
+                    logger.warn(e) { "Failed to delete listening stats file" }
+                }
+            }
         }
     }
 
@@ -258,7 +264,29 @@ object ListeningStatsManager {
         return parsed
     }
 
-    fun countEventsInRawTsv(rawTsv: String): Int = parseRawTsv(rawTsv).size
+    fun countEventsInRawTsv(rawTsv: String): Int {
+        if (rawTsv.isBlank()) return 0
+        var count = 0
+        rawTsv.lineSequence().forEach { line ->
+            if (line.isBlank()) return@forEach
+            // Fast validation without allocating split Lists or ListeningEvent objects
+            val tab1 = line.indexOf('\t')
+            if (tab1 <= 0) return@forEach
+            val tab2 = line.indexOf('\t', tab1 + 1)
+            if (tab2 <= tab1 + 1) return@forEach
+            var tabs = 2
+            var pos = tab2 + 1
+            while (tabs < 6) {
+                val next = line.indexOf('\t', pos)
+                if (next < 0) return@forEach
+                tabs++
+                pos = next + 1
+            }
+            val dur = line.substring(tab1 + 1, tab2).toLongOrNull() ?: return@forEach
+            if (dur > 0L) count++
+        }
+        return count
+    }
 
     fun importRawTsv(rawTsv: String, merge: Boolean): Int {
         val imported = parseRawTsv(rawTsv)

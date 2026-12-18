@@ -54,7 +54,6 @@ fun HeadsetConnectBubbleHost(
     modifier: Modifier = Modifier,
 ) {
     val bubbleEnabled by Preferences.headsetConnectBubbleEnabled.state
-    val currentOutput by AudioOutputMonitor.currentOutput.collectAsState()
     var visible by remember { mutableStateOf(false) }
     var showToken by remember { mutableIntStateOf(0) }
 
@@ -96,7 +95,7 @@ fun HeadsetConnectBubbleHost(
         contentAlignment = Alignment.TopCenter,
     ) {
         AnimatedVisibility(
-            visible = visible && currentOutput.isHeadphonesOrTws,
+            visible = visible,
             enter = slideInVertically(
                 initialOffsetY = { -it - 40 },
                 animationSpec = spring(
@@ -112,10 +111,13 @@ fun HeadsetConnectBubbleHost(
                 ),
             ) + fadeOut() + scaleOut(targetScale = 0.92f),
         ) {
-            HeadsetConnectBubbleCard(
-                info = currentOutput,
-                onDismiss = { visible = false },
-            )
+            val currentOutput by AudioOutputMonitor.currentOutput.collectAsState()
+            if (currentOutput.isHeadphonesOrTws) {
+                HeadsetConnectBubbleCard(
+                    info = currentOutput,
+                    onDismiss = { visible = false },
+                )
+            }
         }
     }
 }

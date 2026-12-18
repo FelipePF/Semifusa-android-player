@@ -1,9 +1,15 @@
 package io.github.felipepf.semifusa.audio
 
 import io.github.felipepf.semifusa.utils.Preferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlin.math.*
 
 enum class ParametricEqPreset(val id: Int) {
@@ -51,11 +57,22 @@ object ParametricEqManager {
         audioProcessor?.isEnabled = enabled
     }
 
+    private val persistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var pendingSaveJob: Job? = null
+
+    private fun schedulePersistBands(bands: List<ParametricBand>) {
+        pendingSaveJob?.cancel()
+        pendingSaveJob = persistScope.launch {
+            delay(250L)
+            saveBands(bands)
+        }
+    }
+
     fun setPreamp(preamp: Float) {
         val clamped = preamp.coerceIn(-15.0f, 15.0f)
         _preampDb.value = clamped
-        Preferences.parametricEqPreamp.set(clamped)
         audioProcessor?.updatePreamp(clamped)
+        Preferences.parametricEqPreamp.set(clamped)
         if (_currentPreset.value != ParametricEqPreset.CUSTOM) {
             _currentPreset.value = ParametricEqPreset.CUSTOM
             Preferences.parametricEqPreset.set(ParametricEqPreset.CUSTOM.id)
@@ -68,8 +85,8 @@ object ParametricEqManager {
         if (index >= 0) {
             current[index] = updated
             _bands.value = current
-            saveBands(current)
             audioProcessor?.updateBands(current)
+            schedulePersistBands(current)
 
             if (_currentPreset.value != ParametricEqPreset.CUSTOM) {
                 _currentPreset.value = ParametricEqPreset.CUSTOM
@@ -226,16 +243,30 @@ object ParametricEqManager {
         Preferences.parametricEqBands.set(serialized)
     }
 
+    class PreparedBiquadTable(
+        val count: Int,
+        val nb0: DoubleArray,
+        val nb1: DoubleArray,
+        val nb2: DoubleArray,
+        val na1: DoubleArray,
+        val na2: DoubleArray,
+    )
+
     /**
-     * Calculates the complex magnitude response in dB at a given frequency.
+     * Precomputes normalized biquad coefficients once per band configuration so plotting the
+     * frequency response curve across ~180 x-steps performs 0 redundant trig/pow/sqrt setups.
      */
-    fun calculateMagnitudeResponseDb(
-        freqHz: Float,
+    fun prepareMagnitudeResponse(
         bands: List<ParametricBand>,
-        preampDb: Float,
         fs: Float = 48000f,
-    ): Float {
-        var totalDb = preampDb
+    ): PreparedBiquadTable {
+        val maxN = bands.size
+        val nb0Arr = DoubleArray(maxN)
+        val nb1Arr = DoubleArray(maxN)
+        val nb2Arr = DoubleArray(maxN)
+        val na1Arr = DoubleArray(maxN)
+        val na2Arr = DoubleArray(maxN)
+        var count = 0
 
         for (band in bands) {
             if (!band.enabled || (band.gainDb == 0.0f && band.filterType == ParametricEqFilterType.PEAK)) {
@@ -252,12 +283,12 @@ object ParametricEqManager {
             val aLinear = 10.0.pow(gainDb / 40.0)
             val alpha = sinW0 / (2.0 * q)
 
-            var b0: Double
-            var b1: Double
-            var b2: Double
-            var a0: Double
-            var a1: Double
-            var a2: Double
+            val b0: Double
+            val b1: Double
+            val b2: Double
+            val a0: Double
+            val a1: Double
+            val a2: Double
 
             when (band.filterType) {
                 ParametricEqFilterType.PEAK -> {
@@ -307,27 +338,70 @@ object ParametricEqManager {
             }
 
             val invA0 = 1.0 / a0
-            val nb0 = b0 * invA0
-            val nb1 = b1 * invA0
-            val nb2 = b2 * invA0
-            val na1 = a1 * invA0
-            val na2 = a2 * invA0
+            nb0Arr[count] = b0 * invA0
+            nb1Arr[count] = b1 * invA0
+            nb2Arr[count] = b2 * invA0
+            na1Arr[count] = a1 * invA0
+            na2Arr[count] = a2 * invA0
+            count++
+        }
 
-            val w = 2.0 * Math.PI * freqHz / fs
-            val cosW = cos(w)
-            val sinW = sin(w)
-            val cos2W = cos(2.0 * w)
-            val sin2W = sin(2.0 * w)
+        return PreparedBiquadTable(count, nb0Arr, nb1Arr, nb2Arr, na1Arr, na2Arr)
+    }
 
-            val nRe = nb0 + nb1 * cosW + nb2 * cos2W
+    /**
+     * Evaluates total magnitude response (dB) at [freqHz] using precomputed biquads and
+     * single trig evaluation per frequency (double-angle identity for cos(2w)/sin(2w)).
+     */
+    fun evaluateMagnitudeResponseDb(
+        freqHz: Float,
+        prepared: PreparedBiquadTable,
+        preampDb: Float,
+        fs: Float = 48000f,
+    ): Float {
+        val count = prepared.count
+        if (count == 0) return preampDb
+
+        val w = 2.0 * Math.PI * freqHz / fs
+        val cosW = cos(w)
+        val sinW = sin(w)
+        val cos2W = 2.0 * cosW * cosW - 1.0
+        val sin2W = 2.0 * sinW * cosW
+
+        val nb0Arr = prepared.nb0
+        val nb1Arr = prepared.nb1
+        val nb2Arr = prepared.nb2
+        val na1Arr = prepared.na1
+        val na2Arr = prepared.na2
+
+        var totalMagSq = 1.0
+        for (i in 0 until count) {
+            val nb1 = nb1Arr[i]
+            val nb2 = nb2Arr[i]
+            val na1 = na1Arr[i]
+            val na2 = na2Arr[i]
+
+            val nRe = nb0Arr[i] + nb1 * cosW + nb2 * cos2W
             val nIm = -nb1 * sinW - nb2 * sin2W
             val dRe = 1.0 + na1 * cosW + na2 * cos2W
             val dIm = -na1 * sinW - na2 * sin2W
 
-            val magSq = (nRe * nRe + nIm * nIm) / (dRe * dRe + dIm * dIm).coerceAtLeast(1e-12)
-            totalDb += (10.0 * log10(magSq)).toFloat()
+            val denom = (dRe * dRe + dIm * dIm).coerceAtLeast(1e-12)
+            totalMagSq *= (nRe * nRe + nIm * nIm) / denom
         }
 
-        return totalDb
+        return preampDb + (10.0 * log10(totalMagSq.coerceAtLeast(1e-12))).toFloat()
+    }
+
+    /**
+     * Calculates the complex magnitude response in dB at a given frequency.
+     */
+    fun calculateMagnitudeResponseDb(
+        freqHz: Float,
+        bands: List<ParametricBand>,
+        preampDb: Float,
+        fs: Float = 48000f,
+    ): Float {
+        return evaluateMagnitudeResponseDb(freqHz, prepareMagnitudeResponse(bands, fs), preampDb, fs)
     }
 }

@@ -6,6 +6,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -198,39 +200,47 @@ private fun BaseSongRow(
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
                     } else {
-                        userPlaylists.forEach { pl ->
-                            Surface(
-                                onClick = {
-                                    PlaylistManager.addSongToPlaylist(pl, song)
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(R.string.toast_added_to_playlist, pl.name),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    showSelectPlaylistDialog = false
-                                },
-                                shape = MaterialTheme.shapes.small,
-                                color = Color.Transparent,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 300.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            userPlaylists.forEach { pl ->
+                                Surface(
+                                    onClick = {
+                                        PlaylistManager.addSongToPlaylist(pl, song)
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.toast_added_to_playlist, pl.name),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        showSelectPlaylistDialog = false
+                                    },
+                                    shape = MaterialTheme.shapes.small,
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = pl.name,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            text = pl.name,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -264,9 +274,8 @@ private fun BaseSongRow(
                 TextButton(
                     onClick = {
                         if (newPlaylistName.isNotBlank()) {
-                            val created = PlaylistManager.createPlaylist(newPlaylistName.trim())
+                            val created = PlaylistManager.createPlaylistWithSong(newPlaylistName.trim(), song)
                             if (created != null) {
-                                PlaylistManager.addSongToPlaylist(created, song)
                                 Toast.makeText(
                                     context,
                                     context.getString(R.string.toast_added_to_playlist, created.name),
