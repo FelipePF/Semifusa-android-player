@@ -1,9 +1,12 @@
 package io.github.felipepf.semifusa.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
@@ -15,8 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -252,39 +258,178 @@ internal fun rememberBlurredCover(cover: AlbumCover?): ImageBitmap? {
 }
 
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AlbumContainer(
     modifier: Modifier,
     shape: Shape = RectangleShape,
     elevation: Dp = 0.dp,
     aspectRatio: Float? = 1f,
+    shadowColor: Color = Color.Unspecified,
+    physicalBorder: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val mod = if (aspectRatio != null) modifier.aspectRatio(aspectRatio) else modifier
+    val clickMod = when {
+        onLongClick != null -> Modifier.combinedClickable(
+            onClick = { onClick?.invoke() },
+            onLongClick = onLongClick,
+        )
+        onClick != null -> Modifier.clickable(onClick = onClick)
+        else -> Modifier
+    }
+
+    if (physicalBorder && elevation > 0.dp) {
+        val isCircle = shape == androidx.compose.foundation.shape.CircleShape
+        val effectiveGlow = if (shadowColor != Color.Unspecified) shadowColor else Color.Black
+        val borderBrush = remember(shape) {
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.30f),
+                    Color.White.copy(alpha = 0.08f),
+                    Color.Black.copy(alpha = 0.28f),
+                )
+            )
+        }
+        val sleeveShadowMod = mod.drawWithCache {
+            val w = size.width
+            val h = size.height
+            val baseRadius = if (isCircle) minOf(w, h) * 0.5f else 10.dp.toPx()
+            val cr = CornerRadius(baseRadius, baseRadius)
+
+            // Pre-cached radial/layered shadows so scroll draws with 0 allocations
+            val glowCenter = Offset(w * 0.5f, h * 0.62f)
+            val glowRadius = (maxOf(w, h) * 0.68f).coerceAtLeast(1f)
+            val coloredGlow = if (shadowColor != Color.Unspecified) {
+                Brush.radialGradient(
+                    colors = listOf(
+                        effectiveGlow.copy(alpha = 0.42f),
+                        effectiveGlow.copy(alpha = 0.16f),
+                        Color.Transparent,
+                    ),
+                    center = glowCenter,
+                    radius = glowRadius,
+                )
+            } else null
+
+            val darkDropFar = Color.Black.copy(alpha = 0.22f)
+            val darkDropMid = Color.Black.copy(alpha = 0.30f)
+            val darkDropNear = Color.Black.copy(alpha = 0.36f)
+            val sleeveEdgeColor = Color.Black.copy(alpha = 0.45f)
+            val sleeveLipColor = Color.White.copy(alpha = 0.16f)
+
+            val offYFar = 10.dp.toPx()
+            val offYMid = 6.dp.toPx()
+            val offYNear = 3.dp.toPx()
+            val spreadFar = 4.dp.toPx()
+            val spreadMid = 1.5.dp.toPx()
+            val insetBack = 5.dp.toPx()
+            val offsetBackY = 3.5.dp.toPx()
+
+            onDrawBehind {
+                // 1. Soft colored ambient glow (makes album float even on pure black AMOLED)
+                if (coloredGlow != null) {
+                    drawCircle(
+                        brush = coloredGlow,
+                        radius = glowRadius,
+                        center = glowCenter,
+                    )
+                }
+
+                // 2. Layered directional drop shadow (classic physical elevation)
+                if (isCircle) {
+                    val r = minOf(w, h) * 0.5f
+                    drawCircle(darkDropFar, radius = r + spreadFar * 0.5f, center = Offset(w * 0.5f, h * 0.5f + offYFar))
+                    drawCircle(darkDropMid, radius = r + spreadMid * 0.4f, center = Offset(w * 0.5f, h * 0.5f + offYMid))
+                    drawCircle(darkDropNear, radius = r, center = Offset(w * 0.5f, h * 0.5f + offYNear))
+                } else {
+                    drawRoundRect(
+                        color = darkDropFar,
+                        topLeft = Offset(-spreadFar * 0.4f, offYFar - 2.dp.toPx()),
+                        size = Size(w + spreadFar * 0.8f, h + spreadFar * 0.3f),
+                        cornerRadius = CornerRadius(baseRadius + 2.dp.toPx(), baseRadius + 2.dp.toPx()),
+                    )
+                    drawRoundRect(
+                        color = darkDropMid,
+                        topLeft = Offset(-spreadMid * 0.3f, offYMid - 1.dp.toPx()),
+                        size = Size(w + spreadMid * 0.6f, h + spreadMid * 0.2f),
+                        cornerRadius = CornerRadius(baseRadius + 1.dp.toPx(), baseRadius + 1.dp.toPx()),
+                    )
+                    drawRoundRect(
+                        color = darkDropNear,
+                        topLeft = Offset(0f, offYNear),
+                        size = Size(w, h),
+                        cornerRadius = cr,
+                    )
+                    // 3. Subtle physical sleeve thickness / stacked backing card edge
+                    drawRoundRect(
+                        color = sleeveEdgeColor,
+                        topLeft = Offset(insetBack, offsetBackY),
+                        size = Size((w - insetBack * 2f).coerceAtLeast(1f), h),
+                        cornerRadius = CornerRadius((baseRadius - 2.dp.toPx()).coerceAtLeast(2f)),
+                    )
+                    drawRoundRect(
+                        color = sleeveLipColor,
+                        topLeft = Offset(insetBack, offsetBackY),
+                        size = Size((w - insetBack * 2f).coerceAtLeast(1f), h),
+                        cornerRadius = CornerRadius((baseRadius - 2.dp.toPx()).coerceAtLeast(2f)),
+                        style = Stroke(width = 0.6.dp.toPx()),
+                    )
+                }
+            }
+        }
+
+        Box(modifier = sleeveShadowMod) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(shape)
+                    .then(clickMod)
+                    .border(width = 1.dp, brush = borderBrush, shape = shape)
+            ) {
+                content()
+            }
+        }
+        return
+    }
+
     if (elevation <= 0.dp) {
         val clipped = if (shape != RectangleShape) mod.clip(shape) else mod
-        val interactive = if (onClick != null) clipped.clickable(onClick = onClick) else clipped
+        val interactive = clipped.then(clickMod)
         Box(modifier = interactive) {
             content()
         }
-    } else if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            modifier = mod,
-            shape = shape,
-            tonalElevation = 0.dp,
-            shadowElevation = elevation,
-            content = content,
-        )
+    } else if (onClick != null || onLongClick != null) {
+        val layered = mod
+            .graphicsLayer {
+                shadowElevation = elevation.toPx()
+                this.shape = shape
+                clip = true
+                if (shadowColor != Color.Unspecified) {
+                    ambientShadowColor = shadowColor.copy(alpha = 0.55f)
+                    spotShadowColor = shadowColor.copy(alpha = 0.78f)
+                }
+            }
+            .then(clickMod)
+        Box(modifier = layered) {
+            content()
+        }
     } else {
-        Surface(
-            modifier = mod,
-            shape = shape,
-            tonalElevation = 0.dp,
-            shadowElevation = elevation,
-            content = content,
-        )
+        val layered = mod
+            .graphicsLayer {
+                shadowElevation = elevation.toPx()
+                this.shape = shape
+                clip = true
+                if (shadowColor != Color.Unspecified) {
+                    ambientShadowColor = shadowColor.copy(alpha = 0.55f)
+                    spotShadowColor = shadowColor.copy(alpha = 0.78f)
+                }
+            }
+        Box(modifier = layered) {
+            content()
+        }
     }
 }
 
@@ -389,12 +534,23 @@ fun AlbumCover(
     modifier: Modifier,
     shape: Shape = RectangleShape,
     elevation: Dp = 0.dp,
+    shadowColor: Color = Color.Unspecified,
+    physicalBorder: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     fullResolutionSource: Song? = null,
     matchScreenPixels: Boolean = false,
     overlay: @Composable () -> Unit = {},
 ) {
-    AlbumContainer(modifier, shape, elevation, onClick = onClick) {
+    AlbumContainer(
+        modifier = modifier,
+        shape = shape,
+        elevation = elevation,
+        shadowColor = shadowColor,
+        physicalBorder = physicalBorder,
+        onClick = onClick,
+        onLongClick = onLongClick,
+    ) {
         AlbumCoverContent(
             cover = cover,
             fullResolutionSource = fullResolutionSource,
@@ -630,4 +786,157 @@ private fun ChristmasAmbientBackground(
                 }
         )
     }
+}
+
+/**
+ * Computes a legible, vibrant accent color from the album's precomputed palette for highlighting
+ * the currently playing album title and vinyl center label.
+ */
+@Composable
+internal fun rememberPlayingAccentColor(cover: AlbumCover?): Color {
+    val fallback = MaterialTheme.colorScheme.primary
+    return remember(cover, fallback) {
+        val raw = cover?.colorPalette?.firstOrNull() ?: return@remember fallback
+        try {
+            val hsl = raw.hsb()
+            hsl.copy(
+                saturation = hsl.saturation.coerceIn(0.45f, 0.85f),
+                lightness = hsl.lightness.coerceIn(0.58f, 0.78f),
+            ).color
+        } catch (_: Throwable) {
+            fallback
+        }
+    }
+}
+
+/**
+ * Lightweight 3-bar equalizer pulse indicator drawn purely in DrawScope (0 recompositions/sec).
+ */
+@Composable
+internal fun PlayingPulseBars(
+    color: Color,
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val uiActive = LocalUiActive.current
+    val phaseState = remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(isPlaying, uiActive) {
+        if (!isPlaying || !uiActive) return@LaunchedEffect
+        var lastNs = System.nanoTime()
+        while (true) {
+            delay(33L)
+            val now = System.nanoTime()
+            val dt = ((now - lastNs) / 1_000_000_000f).coerceIn(0f, 0.08f)
+            lastNs = now
+            phaseState.floatValue += dt * 5.2f
+        }
+    }
+
+    Box(
+        modifier = modifier.drawWithCache {
+            val w = size.width
+            val h = size.height
+            val barW = (w / 4.4f).coerceAtLeast(1.5f)
+            val gap = (w - barW * 3f) * 0.5f
+            val corner = CornerRadius(barW * 0.5f, barW * 0.5f)
+            onDrawBehind {
+                val t = phaseState.floatValue
+                for (i in 0..2) {
+                    val frac = if (isPlaying) {
+                        0.28f + 0.72f * (0.5f + 0.5f * sin(t + i * 1.45f))
+                    } else {
+                        when (i) {
+                            0 -> 0.42f
+                            1 -> 0.78f
+                            else -> 0.54f
+                        }
+                    }
+                    val bh = (h * frac).coerceAtLeast(barW)
+                    val x = i * (barW + gap)
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(x, h - bh),
+                        size = Size(barW, bh),
+                        cornerRadius = corner,
+                    )
+                }
+            }
+        }
+    )
+}
+
+/**
+ * Displays a realistic dark vinyl disc peeking out behind the right edge of the playing album cover.
+ * Only composed for the single active album in the library so idle cards pay zero cost.
+ */
+@Composable
+internal fun VinylDiscPeekingBehind(
+    labelColor: Color,
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val uiActive = LocalUiActive.current
+    val rotationState = remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(isPlaying, uiActive) {
+        if (!isPlaying || !uiActive) return@LaunchedEffect
+        var lastNs = System.nanoTime()
+        while (true) {
+            delay(33L)
+            val now = System.nanoTime()
+            val dt = ((now - lastNs) / 1_000_000_000f).coerceIn(0f, 0.08f)
+            lastNs = now
+            // Smooth 33 RPM-inspired visual rotation (~40 deg/sec)
+            rotationState.floatValue = (rotationState.floatValue + dt * 40f) % 360f
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                rotationZ = rotationState.floatValue
+            }
+            .drawWithCache {
+                val r = (minOf(size.width, size.height) * 0.5f).coerceAtLeast(1f)
+                val center = Offset(size.width * 0.5f, size.height * 0.5f)
+                val vinylBrush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF1A1A1D), Color(0xFF0C0C0E), Color(0xFF18181C)),
+                    center = center,
+                    radius = r,
+                )
+                val sheenBrush = Brush.sweepGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.White.copy(alpha = 0.14f),
+                        Color.Transparent,
+                        Color.Transparent,
+                        Color.White.copy(alpha = 0.10f),
+                        Color.Transparent,
+                    ),
+                    center = center,
+                )
+                val grooveColor = Color.White.copy(alpha = 0.06f)
+                val grooveStroke = Stroke(width = 0.7.dp.toPx())
+                val rimStroke = Stroke(width = 1.dp.toPx())
+                val rimColor = Color.White.copy(alpha = 0.14f)
+                val labelRadius = r * 0.36f
+                val holeRadius = r * 0.08f
+
+                onDrawBehind {
+                    drawCircle(brush = vinylBrush, radius = r, center = center)
+                    drawCircle(brush = sheenBrush, radius = r * 0.96f, center = center)
+                    drawCircle(color = grooveColor, radius = r * 0.86f, center = center, style = grooveStroke)
+                    drawCircle(color = grooveColor, radius = r * 0.74f, center = center, style = grooveStroke)
+                    drawCircle(color = grooveColor, radius = r * 0.62f, center = center, style = grooveStroke)
+                    drawCircle(color = grooveColor, radius = r * 0.50f, center = center, style = grooveStroke)
+                    drawCircle(color = rimColor, radius = r - 0.5.dp.toPx(), center = center, style = rimStroke)
+                    // Center record label tinted with the album's color
+                    drawCircle(color = labelColor, radius = labelRadius, center = center)
+                    drawCircle(color = Color.Black.copy(alpha = 0.25f), radius = labelRadius * 0.72f, center = center, style = grooveStroke)
+                    // Spindle hole
+                    drawCircle(color = Color(0xFF0A0A0C), radius = holeRadius, center = center)
+                }
+            }
+    )
 }

@@ -279,6 +279,10 @@
     <string name="popup_show_album">Mostrar nombre del álbum</string>
     <string name="popup_show_album_desc">Muestra artista y álbum juntos debajo del título</string>
     <string name="popup_test_button">Probar pop-up ahora</string>
+    <string name="settings_library_playing_title_highlight">Resaltar álbum en reproducción</string>
+    <string name="settings_library_playing_title_highlight_desc">Colorea el título con el tono de la portada y muestra un indicador pulsante en la Biblioteca</string>
+    <string name="settings_library_playing_vinyl_disc">Disco de vinilo en el álbum actual</string>
+    <string name="settings_library_playing_vinyl_disc_desc">Muestra un vinilo girando suavemente detrás de la portada física del álbum en reproducción</string>
     <string name="widget_preview_title">Vista previa en tiempo real</string>
     <string name="widget_preview_hint">Así es como se verá el widget en tu Pantalla de Inicio</string>
     <string name="widget_section_background">Fondo y estilo</string>

@@ -1,9 +1,11 @@
 package io.github.felipepf.semifusa.ui
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,15 +25,25 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.felipepf.semifusa.data.*
 import io.github.felipepf.semifusa.generated.resources.*
@@ -40,6 +52,8 @@ import io.github.felipepf.semifusa.utils.LibraryViewMode
 import io.github.felipepf.semifusa.utils.animateContentHeight
 import io.github.felipepf.semifusa.utils.noopComparator
 import io.github.felipepf.semifusa.utils.orNoop
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -166,7 +180,8 @@ fun LibraryHeader(
     showToolbar: Boolean,
     openSettings: () -> Unit,
     closeApp: () -> Unit,
-    content: @Composable () -> Unit,
+    isAtTop: () -> Boolean = { true },
+    content: @Composable (topContentPadding: Dp) -> Unit,
 ) {
     val artistRenderer = remember(library, options, setOptions) {
         ArtistOptionsRenderer(ARTIST, library, options, setOptions)
@@ -189,237 +204,148 @@ fun LibraryHeader(
             else -> LibrarySearchBarMode.TAG
         }
     )
-    Column(modifier) {
-        var parentPos by remember { mutableStateOf(Offset(0f, 0f)) }
-        var parentSize by remember { mutableStateOf(IntSize(0, 0)) }
-        var searchTagPos by remember { mutableStateOf(Offset(0f, 0f)) }
-        var searchTagSize by remember { mutableStateOf(IntSize(0, 0)) }
-        var searchIconPos by remember { mutableStateOf(Offset(0f, 0f)) }
-        WindowDraggableArea {
-            Box(
-                Modifier.heightIn(min = 64.dp).animateContentHeight().onGloballyPositioned {
-                    parentPos = it.localToWindow(Offset.Zero)
-                    parentSize = it.size
-                },
-                contentAlignment = Alignment.Center,
+
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val headerHeightPx = remember { mutableFloatStateOf(0f) }
+    val headerOffsetPx = remember { mutableFloatStateOf(0f) }
+    var snapJob by remember { mutableStateOf<Job?>(null) }
+
+    val currentTab by rememberUpdatedState(tab)
+    val currentIsAtTop by rememberUpdatedState(isAtTop)
+
+    fun animateHeaderOffsetTo(target: Float) {
+        snapJob?.cancel()
+        val start = headerOffsetPx.floatValue
+        if (kotlin.math.abs(start - target) < 0.5f) {
+            headerOffsetPx.floatValue = target
+            return
+        }
+        snapJob = scope.launch {
+            val anim = Animatable(start)
+            anim.animateTo(
+                targetValue = target,
+                animationSpec = tween(durationMillis = 180),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(
-                        Modifier.padding(2.dp).weight(1f),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            artistRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
-                            albumRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
-                            songRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
-                        }
-                        if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null || options.queryFilter.isNotEmpty()) {
-                            FlowRow(
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null) {
-                                    playlistRenderer.Tag(tab, setTab)
-                                }
-                                Box(Modifier.onGloballyPositioned {
-                                    searchTagPos = it.localToWindow(Offset.Zero)
-                                    searchTagSize = it.size
-                                }) {
-                                    queryTransition.Crossfade(contentKey = { it.isNotEmpty() }) { q ->
-                                        if (q.isNotEmpty()) {
-                                            Tag(
-                                                active = tab == null || tab == SEARCH,
-                                                enabled = true,
-                                                showAsSubtitle = false,
-                                                icon = Icons.Default.Search,
-                                                description = stringResource(Res.string.action_search),
-                                                selectedLabel = q,
-                                                selectedIcon = null,
-                                                reset = { setTab(null); setOptions(options.removeSearch()) },
-                                                onClick = { setTab(SEARCH) },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    var viewModeMenuExpanded by remember { mutableStateOf(false) }
-                    Box {
-                        IconButton(onClick = { viewModeMenuExpanded = true }) {
-                            Icon(
-                                imageVector = libraryViewModeIcon(viewMode),
-                                contentDescription = stringResource(Res.string.library_view_mode),
-                                tint = if (viewMode != LibraryViewMode.GROUPED_LIST) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    LocalContentColor.current
-                                },
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = viewModeMenuExpanded,
-                            onDismissRequest = { viewModeMenuExpanded = false },
-                        ) {
-                            LibraryViewMode.entries.forEach { mode ->
-                                val isSelected = mode == viewMode
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = libraryViewModeIcon(mode),
-                                            contentDescription = null,
-                                            tint = if (isSelected) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                        )
-                                    },
-                                    text = {
-                                        Column {
-                                            Text(
-                                                text = stringResource(mode.labelRes),
-                                                style = MaterialTheme.typography.bodyMedium.copy(
-                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                ),
-                                                color = if (isSelected) {
-                                                    MaterialTheme.colorScheme.primary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface
-                                                },
-                                            )
-                                            Text(
-                                                text = stringResource(mode.descRes),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    },
-                                    trailingIcon = if (isSelected) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Filled.Check,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                            )
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                    onClick = {
-                                        viewModeMenuExpanded = false
-                                        onSelectViewMode(mode)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    Box(Modifier.onGloballyPositioned {
-                        searchIconPos = it.localToWindow(Offset.Zero)
-                    }) {
-                        queryTransition.AnimatedContent(
-                            contentKey = { it.isEmpty() },
-                            transitionSpec = {
-                                fadeIn() togetherWith fadeOut() using SizeTransform()
-                            }) { q ->
-                            Box(Modifier.height(48.dp)) {
-                                if (q.isEmpty()) {
-                                    IconButton(
-                                        { setTab(SEARCH) }, Modifier.alpha(
-                                            if (
-                                                searchBarMode.currentState == LibrarySearchBarMode.EXPANDED ||
-                                                searchBarMode.targetState == LibrarySearchBarMode.EXPANDED
-                                            ) 0f else 1f
-                                        )
-                                    ) {
-                                        Icon(Icons.Filled.Search, stringResource(Res.string.action_search))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    val otherButtonState = tab to showToolbar
-                    val secondButtonTransition = updateTransition(otherButtonState)
-                    secondButtonTransition.AnimatedContent(
-                        transitionSpec = {
-                            fadeIn() togetherWith fadeOut() using SizeTransform()
-                        },
-                        contentKey = { (tab, _) -> tab != null },
-                    ) { (tab, showToolbar) ->
-                        if (tab != null && tab != SEARCH) {
-                            IconButton({ setTab(null) }) {
-                                Icon(Icons.Filled.Close, stringResource(Res.string.action_close))
-                            }
-                        } else if (showToolbar) {
-                            AppToolbar(openSettings = openSettings, closeApp = closeApp, modifier = Modifier)
-                        }
-                    }
-                }
-                LibrarySearchBar(
-                    mode = searchBarMode,
-                    collapse = { setTab(null) },
-                    iconOffset = searchIconPos - parentPos,
-                    tagOffset = searchTagPos - parentPos,
-                    tagSize = searchTagSize,
-                    expandedSize = parentSize,
-                    library = library,
-                    query = options.queryFilter,
-                ) {
-                    setOptions(options.copy(queryFilter = it))
-                }
+                headerOffsetPx.floatValue = value
             }
         }
-        HorizontalDivider()
+    }
 
-        AnimatedContent(tab, transitionSpec = {
-            if (this.initialState == null || this.targetState == null) {
-                fadeIn() togetherWith fadeOut()
-            } else {
-                val mult = if (this.initialState!! < this.targetState!!) 1 else -1
-                slideInHorizontally { mult * it } togetherWith slideOutHorizontally { mult * -it }
-            } using SizeTransform(sizeAnimationSpec = { _, _ -> spring(stiffness = Spring.StiffnessLow) })
-        }) { t ->
-            if (t != null) {
-                val renderer = when (t) {
-                    ARTIST -> artistRenderer
-                    ALBUM -> albumRenderer
-                    SONG -> songRenderer
-                    PLAYLIST -> playlistRenderer
-                    SEARCH -> null
+    LaunchedEffect(
+        tab,
+        viewMode,
+        options.albumFilter,
+        options.artistFilter,
+        options.playlistFilter,
+        options.queryFilter,
+    ) {
+        if (headerOffsetPx.floatValue < -0.5f) {
+            animateHeaderOffsetTo(0f)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        snapshotFlow { currentIsAtTop() }
+            .collect { atTop ->
+                if (atTop && headerOffsetPx.floatValue < -0.5f) {
+                    animateHeaderOffsetTo(0f)
                 }
-                if (renderer != null) {
-                    Layout(content = {
-                        Box {
-                            with(renderer) { Render { setTab(null) } }
-                            HorizontalDivider(Modifier.align(Alignment.BottomCenter))
-                        }
-                    }) { measurables, constraints ->
-                        val newC = constraints.copy(
-                            maxHeight = constraints.maxHeight - 80.dp.toPx().roundToInt(),
-                        )
-                        val p = measurables.single().measure(newC)
-                        layout(p.width, p.height) {
-                            p.place(0, 0)
-                        }
-                    }
-                } else {
-                    Spacer(Modifier.fillMaxWidth())
+            }
+    }
+
+    val nestedScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y != 0f) {
+                    snapJob?.cancel()
                 }
-            } else {
-                Spacer(Modifier.fillMaxWidth())
+                if (currentTab != null) {
+                    headerOffsetPx.floatValue = 0f
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (currentTab != null) {
+                    headerOffsetPx.floatValue = 0f
+                    return Offset.Zero
+                }
+                val maxH = headerHeightPx.floatValue
+                if (maxH <= 0f) return Offset.Zero
+                // Scrolling down (consumed.y < 0): hide 1:1 ONLY by how much the list actually scrolled
+                // (so short non-scrollable lists never hide the header).
+                // Scrolling up (consumed.y > 0 or overscrolling top available.y > 0): immediately reveal 1:1!
+                val delta = when {
+                    consumed.y < 0f -> consumed.y
+                    consumed.y > 0f || available.y > 0f -> consumed.y + available.y.coerceAtLeast(0f)
+                    else -> 0f
+                }
+                if (delta != 0f) {
+                    headerOffsetPx.floatValue = (headerOffsetPx.floatValue + delta).coerceIn(-maxH, 0f)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (currentTab != null) {
+                    animateHeaderOffsetTo(0f)
+                    return Velocity.Zero
+                }
+                val maxH = headerHeightPx.floatValue
+                if (maxH <= 0f) return Velocity.Zero
+                val offset = headerOffsetPx.floatValue
+                if (currentIsAtTop()) {
+                    if (offset < -0.5f) animateHeaderOffsetTo(0f)
+                } else if (offset < -0.5f && offset > -maxH + 0.5f) {
+                    val target = if (offset > -maxH * 0.5f) 0f else -maxH
+                    animateHeaderOffsetTo(target)
+                }
+                return Velocity.Zero
             }
         }
+    }
 
-        val shouldHide = tab != null && tab != SEARCH
-        val alphaState = animateFloatAsState(if (shouldHide) INACTIVE_ALPHA else 1f)
+    val topContentPadding = remember(headerHeightPx.floatValue, statusBarTop, density) {
+        if (headerHeightPx.floatValue > 0f) {
+            with(density) { headerHeightPx.floatValue.toDp() }
+        } else {
+            statusBarTop + 65.dp
+        }
+    }
+
+    val atTopState by remember { derivedStateOf { currentIsAtTop() } }
+    val backdropAlphaState = animateFloatAsState(
+        targetValue = if (atTopState && tab == null) 0f else 0.88f,
+        animationSpec = tween(durationMillis = 180),
+        label = "libraryHeaderBackdropAlpha",
+    )
+    val headerBackdropColor = MaterialTheme.colorScheme.surface
+    val shouldHide = tab != null && tab != SEARCH
+    val contentAlphaState = animateFloatAsState(
+        targetValue = if (shouldHide) INACTIVE_ALPHA else 1f,
+        label = "libraryContentDimAlpha",
+    )
+
+    Box(
+        modifier
+            .clipToBounds()
+            .nestedScroll(nestedScrollConnection)
+    ) {
+        // Layer 1: Full edge-to-edge Library content (scrolls all the way to pixel 0 behind status bar!)
         Box(
-            Modifier.graphicsLayer {
-                this.alpha = alphaState.value
-            }
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    this.alpha = contentAlphaState.value
+                }
         ) {
-            content()
+            content(topContentPadding)
             if (shouldHide) {
                 Box(
                     Modifier
@@ -429,6 +355,261 @@ fun LibraryHeader(
                             indication = null,
                         ) { setTab(null) }
                 )
+            }
+        }
+
+        // Layer 2: Collapsible Header Bar + Filter Dropdown overlay
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .offset { IntOffset(0, headerOffsetPx.floatValue.roundToInt()) }
+                .graphicsLayer {
+                    val maxH = headerHeightPx.floatValue
+                    alpha = if (maxH > 0f && headerOffsetPx.floatValue <= -maxH + 0.5f) 0f else 1f
+                }
+        ) {
+            var parentPos by remember { mutableStateOf(Offset(0f, 0f)) }
+            var parentSize by remember { mutableStateOf(IntSize(0, 0)) }
+            var searchTagPos by remember { mutableStateOf(Offset(0f, 0f)) }
+            var searchTagSize by remember { mutableStateOf(IntSize(0, 0)) }
+            var searchIconPos by remember { mutableStateOf(Offset(0f, 0f)) }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { size ->
+                        val newH = size.height.toFloat()
+                        if (newH > 0f) {
+                            headerHeightPx.floatValue = newH
+                            if (headerOffsetPx.floatValue < -newH) {
+                                headerOffsetPx.floatValue = -newH
+                            }
+                        }
+                    }
+                    .drawBehind {
+                        val a = backdropAlphaState.value
+                        if (a > 0.005f) {
+                            drawRect(headerBackdropColor.copy(alpha = a))
+                        }
+                    }
+                    .statusBarsPadding()
+            ) {
+                WindowDraggableArea {
+                    Box(
+                        Modifier.heightIn(min = 64.dp).animateContentHeight().onGloballyPositioned {
+                            parentPos = it.localToWindow(Offset.Zero)
+                            parentSize = it.size
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(
+                                Modifier.padding(2.dp).weight(1f),
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    artistRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                                    albumRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                                    songRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                                }
+                                if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null || options.queryFilter.isNotEmpty()) {
+                                    FlowRow(
+                                        verticalArrangement = Arrangement.Center,
+                                    ) {
+                                        if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null) {
+                                            playlistRenderer.Tag(tab, setTab)
+                                        }
+                                        Box(Modifier.onGloballyPositioned {
+                                            searchTagPos = it.localToWindow(Offset.Zero)
+                                            searchTagSize = it.size
+                                        }) {
+                                            queryTransition.Crossfade(contentKey = { it.isNotEmpty() }) { q ->
+                                                if (q.isNotEmpty()) {
+                                                    Tag(
+                                                        active = tab == null || tab == SEARCH,
+                                                        enabled = true,
+                                                        showAsSubtitle = false,
+                                                        icon = Icons.Default.Search,
+                                                        description = stringResource(Res.string.action_search),
+                                                        selectedLabel = q,
+                                                        selectedIcon = null,
+                                                        reset = { setTab(null); setOptions(options.removeSearch()) },
+                                                        onClick = { setTab(SEARCH) },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            var viewModeMenuExpanded by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(onClick = { viewModeMenuExpanded = true }) {
+                                    Icon(
+                                        imageVector = libraryViewModeIcon(viewMode),
+                                        contentDescription = stringResource(Res.string.library_view_mode),
+                                        tint = if (viewMode != LibraryViewMode.GROUPED_LIST) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            LocalContentColor.current
+                                        },
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = viewModeMenuExpanded,
+                                    onDismissRequest = { viewModeMenuExpanded = false },
+                                ) {
+                                    LibraryViewMode.entries.forEach { mode ->
+                                        val isSelected = mode == viewMode
+                                        DropdownMenuItem(
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = libraryViewModeIcon(mode),
+                                                    contentDescription = null,
+                                                    tint = if (isSelected) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
+                                                )
+                                            },
+                                            text = {
+                                                Column {
+                                                    Text(
+                                                        text = stringResource(mode.labelRes),
+                                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                        ),
+                                                        color = if (isSelected) {
+                                                            MaterialTheme.colorScheme.primary
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        },
+                                                    )
+                                                    Text(
+                                                        text = stringResource(mode.descRes),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    )
+                                                }
+                                            },
+                                            trailingIcon = if (isSelected) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                            onClick = {
+                                                viewModeMenuExpanded = false
+                                                onSelectViewMode(mode)
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                            Box(Modifier.onGloballyPositioned {
+                                searchIconPos = it.localToWindow(Offset.Zero)
+                            }) {
+                                queryTransition.AnimatedContent(
+                                    contentKey = { it.isEmpty() },
+                                    transitionSpec = {
+                                        fadeIn() togetherWith fadeOut() using SizeTransform()
+                                    }) { q ->
+                                    Box(Modifier.height(48.dp)) {
+                                        if (q.isEmpty()) {
+                                            IconButton(
+                                                { setTab(SEARCH) }, Modifier.alpha(
+                                                    if (
+                                                        searchBarMode.currentState == LibrarySearchBarMode.EXPANDED ||
+                                                        searchBarMode.targetState == LibrarySearchBarMode.EXPANDED
+                                                    ) 0f else 1f
+                                                )
+                                            ) {
+                                                Icon(Icons.Filled.Search, stringResource(Res.string.action_search))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            val otherButtonState = tab to showToolbar
+                            val secondButtonTransition = updateTransition(otherButtonState)
+                            secondButtonTransition.AnimatedContent(
+                                transitionSpec = {
+                                    fadeIn() togetherWith fadeOut() using SizeTransform()
+                                },
+                                contentKey = { (tab, _) -> tab != null },
+                            ) { (tab, showToolbar) ->
+                                if (tab != null && tab != SEARCH) {
+                                    IconButton({ setTab(null) }) {
+                                        Icon(Icons.Filled.Close, stringResource(Res.string.action_close))
+                                    }
+                                } else if (showToolbar) {
+                                    AppToolbar(openSettings = openSettings, closeApp = closeApp, modifier = Modifier)
+                                }
+                            }
+                        }
+                        LibrarySearchBar(
+                            mode = searchBarMode,
+                            collapse = { setTab(null) },
+                            iconOffset = searchIconPos - parentPos,
+                            tagOffset = searchTagPos - parentPos,
+                            tagSize = searchTagSize,
+                            expandedSize = parentSize,
+                            library = library,
+                            query = options.queryFilter,
+                        ) {
+                            setOptions(options.copy(queryFilter = it))
+                        }
+                    }
+                }
+                HorizontalDivider()
+            }
+
+            AnimatedContent(tab, transitionSpec = {
+                if (this.initialState == null || this.targetState == null) {
+                    fadeIn() togetherWith fadeOut()
+                } else {
+                    val mult = if (this.initialState!! < this.targetState!!) 1 else -1
+                    slideInHorizontally { mult * it } togetherWith slideOutHorizontally { mult * -it }
+                } using SizeTransform(sizeAnimationSpec = { _, _ -> spring(stiffness = Spring.StiffnessLow) })
+            }) { t ->
+                if (t != null) {
+                    val renderer = when (t) {
+                        ARTIST -> artistRenderer
+                        ALBUM -> albumRenderer
+                        SONG -> songRenderer
+                        PLAYLIST -> playlistRenderer
+                        SEARCH -> null
+                    }
+                    if (renderer != null) {
+                        Layout(content = {
+                            Box(Modifier.background(headerBackdropColor.copy(alpha = 0.94f))) {
+                                with(renderer) { Render { setTab(null) } }
+                                HorizontalDivider(Modifier.align(Alignment.BottomCenter))
+                            }
+                        }) { measurables, constraints ->
+                            val newC = constraints.copy(
+                                maxHeight = (constraints.maxHeight - 140.dp.toPx().roundToInt()).coerceAtLeast(120),
+                            )
+                            val p = measurables.single().measure(newC)
+                            layout(p.width, p.height) {
+                                p.place(0, 0)
+                            }
+                        }
+                    } else {
+                        Spacer(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Spacer(Modifier.fillMaxWidth())
+                }
             }
         }
     }

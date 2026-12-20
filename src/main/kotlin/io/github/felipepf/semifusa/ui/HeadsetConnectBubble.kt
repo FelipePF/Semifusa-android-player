@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -217,15 +218,20 @@ private fun HeadsetConnectBubbleCard(
                 }
 
                 if (info.isHiRes) {
+                    val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+                    val hiResBg = if (isLightSurface) Color(0xFFFFF2D6) else Color(0xFFD4AF37).copy(alpha = 0.18f)
+                    val hiResBorder = if (isLightSurface) Color(0xFFB45309).copy(alpha = 0.65f) else Color(0xFFD4AF37).copy(alpha = 0.6f)
+                    val hiResText = if (isLightSurface) Color(0xFF925400) else Color(0xFFFFD700)
                     Surface(
-                        color = Color(0xFFD4AF37).copy(alpha = 0.18f),
+                        color = hiResBg,
                         shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.dp, Color(0xFFD4AF37).copy(alpha = 0.6f)),
+                        border = BorderStroke(1.dp, hiResBorder),
+                        shadowElevation = if (isLightSurface) 1.dp else 0.dp,
                     ) {
                         Text(
                             text = "HI-RES",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-                            color = Color(0xFFFFD700),
+                            color = hiResText,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }

@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -123,6 +124,8 @@ fun AppSettingsWindow(close: () -> Unit) {
     val lyricsFocusMode by Preferences.lyricsFocusMode.state
     val coverMusicReaction by Preferences.coverMusicReaction.state
     val showTotalDurationInPlayer by Preferences.showTotalDurationInPlayer.state
+    val libraryPlayingTitleHighlight by Preferences.libraryPlayingTitleHighlight.state
+    val libraryPlayingVinylDisc by Preferences.libraryPlayingVinylDisc.state
     val spatialAudioEnabled by Preferences.spatialAudioEnabled.state
     val spatialAudioMode by Preferences.spatialAudioMode.state
     val spatialAudioStrength by Preferences.spatialAudioStrength.state
@@ -783,6 +786,34 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     }
                                 )
 
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_library_playing_title_highlight),
+                                    value = stringResource(if (libraryPlayingTitleHighlight) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_library_playing_title_highlight_desc),
+                                    modifier = Modifier.clickable { Preferences.libraryPlayingTitleHighlight.set(!libraryPlayingTitleHighlight) },
+                                    leadingContent = { Icon(Icons.Default.GraphicEq, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = libraryPlayingTitleHighlight,
+                                            onCheckedChange = { Preferences.libraryPlayingTitleHighlight.set(it) }
+                                        )
+                                    }
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_library_playing_vinyl_disc),
+                                    value = stringResource(if (libraryPlayingVinylDisc) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_library_playing_vinyl_disc_desc),
+                                    modifier = Modifier.clickable { Preferences.libraryPlayingVinylDisc.set(!libraryPlayingVinylDisc) },
+                                    leadingContent = { Icon(Icons.Default.Album, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = libraryPlayingVinylDisc,
+                                            onCheckedChange = { Preferences.libraryPlayingVinylDisc.set(it) }
+                                        )
+                                    }
+                                )
+
                                 Spacer(Modifier.height(80.dp))
                             }
                         }
@@ -1371,15 +1402,20 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             }
 
                                             if (audioOutputInfo.isHiRes) {
+                                                val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+                                                val hiResBg = if (isLightSurface) Color(0xFFFFF2D6) else Color(0xFFD4AF37).copy(alpha = 0.18f)
+                                                val hiResBorder = if (isLightSurface) Color(0xFFB45309).copy(alpha = 0.65f) else Color(0xFFD4AF37).copy(alpha = 0.6f)
+                                                val hiResText = if (isLightSurface) Color(0xFF925400) else Color(0xFFFFD700)
                                                 Surface(
-                                                    color = Color(0xFFD4AF37).copy(alpha = 0.18f),
+                                                    color = hiResBg,
                                                     shape = RoundedCornerShape(8.dp),
-                                                    border = BorderStroke(1.dp, Color(0xFFD4AF37).copy(alpha = 0.6f))
+                                                    border = BorderStroke(1.dp, hiResBorder),
+                                                    shadowElevation = if (isLightSurface) 1.dp else 0.dp,
                                                 ) {
                                                     Text(
                                                         text = "HI-RES",
                                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-                                                        color = Color(0xFFFFD700),
+                                                        color = hiResText,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                     )
                                                 }

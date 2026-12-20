@@ -629,6 +629,20 @@ object Preferences {
         }
     )
 
+    val libraryPlayingTitleHighlight = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("library_playing_title_highlight", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("library_playing_title_highlight", value)?.apply()
+        }
+    )
+
+    val libraryPlayingVinylDisc = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("library_playing_vinyl_disc", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("library_playing_vinyl_disc", value)?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()

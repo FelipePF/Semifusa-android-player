@@ -90,11 +90,11 @@ fun SemifusaBottomBar(
     )
     val surfaceColor by animateColorAsState(
         targetValue = when {
-            isCustomImage && customWallpaperTheme != null -> customWallpaperTheme.surfaceTintColor.copy(alpha = 0.80f)
-            isCustomImage -> Color(0xFF1C1C1E).copy(alpha = 0.80f)
-            isChristmas -> Color(0xFF0E231B).copy(alpha = 0.86f)
-            isAmoled -> Color.Black.copy(alpha = 0.88f)
-            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)
+            isCustomImage && customWallpaperTheme != null -> customWallpaperTheme.surfaceTintColor.copy(alpha = 0.88f)
+            isCustomImage -> Color(0xFF1C1C1E).copy(alpha = 0.88f)
+            isChristmas -> Color(0xFF0E231B).copy(alpha = 0.92f)
+            isAmoled -> Color.Black.copy(alpha = 0.93f)
+            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.87f)
         },
         label = "islandSurfaceColor",
     )
@@ -106,8 +106,8 @@ fun SemifusaBottomBar(
     val blurBgAlphaState = animateFloatAsState(
         targetValue = when {
             isAmoled || isChristmas -> 0f
-            isCustomImage && blurredTexture != null -> 0.36f
-            !isCustomImage && currentSong?.cover != null -> 0.30f
+            isCustomImage && blurredTexture != null -> 0.42f
+            !isCustomImage && currentSong?.cover != null -> 0.38f
             else -> 0f
         },
         animationSpec = tween(300),

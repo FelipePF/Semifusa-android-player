@@ -2,9 +2,13 @@ package io.github.felipepf.semifusa.ui
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -25,9 +29,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -85,6 +94,7 @@ fun App(
     var rawListOptions by remember { mutableStateOf(SongListOptions()) }
     val listOptions = remember(rawListOptions, library) { rawListOptions.adjust(library) }
     val libraryViewMode by Preferences.libraryViewMode.state
+    val flightController = remember { AlbumCoverFlightController() }
     var gridAlbumEntryArtistFilter by remember { mutableStateOf<ArtistKey?>(null) }
     var selectedFolderPath by remember { mutableStateOf<String?>(null) }
 
@@ -102,6 +112,10 @@ fun App(
                 selectedFolderPath = null
             }
             canStepBackFromAlbumGrid -> {
+                listOptions.albumFilter?.let { albumKey ->
+                    val cover = library?.albums?.firstOrNull { it.uniqueKey == albumKey }?.cover
+                    flightController.startReverse(albumKey, cover)
+                }
                 rawListOptions = rawListOptions.copy(
                     albumFilter = null,
                     artistFilter = gridAlbumEntryArtistFilter,
@@ -243,7 +257,18 @@ fun App(
                                         selectPanel = selectPanel,
                                         library = lib,
                                         listOptions = listOptions,
-                                        setListOptions = { rawListOptions = it },
+                                        setListOptions = { newOptions ->
+                                            if (libraryViewMode == LibraryViewMode.ALBUM_GRID &&
+                                                rawListOptions.albumFilter != null &&
+                                                newOptions.albumFilter == null
+                                            ) {
+                                                rawListOptions.albumFilter?.let { albumKey ->
+                                                    val cover = lib?.albums?.firstOrNull { it.uniqueKey == albumKey }?.cover
+                                                    flightController.startReverse(albumKey, cover)
+                                                }
+                                            }
+                                            rawListOptions = newOptions
+                                        },
                                         openSettings = openSettings,
                                         closeApp = closeApp,
                                         libraryTab = libraryTab,
@@ -276,6 +301,7 @@ fun App(
                                         onSelectFolderPath = { selectedFolderPath = it },
                                         pagerState = pagerState,
                                         pagerPanels = pagerPanels,
+                                        flightController = flightController,
                                     )
                                 }
                                 if (!large) {
@@ -385,6 +411,7 @@ private fun MainContent(
     onSelectFolderPath: (String?) -> Unit,
     pagerState: PagerState,
     pagerPanels: List<Panel>,
+    flightController: AlbumCoverFlightController,
 ) {
     val cs = rememberCoroutineScope()
     val player = playerController.current
@@ -484,6 +511,7 @@ private fun MainContent(
                 flatSongListState = flatSongListState,
                 folderListState = folderListState,
                 folderSongsState = folderSongsState,
+                flightController = flightController,
                 cs = cs,
                 player = player,
                 large = true,
@@ -540,6 +568,7 @@ private fun MainContent(
                     flatSongListState = flatSongListState,
                     folderListState = folderListState,
                     folderSongsState = folderSongsState,
+                    flightController = flightController,
                     cs = cs,
                     player = player,
                     large = false,
@@ -576,6 +605,7 @@ private fun PanelContent(
     flatSongListState: LazyListState,
     folderListState: LazyListState,
     folderSongsState: LazyListState,
+    flightController: AlbumCoverFlightController,
     cs: CoroutineScope,
     player: PlayerController,
     large: Boolean,
@@ -604,73 +634,257 @@ private fun PanelContent(
                             selectLibraryTab(null)
                         }
                     }
-                    LibraryHeader(
-                        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-                        library = libraryExtended.library,
-                        options = listOptions,
-                        setOptions = setListOptions,
-                        tab = libraryTab,
-                        setTab = selectLibraryTab,
-                        viewMode = libraryViewMode,
-                        onSelectViewMode = onSelectLibraryViewMode,
-                        showToolbar = showToolbar,
-                        openSettings = openSettings,
-                        closeApp = closeApp,
-                    ) {
+                    CompositionLocalProvider(LocalAlbumCoverFlight provides flightController) {
+                        val albumDetailScrollState = rememberLazyListState()
                         val showNoResults = listOptions.queryFilter.isNotEmpty() && libraryExtended.filteredLib.songs.isEmpty()
-                        val flatMixedSongs = remember(libraryExtended, listOptions.songSorter, libraryViewMode) {
-                            if (libraryViewMode == LibraryViewMode.FLAT_SONGS) {
-                                libraryExtended.filteredLib.songs.sortedWith(listOptions.songSorter.comparator.orNoop())
-                            } else {
-                                emptyList()
-                            }
-                        }
-                        val targetViewMode = when {
-                            showNoResults -> 0
-                            libraryViewMode == LibraryViewMode.ALBUM_GRID && listOptions.albumFilter == null -> 1
-                            libraryViewMode == LibraryViewMode.FLAT_SONGS -> 2
-                            libraryViewMode == LibraryViewMode.ARTIST_GRID &&
-                                listOptions.artistFilter == null &&
-                                listOptions.albumFilter == null -> 3
-                            libraryViewMode == LibraryViewMode.FOLDER_LIST -> 4
-                            else -> 5
-                        }
-                        Crossfade(targetState = targetViewMode, label = "libraryViewMode") { mode ->
-                            when (mode) {
-                                0 -> LibraryNoSearchResultsComposable { setListOptions(listOptions.removeSearch()) }
-                                1 -> AlbumGridUI(
-                                    albums = libraryExtended.filteredLib.albums,
-                                    songsByAlbum = libraryExtended.filteredLib.songsByAlbum,
-                                    state = albumGridState,
-                                    onAlbumClick = onAlbumClickFromGrid,
-                                )
-                                2 -> FlatSongListUI(
-                                    songs = flatMixedSongs,
-                                    maxTrackNumber = libraryExtended.filteredLib.stats.maxTrackNumber,
-                                    state = flatSongListState,
-                                    controller = controller,
-                                )
-                                3 -> ArtistGridUI(
-                                    artists = libraryExtended.filteredLib.artists,
-                                    songsByArtist = libraryExtended.filteredLib.songsByArtist,
-                                    state = artistGridState,
-                                    onArtistClick = onArtistClickFromGrid,
-                                )
-                                4 -> FolderListUI(
-                                    songs = libraryExtended.filteredLib.songs,
-                                    maxTrackNumber = libraryExtended.filteredLib.stats.maxTrackNumber,
-                                    selectedFolderPath = selectedFolderPath,
-                                    onSelectFolder = onSelectFolderPath,
-                                    folderListState = folderListState,
-                                    folderSongsState = folderSongsState,
-                                    controller = controller,
-                                )
-                                else -> SongListUI(
-                                    libraryExtended.filteredLib.stats.maxTrackNumber,
-                                    libraryExtended.listItems,
-                                    { checkNotNull(libraryScrollState.value) },
-                                    controller
-                                )
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            LibraryHeader(
+                                modifier = Modifier.fillMaxSize(),
+                                library = libraryExtended.library,
+                                options = listOptions,
+                                setOptions = setListOptions,
+                                tab = libraryTab,
+                                setTab = selectLibraryTab,
+                                viewMode = libraryViewMode,
+                                onSelectViewMode = onSelectLibraryViewMode,
+                                showToolbar = showToolbar,
+                                openSettings = openSettings,
+                                closeApp = closeApp,
+                                isAtTop = {
+                                    when {
+                                        showNoResults -> true
+                                        libraryViewMode == LibraryViewMode.ALBUM_GRID && listOptions.albumFilter == null ->
+                                            albumGridState.firstVisibleItemIndex == 0 && albumGridState.firstVisibleItemScrollOffset == 0
+                                        libraryViewMode == LibraryViewMode.ALBUM_GRID && listOptions.albumFilter != null ->
+                                            albumDetailScrollState.firstVisibleItemIndex == 0 && albumDetailScrollState.firstVisibleItemScrollOffset == 0
+                                        libraryViewMode == LibraryViewMode.FLAT_SONGS ->
+                                            flatSongListState.firstVisibleItemIndex == 0 && flatSongListState.firstVisibleItemScrollOffset == 0
+                                        libraryViewMode == LibraryViewMode.ARTIST_GRID &&
+                                            listOptions.artistFilter == null &&
+                                            listOptions.albumFilter == null ->
+                                            artistGridState.firstVisibleItemIndex == 0 && artistGridState.firstVisibleItemScrollOffset == 0
+                                        libraryViewMode == LibraryViewMode.FOLDER_LIST -> {
+                                            val st = if (selectedFolderPath == null) folderListState else folderSongsState
+                                            st.firstVisibleItemIndex == 0 && st.firstVisibleItemScrollOffset == 0
+                                        }
+                                        else -> libraryScrollState.value?.let {
+                                            it.firstVisibleItemIndex == 0 && it.firstVisibleItemScrollOffset == 0
+                                        } ?: true
+                                    }
+                                },
+                            ) { topContentPadding ->
+                                val flatMixedSongs = remember(libraryExtended, listOptions.songSorter, libraryViewMode) {
+                                    if (libraryViewMode == LibraryViewMode.FLAT_SONGS) {
+                                        libraryExtended.filteredLib.songs.sortedWith(listOptions.songSorter.comparator.orNoop())
+                                    } else {
+                                        emptyList()
+                                    }
+                                }
+                                val targetViewMode = when {
+                                    showNoResults -> 0
+                                    libraryViewMode == LibraryViewMode.ALBUM_GRID && listOptions.albumFilter == null -> 1
+                                    libraryViewMode == LibraryViewMode.FLAT_SONGS -> 2
+                                    libraryViewMode == LibraryViewMode.ARTIST_GRID &&
+                                        listOptions.artistFilter == null &&
+                                        listOptions.albumFilter == null -> 3
+                                    libraryViewMode == LibraryViewMode.FOLDER_LIST -> 4
+                                    else -> 5
+                                }
+                                val hasNonAlbumFilter = listOptions.artistFilter != null ||
+                                    listOptions.playlistFilter != null ||
+                                    listOptions.queryFilter.isNotEmpty()
+                                val gridAlbums = if (!hasNonAlbumFilter) {
+                                    libraryExtended.sortedLib.albums
+                                } else {
+                                    libraryExtended.filteredLib.albums
+                                }
+                                val gridSongsByAlbum = if (!hasNonAlbumFilter) {
+                                    libraryExtended.sortedLib.songsByAlbum
+                                } else {
+                                    libraryExtended.filteredLib.songsByAlbum
+                                }
+                                // Keep the last full artist/query-filtered grid during the 1-frame async transition back from an album
+                                var savedAlbumGridState by remember {
+                                    mutableStateOf<Pair<List<Album>, Map<Album, List<Song>>>?>(null)
+                                }
+                                if (targetViewMode == 1 && (!hasNonAlbumFilter || gridAlbums.size > 1)) {
+                                    savedAlbumGridState = gridAlbums to gridSongsByAlbum
+                                }
+                                val effectiveGridAlbums = if (hasNonAlbumFilter && gridAlbums.size <= 1) {
+                                    savedAlbumGridState?.first ?: gridAlbums
+                                } else {
+                                    gridAlbums
+                                }
+                                val effectiveGridSongsByAlbum = if (hasNonAlbumFilter && gridAlbums.size <= 1) {
+                                    savedAlbumGridState?.second ?: gridSongsByAlbum
+                                } else {
+                                    gridSongsByAlbum
+                                }
+                                val isAlbumGridFlow = !showNoResults && libraryViewMode == LibraryViewMode.ALBUM_GRID
+                                if (isAlbumGridFlow) {
+                                    // Keep AlbumGridUI permanently mounted while viewing an opened album so
+                                    // pressing Back NEVER recreates 12+ tiles, NEVER re-runs BoxWithConstraints/FadeIn,
+                                    // NEVER resets scroll Y, and flies back at a locked 120 FPS!
+                                    val isViewingAlbum = listOptions.albumFilter != null
+                                    val gridAlphaState = androidx.compose.animation.core.animateFloatAsState(
+                                        targetValue = if (isViewingAlbum) 0f else 1f,
+                                        animationSpec = tween(durationMillis = 220),
+                                        label = "albumGridAlpha",
+                                    )
+                                    val hasSongSubFilter = listOptions.playlistFilter != null || listOptions.queryFilter.isNotEmpty()
+                                    val currentAlbumDetail = remember(
+                                        libraryExtended.sortedLib,
+                                        libraryExtended.filteredLib,
+                                        listOptions.albumFilter,
+                                        hasSongSubFilter,
+                                    ) {
+                                        val key = listOptions.albumFilter ?: return@remember null
+                                        val sourceLib = if (hasSongSubFilter) libraryExtended.filteredLib else libraryExtended.sortedLib
+                                        val album = sourceLib.albums.firstOrNull { it.uniqueKey == key }
+                                            ?: libraryExtended.sortedLib.albums.firstOrNull { it.uniqueKey == key }
+                                            ?: return@remember null
+                                        val songs = sourceLib.songsByAlbum[album]
+                                            ?: libraryExtended.sortedLib.songsByAlbum[album]
+                                            ?: return@remember null
+                                        val maxTrack = album.stats.maxTrackNumber
+                                        Pair(maxTrack, listOf<SongListItem>(SongListItem.AlbumListItem(album, songs)))
+                                    }
+                                    var lastAlbumDetail by remember {
+                                        mutableStateOf<Pair<Int?, List<SongListItem>>>(null to emptyList())
+                                    }
+                                    if (currentAlbumDetail != null) {
+                                        lastAlbumDetail = currentAlbumDetail
+                                    }
+                                    LaunchedEffect(listOptions.albumFilter) {
+                                        if (listOptions.albumFilter != null) {
+                                            albumDetailScrollState.scrollToItem(0)
+                                        }
+                                    }
+                                    Box(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .clipToBounds()
+                                            .onGloballyPositioned { coords ->
+                                                if (coords.isAttached) {
+                                                    flightController.containerOffsetInRoot = coords.positionInRoot()
+                                                }
+                                            }
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .fillMaxSize()
+                                                .graphicsLayer {
+                                                    alpha = gridAlphaState.value
+                                                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                                                }
+                                        ) {
+                                            AlbumGridUI(
+                                                albums = effectiveGridAlbums,
+                                                songsByAlbum = effectiveGridSongsByAlbum,
+                                                state = albumGridState,
+                                                onAlbumClick = { album ->
+                                                    if (!isViewingAlbum) onAlbumClickFromGrid(album)
+                                                },
+                                                controller = controller,
+                                                contentPadding = PaddingValues(
+                                                    start = 8.dp,
+                                                    end = 8.dp,
+                                                    top = topContentPadding + 8.dp,
+                                                    bottom = 128.dp,
+                                                ),
+                                            )
+                                        }
+                                        AnimatedVisibility(
+                                            visible = isViewingAlbum,
+                                            enter = fadeIn(tween(220)),
+                                            exit = fadeOut(tween(220)),
+                                        ) {
+                                            SongListUI(
+                                                lastAlbumDetail.first,
+                                                lastAlbumDetail.second,
+                                                { albumDetailScrollState },
+                                                controller,
+                                                contentPadding = PaddingValues(
+                                                    top = topContentPadding,
+                                                    bottom = 128.dp,
+                                                ),
+                                            )
+                                        }
+                                        AlbumCoverFlightOverlay(controller = flightController)
+                                    }
+                                } else {
+                                    Crossfade(
+                                        targetState = targetViewMode,
+                                        animationSpec = tween(durationMillis = 220),
+                                        label = "libraryViewMode",
+                                    ) { mode ->
+                                        when (mode) {
+                                            0 -> LibraryNoSearchResultsComposable { setListOptions(listOptions.removeSearch()) }
+                                            1 -> AlbumGridUI(
+                                                albums = effectiveGridAlbums,
+                                                songsByAlbum = effectiveGridSongsByAlbum,
+                                                state = albumGridState,
+                                                onAlbumClick = onAlbumClickFromGrid,
+                                                controller = controller,
+                                                contentPadding = PaddingValues(
+                                                    start = 8.dp,
+                                                    end = 8.dp,
+                                                    top = topContentPadding + 8.dp,
+                                                    bottom = 128.dp,
+                                                ),
+                                            )
+                                            2 -> FlatSongListUI(
+                                                songs = flatMixedSongs,
+                                                maxTrackNumber = libraryExtended.filteredLib.stats.maxTrackNumber,
+                                                state = flatSongListState,
+                                                controller = controller,
+                                                contentPadding = PaddingValues(
+                                                    start = 12.dp,
+                                                    end = 12.dp,
+                                                    top = topContentPadding + 4.dp,
+                                                    bottom = 128.dp,
+                                                ),
+                                            )
+                                            3 -> ArtistGridUI(
+                                                artists = libraryExtended.filteredLib.artists,
+                                                songsByArtist = libraryExtended.filteredLib.songsByArtist,
+                                                state = artistGridState,
+                                                onArtistClick = onArtistClickFromGrid,
+                                                contentPadding = PaddingValues(
+                                                    start = 8.dp,
+                                                    end = 8.dp,
+                                                    top = topContentPadding + 8.dp,
+                                                    bottom = 128.dp,
+                                                ),
+                                            )
+                                            4 -> FolderListUI(
+                                                songs = libraryExtended.filteredLib.songs,
+                                                maxTrackNumber = libraryExtended.filteredLib.stats.maxTrackNumber,
+                                                selectedFolderPath = selectedFolderPath,
+                                                onSelectFolder = onSelectFolderPath,
+                                                folderListState = folderListState,
+                                                folderSongsState = folderSongsState,
+                                                controller = controller,
+                                                contentPadding = PaddingValues(
+                                                    start = 12.dp,
+                                                    end = 12.dp,
+                                                    top = topContentPadding + 4.dp,
+                                                    bottom = 128.dp,
+                                                ),
+                                            )
+                                            else -> SongListUI(
+                                                libraryExtended.filteredLib.stats.maxTrackNumber,
+                                                libraryExtended.listItems,
+                                                { checkNotNull(libraryScrollState.value) },
+                                                controller,
+                                                contentPadding = PaddingValues(
+                                                    top = topContentPadding,
+                                                    bottom = 128.dp,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

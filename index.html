@@ -3152,7 +3152,7 @@
 
       <div class="metrics-strip reveal" id="metricsStrip">
         <div class="metric-box spotlight-card">
-          <div class="metric-val gold" data-count="2.5" data-prefix="~" data-suffix=" MB" data-decimals="1">~2,5 MB</div>
+          <div class="metric-val gold" id="metricApkSize" data-count="2.8" data-prefix="~" data-suffix=" MB" data-decimals="1">~2,8 MB</div>
           <div class="metric-label" data-i18n="m1_lbl">APK Universal completo com R8</div>
         </div>
         <div class="metric-box spotlight-card">
@@ -3518,6 +3518,47 @@
       }
 
       let onLangUpdated = null;
+      let latestApkSizeBytes = null;
+      function applyApkSize(sizeBytes) {
+        if (typeof sizeBytes !== 'number' || !Number.isFinite(sizeBytes) || sizeBytes <= 0) return;
+        latestApkSizeBytes = sizeBytes;
+        const mb = sizeBytes / (1024 * 1024);
+        const lang = currentLang || document.documentElement.lang || 'pt-BR';
+        const useDot = lang.toLowerCase().startsWith('en');
+        const unit = lang.toLowerCase().startsWith('fr')
+          ? 'Mo'
+          : (lang.toLowerCase().startsWith('ru') ? 'МБ' : 'MB');
+        const numStr = mb.toFixed(1);
+        const formatted = useDot ? numStr : numStr.replace('.', ',');
+        const sizeLabel = `${formatted} ${unit}`;
+        const sizePattern = /~?\d+[.,]\d+\s*(?:MB|Mo|МБ)/g;
+
+        const eyebrowEl = document.querySelector('[data-i18n="hero_eyebrow"]');
+        if (eyebrowEl && eyebrowEl.textContent) {
+          eyebrowEl.textContent = eyebrowEl.textContent.replace(sizePattern, sizeLabel);
+        }
+        document.querySelectorAll('[data-i18n-html="mq_6"]').forEach(el => {
+          if (el.innerHTML) el.innerHTML = el.innerHTML.replace(sizePattern, sizeLabel);
+        });
+        const metricEl = document.getElementById('metricApkSize');
+        if (metricEl) {
+          metricEl.dataset.count = numStr;
+          metricEl.dataset.prefix = '';
+          metricEl.dataset.suffix = ` ${unit}`;
+          metricEl.textContent = sizeLabel;
+        }
+        const metaDescEl = document.querySelector('meta[name="description"]');
+        if (metaDescEl) {
+          const desc = metaDescEl.getAttribute('content');
+          if (desc) metaDescEl.setAttribute('content', desc.replace(sizePattern, sizeLabel));
+        }
+        const ogDescEl = document.querySelector('meta[property="og:description"]');
+        if (ogDescEl) {
+          const desc = ogDescEl.getAttribute('content');
+          if (desc) ogDescEl.setAttribute('content', desc.replace(sizePattern, sizeLabel));
+        }
+      }
+
       function applyLanguage(code, persist) {
         const valid = i18nBundle.languages.some(l => l.code === code) ? code : 'pt-BR';
         currentLang = valid;
@@ -3534,6 +3575,7 @@
           const k = el.getAttribute('data-i18n-html');
           if (k) el.innerHTML = t(k);
         });
+        if (latestApkSizeBytes) applyApkSize(latestApkSizeBytes);
 
         const meta = i18nBundle.languages.find(l => l.code === valid) || i18nBundle.languages[0];
         if (langCurrentCode && meta) langCurrentCode.textContent = meta.short;
@@ -3629,7 +3671,7 @@
           document.querySelector('.nav-cta[download]'),
         ].filter(Boolean);
 
-        const CACHE_KEY = 'semifusa-dl-stats-v2';
+        const CACHE_KEY = 'semifusa-dl-stats-v3';
         const LOCAL_CLICKS_KEY = 'semifusa-local-dl-clicks';
         const CACHE_TTL_MS = 2 * 60 * 1000;
         const GH_RELEASES_API = 'https://api.github.com/repos/FelipePF/Semifusa-android-player/releases?per_page=100';
@@ -3639,6 +3681,7 @@
         let currentTotal = null;
         let lastGhDownloads = 0;
         let lastLatestTitle = '';
+        let lastApkSizeBytes = null;
 
         function formatCount(n) {
           try {
@@ -3675,6 +3718,7 @@
               localStorage.setItem(LOCAL_CLICKS_KEY, String(localClicks));
               sessionStorage.setItem(CACHE_KEY, JSON.stringify({
                 title: lastLatestTitle,
+                apkSizeBytes: lastApkSizeBytes,
                 ghDownloads: lastGhDownloads,
                 total: nextVal,
                 ts: Date.now(),
@@ -3690,6 +3734,7 @@
                     try {
                       sessionStorage.setItem(CACHE_KEY, JSON.stringify({
                         title: lastLatestTitle,
+                        apkSizeBytes: lastApkSizeBytes,
                         ghDownloads: lastGhDownloads,
                         total: syncedTotal,
                         ts: Date.now(),
@@ -3710,6 +3755,10 @@
               if (cached.title) {
                 lastLatestTitle = cached.title;
                 applyReleaseTitle(cached.title);
+              }
+              if (typeof cached.apkSizeBytes === 'number' && cached.apkSizeBytes > 0) {
+                lastApkSizeBytes = cached.apkSizeBytes;
+                applyApkSize(cached.apkSizeBytes);
               }
               if (typeof cached.ghDownloads === 'number') lastGhDownloads = cached.ghDownloads;
               if (typeof cached.total === 'number') renderCount(cached.total, false);
@@ -3734,6 +3783,7 @@
         Promise.all([ghPromise, counterPromise]).then(([releases, counterData]) => {
           let latestTitle = '';
           let ghDownloads = 0;
+          let apkSizeBytes = null;
           if (Array.isArray(releases) && releases.length > 0) {
             const latest = releases[0];
             latestTitle = (latest && latest.name && latest.name.trim()) ||
@@ -3744,13 +3794,25 @@
                   if (asset && typeof asset.download_count === 'number') {
                     ghDownloads += asset.download_count;
                   }
+                  if (
+                    apkSizeBytes === null &&
+                    asset &&
+                    typeof asset.name === 'string' &&
+                    /\.apk$/i.test(asset.name) &&
+                    typeof asset.size === 'number' &&
+                    asset.size > 0
+                  ) {
+                    apkSizeBytes = asset.size;
+                  }
                 }
               }
             }
           }
           lastLatestTitle = latestTitle;
           lastGhDownloads = ghDownloads;
+          lastApkSizeBytes = apkSizeBytes;
           if (latestTitle) applyReleaseTitle(latestTitle);
+          if (apkSizeBytes) applyApkSize(apkSizeBytes);
 
           const siteClicks = counterData && typeof counterData.value === 'number' ? counterData.value : null;
           let total;
@@ -3763,7 +3825,13 @@
           }
           renderCount(total, false);
           try {
-            sessionStorage.setItem(CACHE_KEY, JSON.stringify({ title: latestTitle, ghDownloads, total, ts: Date.now() }));
+            sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+              title: latestTitle,
+              apkSizeBytes,
+              ghDownloads,
+              total,
+              ts: Date.now(),
+            }));
           } catch (e) {}
         }).catch(() => {});
       })();
@@ -3972,8 +4040,9 @@
                 const p = Math.min(1, (now - start) / duration);
                 const eased = 1 - Math.pow(1 - p, 4);
                 const val = target * eased;
+                const useDot = (currentLang || document.documentElement.lang || '').toLowerCase().startsWith('en');
                 const formatted = decimals > 0
-                  ? val.toFixed(decimals).replace('.', ',')
+                  ? (useDot ? val.toFixed(decimals) : val.toFixed(decimals).replace('.', ','))
                   : Math.round(val).toString();
                 el.textContent = `${prefix}${formatted}${suffix}`;
                 if (p < 1) requestAnimationFrame(step);

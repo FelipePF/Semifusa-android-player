@@ -324,6 +324,10 @@
     <string name="popup_show_album">Show album name</string>
     <string name="popup_show_album_desc">Displays both artist and album below the track title</string>
     <string name="popup_test_button">Test pop-up now</string>
+    <string name="settings_library_playing_title_highlight">Highlight playing album</string>
+    <string name="settings_library_playing_title_highlight_desc">Tints the album title with the cover color and shows a pulsing indicator in the Library</string>
+    <string name="settings_library_playing_vinyl_disc">Vinyl disc on playing album</string>
+    <string name="settings_library_playing_vinyl_disc_desc">Shows a gently spinning vinyl record peeking behind the current album\'s physical sleeve</string>
     <string name="widget_preview_title">Live Preview</string>
     <string name="widget_preview_hint">This is how the widget appears on your Home Screen</string>
     <string name="widget_section_background">Background &amp; Style</string>
@@ -544,4 +548,29 @@
     <string name="backup_merge_stats">Merge with current statistics</string>
     <string name="backup_merge_stats_desc">Keep existing listening history and add records from the backup without duplicates</string>
     <string name="backup_restore_button">Restore</string>
+
+    <string name="album_details_title">Album Specifications</string>
+    <string name="album_details_audio_section">Audio Specifications</string>
+    <string name="album_details_tags_section">Tags &amp; Metadata</string>
+    <string name="album_details_format">Format</string>
+    <string name="album_details_resolution">Resolution</string>
+    <string name="album_details_bitrate">Avg. bitrate</string>
+    <string name="album_details_channels">Channels</string>
+    <string name="album_details_total_size">Total size</string>
+    <string name="album_details_cover_res">Cover art</string>
+    <string name="album_details_album_artist">Album artist</string>
+    <string name="album_details_genre">Genre</string>
+    <string name="album_details_year">Year / Date</string>
+    <string name="album_details_composer">Composer</string>
+    <string name="album_details_author">Author / Credits</string>
+    <string name="album_details_lyrics_count">Embedded lyrics</string>
+    <string name="album_details_folder">Folder</string>
+    <string name="album_details_discs">%1$d discs</string>
+    <string name="album_details_tracks">%1$d tracks</string>
+    <string name="album_details_lyrics_ratio">%1$d / %2$d tracks</string>
+    <string name="album_details_stereo">Stereo (2 ch)</string>
+    <string name="album_details_mono">Mono (1 ch)</string>
+    <string name="album_details_multichannel">%1$d channels</string>
+    <string name="album_details_play">Play</string>
+    <string name="album_details_shuffle">Shuffle</string>
 </resources>
