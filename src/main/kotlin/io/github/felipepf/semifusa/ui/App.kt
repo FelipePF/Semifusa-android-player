@@ -231,9 +231,7 @@ fun App(
                             )
                             else -> Box(Modifier.fillMaxSize()) {
                                 BoxWithConstraints(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .then(if (!large) Modifier.padding(bottom = 74.dp).navigationBarsPadding() else Modifier),
+                                    modifier = Modifier.fillMaxSize(),
                                 ) {
                                     MainContent(
                                         modifier = Modifier.fillMaxSize(),
@@ -754,17 +752,22 @@ private fun PanelContent(
 
         PLAYER -> {
             WindowDraggableArea {
-                PlayerUI(
-                    showToolbar = showToolbar,
-                    showLyrics = showLyrics,
-                    openSettings = openSettings,
-                    setShowLyrics = setShowLyrics,
-                    closeApp = closeApp,
-                    large = large,
-                    isLandscape = isLandscape,
-                    selectedPanel = selectedPanel,
-                    selectPanel = selectPanel,
-                )
+                Box(
+                    if (!large) Modifier.fillMaxSize().padding(bottom = 74.dp).navigationBarsPadding()
+                    else Modifier.fillMaxSize()
+                ) {
+                    PlayerUI(
+                        showToolbar = showToolbar,
+                        showLyrics = showLyrics,
+                        openSettings = openSettings,
+                        setShowLyrics = setShowLyrics,
+                        closeApp = closeApp,
+                        large = large,
+                        isLandscape = isLandscape,
+                        selectedPanel = selectedPanel,
+                        selectPanel = selectPanel,
+                    )
+                }
             }
         }
     }

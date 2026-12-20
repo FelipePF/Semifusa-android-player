@@ -161,7 +161,7 @@ fun PlaylistsUI(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(vertical = 8.dp),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 128.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(userPlaylists, key = { it.file.toString() }) { playlist ->
@@ -268,7 +268,7 @@ fun PlaylistsUI(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        contentPadding = PaddingValues(vertical = 8.dp)
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 128.dp)
                     ) {
                         items(playlistSongs, key = { it.uniqueKey.toString() }) { song ->
                             if (controller != null) {
