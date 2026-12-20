@@ -567,6 +567,76 @@ val Res.string.album_details_multichannel get() = R.string.album_details_multich
 val Res.string.album_details_play get() = R.string.album_details_play
 val Res.string.album_details_shuffle get() = R.string.album_details_shuffle
 
+val Res.string.about_tour_section get() = R.string.about_tour_section
+val Res.string.about_tour_title get() = R.string.about_tour_title
+val Res.string.about_tour_desc get() = R.string.about_tour_desc
+
+val Res.string.onboarding_skip get() = R.string.onboarding_skip
+val Res.string.onboarding_back get() = R.string.onboarding_back
+val Res.string.onboarding_next get() = R.string.onboarding_next
+val Res.string.onboarding_finish_start get() = R.string.onboarding_finish_start
+val Res.string.onboarding_finish_tour get() = R.string.onboarding_finish_tour
+val Res.string.onboarding_step_counter get() = R.string.onboarding_step_counter
+
+val Res.string.onboarding_lang_title get() = R.string.onboarding_lang_title
+val Res.string.onboarding_lang_subtitle get() = R.string.onboarding_lang_subtitle
+
+val Res.string.onboarding_welcome_title get() = R.string.onboarding_welcome_title
+val Res.string.onboarding_welcome_tagline get() = R.string.onboarding_welcome_tagline
+val Res.string.onboarding_welcome_subtitle get() = R.string.onboarding_welcome_subtitle
+val Res.string.onboarding_welcome_pill_dsp get() = R.string.onboarding_welcome_pill_dsp
+val Res.string.onboarding_welcome_pill_lyrics get() = R.string.onboarding_welcome_pill_lyrics
+val Res.string.onboarding_welcome_pill_fast get() = R.string.onboarding_welcome_pill_fast
+val Res.string.onboarding_welcome_note get() = R.string.onboarding_welcome_note
+
+val Res.string.onboarding_theme_title get() = R.string.onboarding_theme_title
+val Res.string.onboarding_theme_subtitle get() = R.string.onboarding_theme_subtitle
+val Res.string.onboarding_cover_style_title get() = R.string.onboarding_cover_style_title
+val Res.string.onboarding_cover_standard get() = R.string.onboarding_cover_standard
+val Res.string.onboarding_cover_standard_desc get() = R.string.onboarding_cover_standard_desc
+val Res.string.onboarding_cover_full get() = R.string.onboarding_cover_full
+val Res.string.onboarding_cover_full_desc get() = R.string.onboarding_cover_full_desc
+val Res.string.onboarding_cover_reaction_title get() = R.string.onboarding_cover_reaction_title
+val Res.string.onboarding_cover_reaction_desc get() = R.string.onboarding_cover_reaction_desc
+
+val Res.string.onboarding_library_title get() = R.string.onboarding_library_title
+val Res.string.onboarding_library_subtitle get() = R.string.onboarding_library_subtitle
+val Res.string.onboarding_recommended get() = R.string.onboarding_recommended
+
+val Res.string.onboarding_player_title get() = R.string.onboarding_player_title
+val Res.string.onboarding_player_subtitle get() = R.string.onboarding_player_subtitle
+val Res.string.onboarding_lyrics_focus_title get() = R.string.onboarding_lyrics_focus_title
+val Res.string.onboarding_lyrics_focus_desc get() = R.string.onboarding_lyrics_focus_desc
+val Res.string.onboarding_lyrics_online_title get() = R.string.onboarding_lyrics_online_title
+val Res.string.onboarding_lyrics_online_desc get() = R.string.onboarding_lyrics_online_desc
+val Res.string.onboarding_progress_title get() = R.string.onboarding_progress_title
+val Res.string.onboarding_specs_title get() = R.string.onboarding_specs_title
+val Res.string.onboarding_specs_desc get() = R.string.onboarding_specs_desc
+
+val Res.string.onboarding_spatial_title get() = R.string.onboarding_spatial_title
+val Res.string.onboarding_spatial_subtitle get() = R.string.onboarding_spatial_subtitle
+val Res.string.onboarding_spatial_dolby_live get() = R.string.onboarding_spatial_dolby_live
+val Res.string.onboarding_spatial_bubble_title get() = R.string.onboarding_spatial_bubble_title
+val Res.string.onboarding_spatial_bubble_desc get() = R.string.onboarding_spatial_bubble_desc
+val Res.string.onboarding_popup_title get() = R.string.onboarding_popup_title
+val Res.string.onboarding_popup_desc get() = R.string.onboarding_popup_desc
+val Res.string.onboarding_popup_overlay_why get() = R.string.onboarding_popup_overlay_why
+val Res.string.onboarding_popup_overlay_grant get() = R.string.onboarding_popup_overlay_grant
+val Res.string.onboarding_popup_overlay_granted get() = R.string.onboarding_popup_overlay_granted
+
+val Res.string.onboarding_tour_title get() = R.string.onboarding_tour_title
+val Res.string.onboarding_tour_subtitle get() = R.string.onboarding_tour_subtitle
+val Res.string.onboarding_tip_nav_title get() = R.string.onboarding_tip_nav_title
+val Res.string.onboarding_tip_nav_desc get() = R.string.onboarding_tip_nav_desc
+val Res.string.onboarding_tip_longpress_title get() = R.string.onboarding_tip_longpress_title
+val Res.string.onboarding_tip_longpress_desc get() = R.string.onboarding_tip_longpress_desc
+val Res.string.onboarding_tip_audiolab_title get() = R.string.onboarding_tip_audiolab_title
+val Res.string.onboarding_tip_audiolab_desc get() = R.string.onboarding_tip_audiolab_desc
+val Res.string.onboarding_tip_lyrics_title get() = R.string.onboarding_tip_lyrics_title
+val Res.string.onboarding_tip_lyrics_desc get() = R.string.onboarding_tip_lyrics_desc
+val Res.string.onboarding_tip_extras_title get() = R.string.onboarding_tip_extras_title
+val Res.string.onboarding_tip_extras_desc get() = R.string.onboarding_tip_extras_desc
+
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue
 val Res.plurals.n_songs_remaining get() = R.plurals.n_songs_remaining

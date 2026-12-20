@@ -643,6 +643,13 @@ object Preferences {
         }
     )
 
+    val onboardingCompleted = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("onboarding_completed", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("onboarding_completed", value)?.apply()
+        }
+    )
+
     fun requestLibraryRescan() {
         LibraryCache.invalidate()
         libraryFolder.sendSignal()

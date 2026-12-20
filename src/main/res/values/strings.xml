@@ -573,4 +573,74 @@
     <string name="album_details_multichannel">%1$d channels</string>
     <string name="album_details_play">Play</string>
     <string name="album_details_shuffle">Shuffle</string>
+
+    <string name="about_tour_section">Guide &amp; Setup</string>
+    <string name="about_tour_title">Semifusa Tour &amp; Quick Setup</string>
+    <string name="about_tour_desc">Revisit the interactive welcome wizard, configure theme, library, spatial audio, and discover app gestures</string>
+
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_finish_start">Start listening</string>
+    <string name="onboarding_finish_tour">Finish tour</string>
+    <string name="onboarding_step_counter">Step %1$d of %2$d</string>
+
+    <string name="onboarding_lang_title">Choose your language</string>
+    <string name="onboarding_lang_subtitle">Pick your preferred language — the entire app updates live right away.</string>
+
+    <string name="onboarding_welcome_title">Welcome to Semifusa</string>
+    <string name="onboarding_welcome_tagline">Every note, optimized.</string>
+    <string name="onboarding_welcome_subtitle">Let\'s personalize your audiophile player in a few quick steps and show you its signature gestures.</string>
+    <string name="onboarding_welcome_pill_dsp">64-bit DSP &amp; 10-Band Parametric EQ</string>
+    <string name="onboarding_welcome_pill_lyrics">Focused Synced Lyrics • Multi-Provider</string>
+    <string name="onboarding_welcome_pill_fast">Ultra-light, 100% Local &amp; Private</string>
+    <string name="onboarding_welcome_note">Every option applies live right now — and you can change anything later in Settings.</string>
+
+    <string name="onboarding_theme_title">Look &amp; Feel</string>
+    <string name="onboarding_theme_subtitle">Tap any theme to preview it live across the app.</string>
+    <string name="onboarding_cover_style_title">Player cover style</string>
+    <string name="onboarding_cover_standard">Standard</string>
+    <string name="onboarding_cover_standard_desc">Centered square album art with physical shadow, clean margins, and a soft blurred backdrop.</string>
+    <string name="onboarding_cover_full">Full screen</string>
+    <string name="onboarding_cover_full_desc">Edge-to-edge immersive cover extending to the top of the screen behind the status bar with a smooth gradient.</string>
+    <string name="onboarding_cover_reaction_title">Cover rhythm reaction</string>
+    <string name="onboarding_cover_reaction_desc">Album art gently pulses to the bass of the music</string>
+
+    <string name="onboarding_library_title">Your Library, Your Way</string>
+    <string name="onboarding_library_subtitle">Pick how you like to browse your local music collection.</string>
+    <string name="onboarding_recommended">Recommended</string>
+
+    <string name="onboarding_player_title">Player &amp; Lyrics</string>
+    <string name="onboarding_player_subtitle">Customize focused lyrics, progress bar style, and audio readouts.</string>
+    <string name="onboarding_lyrics_focus_title">Focused Lyrics Mode</string>
+    <string name="onboarding_lyrics_focus_desc">Immersive full-screen synced lyrics with blurred album backdrop</string>
+    <string name="onboarding_lyrics_online_title">Auto-fetch synced lyrics</string>
+    <string name="onboarding_lyrics_online_desc">Automatic free multi-provider lookup (LRCLIB, NetEase, Megalobiz)</string>
+    <string name="onboarding_progress_title">Progress bar style</string>
+    <string name="onboarding_specs_title">Show audio specifications</string>
+    <string name="onboarding_specs_desc">Display bit-depth, kHz, active codec, and spatial engine in the player</string>
+
+    <string name="onboarding_spatial_title">Spatial Audio &amp; Headphones</string>
+    <string name="onboarding_spatial_subtitle">Unlock 3D binaural soundstage or pass-through to Dolby Atmos.</string>
+    <string name="onboarding_spatial_dolby_live">System Dolby Atmos is active — clean pass-through enabled automatically.</string>
+    <string name="onboarding_spatial_bubble_title">Smart headphone connect bubble</string>
+    <string name="onboarding_spatial_bubble_desc">Shows codec, Hi-Res badge, and Bluetooth battery when you plug in or connect</string>
+    <string name="onboarding_popup_title">Floating track-change pop-up</string>
+    <string name="onboarding_popup_desc">Shows the new song and album art at the top of the screen when tracks change in the background</string>
+    <string name="onboarding_popup_overlay_why">Android requires the \"Display over other apps\" permission so Semifusa can show this clean floating banner over other apps without the system icon when the song changes in the background.</string>
+    <string name="onboarding_popup_overlay_grant">Allow overlay</string>
+    <string name="onboarding_popup_overlay_granted">Overlay permission granted</string>
+
+    <string name="onboarding_tour_title">Quick App Tour</string>
+    <string name="onboarding_tour_subtitle">Master Semifusa\'s hidden gems and audiophile shortcuts.</string>
+    <string name="onboarding_tip_nav_title">Swipe between 4 fluid tabs</string>
+    <string name="onboarding_tip_nav_desc">Glide horizontally between Playlists, Library, Player, and Queue with the floating bottom pill.</string>
+    <string name="onboarding_tip_longpress_title">Hold any album cover for full specs</string>
+    <string name="onboarding_tip_longpress_desc">Long-press an album in the Library to inspect bitrate, resolution, tags, embedded lyrics, and disk size.</string>
+    <string name="onboarding_tip_audiolab_title">60 FPS Audio Lab &amp; Parametric EQ</string>
+    <string name="onboarding_tip_audiolab_desc">Explore real-time FFT spectrum analysis, 10-band parametric EQ, and bit-perfect PCM in Settings &gt; Audio.</string>
+    <string name="onboarding_tip_lyrics_title">One-tap synced lyrics</string>
+    <string name="onboarding_tip_lyrics_desc">Tap the lyrics button in the Player to follow synchronized lines or search across open-source providers.</string>
+    <string name="onboarding_tip_extras_title">Foldable Flex Mode, Widgets &amp; Backup</string>
+    <string name="onboarding_tip_extras_desc">Automatic 4-quadrant layout on foldables, customizable pop-ups/widgets, and full JSON settings + stats backup.</string>
 </resources>

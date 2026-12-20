@@ -50,5 +50,29 @@
 - **Selo técnico abaixo do título:** nova linha discreta `Artista • Ano` acompanhada do micro-badge de formato (`FLAC`, `ALAC`, `WAV`, `MP3`, `OPUS`, etc.) com destaque em dourado para arquivos lossless (zero I/O adicional).
 - **Destaque do álbum em reprodução (Configurações > Aparência):** duas novas opções ativadas por padrão — **Destacar álbum em reprodução** (título colorido pela capa + 3 barrinhas animadas) e **Disco de vinil no álbum tocando** (vinil girando suavemente espiando atrás da capa física do álbum atual).
 
-### Contador de downloads do site corrigido
+### Contador de downloads e tamanho dinâmico do APK no site
 - Migrado o contador de cliques de [index.html](index.html) da antiga API `CounterAPI v1` (desativada com `HTTP 410`) para a API pública **Abacus**, mantendo a soma em tempo real com os downloads das Releases do GitHub e compartilhamento entre dispositivos.
+- **Tamanho dinâmico do APK:** o site agora obtém automaticamente o tamanho real do `.apk` diretamente da release mais recente do GitHub e atualiza todos os indicadores da página no formato de cada um dos 8 idiomas.
+
+### Animação fluida de abertura e retorno na Grade de Álbuns
+- **Voo suave da capa (ida e volta):** ao tocar em um álbum na **Grade de Álbuns**, a capa desliza em GPU até a posição padrão da tela do álbum — e ao voltar (pelo botão Voltar ou fechando o chip), retorna suavemente para a sua célula exata na grade, mantendo a posição de rolagem intacta.
+- **Zero esticamento em capas cortadas no topo:** uso de coordenadas reais não recortadas (`positionInRoot` + tamanho real) e recorte alinhado abaixo do cabeçalho, garantindo proporção `1:1` perfeita mesmo quando a capa está parcialmente fora da tela.
+
+### Cabeçalho retrátil e biblioteca de ponta a ponta no topo
+- **Mais espaço para as capas:** ao rolar para baixo na biblioteca (em todos os modos de visualização), a barra superior de filtros, busca e visualização recolhe suavemente 1:1 com o dedo até sumir, permitindo que os álbuns passem por trás do relógio e ícones de notificação até o primeiro pixel superior da tela.
+- **Reaparição imediata:** ao rolar para cima em qualquer ponto ou voltar ao topo da lista, a barra retorna imediatamente com fundo translúcido suave para manter a leitura sobre as capas.
+
+### Especificações e tags do álbum ao pressionar e segurar a capa
+- Pressionar e segurar em qualquer capa de álbum na **Grade de Álbuns**, **Lista Agrupada** ou detalhe do álbum abre uma janela completa com:
+  - **Capa em alta resolução**, título, artista e selos rápidos (formato, qualidade **HI-RES** / **Lossless**, ano, número de discos/faixas e duração total);
+  - **Especificações de Áudio:** formato/codec, profundidade de bits e taxa de amostragem (`bit` / `kHz`), taxa de bits média (`kbps`), canais, tamanho total em disco e resolução da capa em pixels;
+  - **Tags e Metadados:** artista do álbum, gênero, ano/data, compositor, autor/créditos, proporção de faixas com letras incorporadas, pasta de localização e botões rápidos de **Reproduzir** e **Aleatório**.
+
+### Áudio espacial no Player, contraste no modo claro e correção de especificações
+- **Áudio espacial ativo no Player:** logo abaixo do codec ativo, o player agora exibe em tempo real **`Dolby Atmos`** ou **`Steam Audio`** (incluindo o submodo ativo) sempre que o áudio espacial estiver ligado.
+- **Alto contraste no modo claro:** selos azul (*Lossless*) e dourado (*FLAC* / *HI-RES*) no player, na biblioteca, em **In-Ear e TWS** e na bolha de conexão agora adaptam automaticamente suas tonalidades e sombras para excelente legibilidade em temas claros.
+- **Correção nas especificações da faixa:** corrigido o travamento das especificações técnicas na primeira faixa tocada — agora atualizam instantaneamente a cada mudança de música.
+
+### Assistente de Boas-Vindas, Tour interativo e tradução 100% completa nos 8 idiomas
+- **Menu de primeira abertura e Tour em 7 passos:** ao abrir o app pela primeira vez (ou a qualquer momento pelo botão no final de **Configurações > Sobre**), um guia interativo permite configurar ao vivo **Idioma** (passo 1), **Tema e Estilo de Capa** (com descrição dinâmica de *Padrão* vs *Tela cheia*), **Modo da Biblioteca**, **Letras em Foco e Barra de Progresso** (com prévia visual ao vivo), **Áudio Espacial, Bolha de Fones e Pop-up Flutuante** (com selo *Recomendado* e pedido guiado da permissão *"Sobrepor a outros apps"* explicando o motivo) e um **Tour rápido** pelos gestos e recursos do app.
+- **Tradução 100% completa nos 8 idiomas:** revisadas e completadas todas as **594 strings** em **Português (BR)**, **Inglês**, **Espanhol**, **Italiano**, **Francês**, **Alemão**, **Croata** e **Russo**, com troca instantânea ao vivo em toda a interface ao selecionar qualquer idioma.

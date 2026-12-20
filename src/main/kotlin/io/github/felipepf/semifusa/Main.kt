@@ -78,6 +78,7 @@ object AppState {
     val intentFiles = MutableStateFlow<List<Path>>(emptyList())
     val openAudioLab = MutableStateFlow(false)
     val openStats = MutableStateFlow(false)
+    val openOnboarding = MutableStateFlow(false)
 
     @Volatile
     var activeActivity: ComponentActivity? = null
@@ -216,11 +217,18 @@ class MainActivity : ComponentActivity() {
             var openSettings by remember { mutableStateOf(false) }
             val openAudioLab by AppState.openAudioLab.collectAsState()
             val openStats by AppState.openStats.collectAsState()
+            val onboardingCompleted by Preferences.onboardingCompleted.state
+            val openOnboardingManual by AppState.openOnboarding.collectAsState()
+            val showOnboarding = !onboardingCompleted || openOnboardingManual
             val updateDialogRelease by AppUpdateManager.dialogRelease.collectAsState()
             val systemAppearance by systemAppearanceSettings()
 
             BackHandler(enabled = true) {
                 when {
+                    showOnboarding -> {
+                        Preferences.onboardingCompleted.set(true)
+                        AppState.openOnboarding.value = false
+                    }
                     openStats -> AppState.openStats.value = false
                     openAudioLab -> AppState.openAudioLab.value = false
                     openSettings -> openSettings = false
@@ -231,15 +239,21 @@ class MainActivity : ComponentActivity() {
             }
 
             val currentLang by Preferences.appLanguage.state
+            val targetLocale = remember(currentLang) {
+                if (currentLang.isEmpty()) {
+                    android.content.res.Resources.getSystem().configuration.locales[0] ?: Locale.getDefault()
+                } else {
+                    Locale.forLanguageTag(currentLang)
+                }
+            }
             var appliedLang by remember { mutableStateOf(currentLang) }
-            LaunchedEffect(currentLang) {
+            LaunchedEffect(currentLang, targetLocale) {
                 if (currentLang == appliedLang) return@LaunchedEffect
                 appliedLang = currentLang
-                val locale = if (currentLang.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(currentLang)
-                Locale.setDefault(locale)
+                Locale.setDefault(targetLocale)
                 val config = Configuration(resources.configuration)
-                config.setLocale(locale)
-                config.setLayoutDirection(locale)
+                config.setLocale(targetLocale)
+                config.setLayoutDirection(targetLocale)
                 @Suppress("DEPRECATION")
                 resources.updateConfiguration(config, resources.displayMetrics)
                 AppContextHolder.appContext?.resources?.let { appRes ->
@@ -354,16 +368,17 @@ class MainActivity : ComponentActivity() {
             }
 
             val baseConfig = LocalConfiguration.current
-            val configuration = remember(baseConfig, currentLang) {
-                val locale = if (currentLang.isEmpty()) Locale.getDefault() else Locale.forLanguageTag(currentLang)
-                Configuration(baseConfig).apply {
-                    setLocale(locale)
-                    setLayoutDirection(locale)
+            val localizedResources = remember(baseConfig, targetLocale) {
+                val cfg = Configuration(baseConfig).apply {
+                    setLocale(targetLocale)
+                    setLayoutDirection(targetLocale)
                 }
+                createConfigurationContext(cfg).resources
             }
 
             CompositionLocalProvider(
-                LocalConfiguration provides configuration,
+                LocalConfiguration provides localizedResources.configuration,
+                org.jetbrains.compose.resources.LocalLocalizedResources provides localizedResources,
                 playerController provides AppState.player,
                 LocalAppearanceSettings provides systemAppearance,
                 LocalFoldPosture provides foldPosture,
@@ -374,7 +389,7 @@ class MainActivity : ComponentActivity() {
                     shapes = SemifusaTheme.shapes,
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        val isMainUiActive = !openSettings && !openAudioLab && !openStats
+                        val isMainUiActive = !openSettings && !openAudioLab && !openStats && !showOnboarding
                         CompositionLocalProvider(LocalUiActive provides isMainUiActive) {
                             Scaled {
                                 LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")
@@ -400,6 +415,12 @@ class MainActivity : ComponentActivity() {
                                 library = library,
                                 player = AppState.player,
                             ) { AppState.openStats.value = false }
+                        }
+                        if (showOnboarding) {
+                            OnboardingWindow(
+                                isReplayFromSettings = openOnboardingManual,
+                                onFinish = { AppState.openOnboarding.value = false },
+                            )
                         }
                         val releaseForDialog = updateDialogRelease
                         if (releaseForDialog != null) {

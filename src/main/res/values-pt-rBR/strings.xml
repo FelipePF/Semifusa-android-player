@@ -572,4 +572,74 @@
     <string name="album_details_multichannel">%1$d canais</string>
     <string name="album_details_play">Reproduzir</string>
     <string name="album_details_shuffle">Aleatório</string>
+
+    <string name="about_tour_section">Guia e Configuração Inicial</string>
+    <string name="about_tour_title">Tour pelo Semifusa</string>
+    <string name="about_tour_desc">Reabra o guia interativo de boas-vindas, ajuste tema, biblioteca, áudio espacial e conheça os gestos do app</string>
+
+    <string name="onboarding_skip">Pular</string>
+    <string name="onboarding_back">Voltar</string>
+    <string name="onboarding_next">Avançar</string>
+    <string name="onboarding_finish_start">Começar a ouvir</string>
+    <string name="onboarding_finish_tour">Concluir tour</string>
+    <string name="onboarding_step_counter">Passo %1$d de %2$d</string>
+
+    <string name="onboarding_lang_title">Escolha o idioma</string>
+    <string name="onboarding_lang_subtitle">Selecione seu idioma preferido — todo o aplicativo atualiza na hora.</string>
+
+    <string name="onboarding_welcome_title">Bem-vindo ao Semifusa</string>
+    <string name="onboarding_welcome_tagline">Cada nota, otimizada.</string>
+    <string name="onboarding_welcome_subtitle">Vamos personalizar seu player audiófilo em poucos toques e apresentar os recursos e gestos essenciais.</string>
+    <string name="onboarding_welcome_pill_dsp">DSP 64-bit e EQ Paramétrico de 10 bandas</string>
+    <string name="onboarding_welcome_pill_lyrics">Letras em Foco Sincronizadas • Multi-Provedor</string>
+    <string name="onboarding_welcome_pill_fast">Ultraleve, 100% Local e Privado</string>
+    <string name="onboarding_welcome_note">Tudo já aplica ao vivo agora — e você pode mudar qualquer opção depois nas Configurações.</string>
+
+    <string name="onboarding_theme_title">Aparência e Tema</string>
+    <string name="onboarding_theme_subtitle">Toque em um tema para ver a mudança ao vivo na hora.</string>
+    <string name="onboarding_cover_style_title">Estilo da capa no player</string>
+    <string name="onboarding_cover_standard">Padrão</string>
+    <string name="onboarding_cover_standard_desc">Capa quadrada centralizada com sombra física, margens limpas e fundo desfocado harmonizado.</string>
+    <string name="onboarding_cover_full">Tela cheia</string>
+    <string name="onboarding_cover_full_desc">Capa imersiva de ponta a ponta ocupando o topo da tela até atrás da barra de status com degradê suave.</string>
+    <string name="onboarding_cover_reaction_title">Reação da capa ao ritmo</string>
+    <string name="onboarding_cover_reaction_desc">A capa do álbum pulsa suavemente com os graves da música</string>
+
+    <string name="onboarding_library_title">Sua Biblioteca, do Seu Jeito</string>
+    <string name="onboarding_library_subtitle">Escolha como prefere navegar pelas suas músicas locais.</string>
+    <string name="onboarding_recommended">Recomendado</string>
+
+    <string name="onboarding_player_title">Player e Letras</string>
+    <string name="onboarding_player_subtitle">Configure letras em foco, barra de progresso e informações técnicas.</string>
+    <string name="onboarding_lyrics_focus_title">Modo Letras em Foco</string>
+    <string name="onboarding_lyrics_focus_desc">Letras sincronizadas imersivas com fundo desfocado da capa</string>
+    <string name="onboarding_lyrics_online_title">Busca automática de letras</string>
+    <string name="onboarding_lyrics_online_desc">Procura letras sincronizadas grátis em múltiplos provedores (LRCLIB, NetEase, Megalobiz)</string>
+    <string name="onboarding_progress_title">Estilo da barra de progresso</string>
+    <string name="onboarding_specs_title">Exibir especificações de áudio</string>
+    <string name="onboarding_specs_desc">Mostra bits, kHz, codec ativo e áudio espacial direto no player</string>
+
+    <string name="onboarding_spatial_title">Áudio Espacial e Fones</string>
+    <string name="onboarding_spatial_subtitle">Ative palco sonoro 3D binaural ou pass-through limpo para Dolby Atmos.</string>
+    <string name="onboarding_spatial_dolby_live">Dolby Atmos do sistema está ativo — pass-through limpo ativado automaticamente.</string>
+    <string name="onboarding_spatial_bubble_title">Bolha inteligente ao conectar fones</string>
+    <string name="onboarding_spatial_bubble_desc">Mostra codec, selo Hi-Res e bateria dos fones Bluetooth ao conectar</string>
+    <string name="onboarding_popup_title">Pop-up flutuante de troca de música</string>
+    <string name="onboarding_popup_desc">Mostra a capa e o nome da nova faixa no topo da tela quando a música muda em segundo plano</string>
+    <string name="onboarding_popup_overlay_why">O Android exige a permissão \"Sobrepor a outros apps\" para que o Semifusa possa exibir esse aviso limpo por cima de outros aplicativos (sem o ícone do sistema) quando a música trocar em segundo plano.</string>
+    <string name="onboarding_popup_overlay_grant">Permitir sobreposição</string>
+    <string name="onboarding_popup_overlay_granted">Permissão de sobreposição concedida</string>
+
+    <string name="onboarding_tour_title">Tour Rápido pelo App</string>
+    <string name="onboarding_tour_subtitle">Conheça os gestos e recursos escondidos do Semifusa.</string>
+    <string name="onboarding_tip_nav_title">Deslize entre 4 abas fluidas</string>
+    <string name="onboarding_tip_nav_desc">Navegue entre Playlists, Biblioteca, Player e Fila deslizando na tela ou pela barra flutuante inferior.</string>
+    <string name="onboarding_tip_longpress_title">Segure na capa para ver as specs</string>
+    <string name="onboarding_tip_longpress_desc">Pressione e segure qualquer álbum na biblioteca para ver bitrate, resolução, tags, letras e tamanho em disco.</string>
+    <string name="onboarding_tip_audiolab_title">Lab de Áudio 60 FPS e EQ Paramétrico</string>
+    <string name="onboarding_tip_audiolab_desc">Explore espectrograma FFT em tempo real, EQ de 10 bandas e áudio Bit-Perfect em Configurações &gt; Áudio.</string>
+    <string name="onboarding_tip_lyrics_title">Letras sincronizadas em 1 toque</string>
+    <string name="onboarding_tip_lyrics_desc">Toque no botão de letras no player para acompanhar linha por linha ou buscar manualmente em fontes abertas.</string>
+    <string name="onboarding_tip_extras_title">Modo Dobrável, Widgets e Backup</string>
+    <string name="onboarding_tip_extras_desc">Layout 4 quadrantes automático em dobráveis, pop-ups/widgets personalizáveis e backup completo em JSON.</string>
 </resources>
