@@ -3629,14 +3629,16 @@
           document.querySelector('.nav-cta[download]'),
         ].filter(Boolean);
 
-        const CACHE_KEY = 'semifusa-dl-stats-v1';
+        const CACHE_KEY = 'semifusa-dl-stats-v2';
         const LOCAL_CLICKS_KEY = 'semifusa-local-dl-clicks';
-        const CACHE_TTL_MS = 10 * 60 * 1000;
+        const CACHE_TTL_MS = 2 * 60 * 1000;
         const GH_RELEASES_API = 'https://api.github.com/repos/FelipePF/Semifusa-android-player/releases?per_page=100';
-        const COUNTER_GET_API = 'https://api.counterapi.dev/v1/semifusa-android-player/apk-downloads';
-        const COUNTER_UP_API = 'https://api.counterapi.dev/v1/semifusa-android-player/apk-downloads/up';
+        const COUNTER_GET_API = 'https://abacus.jasoncameron.dev/get/semifusa-android-player/apk-downloads';
+        const COUNTER_UP_API = 'https://abacus.jasoncameron.dev/hit/semifusa-android-player/apk-downloads';
 
         let currentTotal = null;
+        let lastGhDownloads = 0;
+        let lastLatestTitle = '';
 
         function formatCount(n) {
           try {
@@ -3671,15 +3673,31 @@
             try {
               const localClicks = (parseInt(localStorage.getItem(LOCAL_CLICKS_KEY) || '0', 10) || 0) + 1;
               localStorage.setItem(LOCAL_CLICKS_KEY, String(localClicks));
-              const cachedRaw = sessionStorage.getItem(CACHE_KEY);
-              if (cachedRaw) {
-                const cached = JSON.parse(cachedRaw);
-                cached.total = nextVal;
-                sessionStorage.setItem(CACHE_KEY, JSON.stringify(cached));
-              }
+              sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+                title: lastLatestTitle,
+                ghDownloads: lastGhDownloads,
+                total: nextVal,
+                ts: Date.now(),
+              }));
             } catch (e) {}
             if (typeof fetch === 'function') {
-              fetch(COUNTER_UP_API, { keepalive: true }).catch(() => {});
+              fetch(COUNTER_UP_API, { keepalive: true, cache: 'no-store' })
+                .then(res => (res.ok ? res.json() : null))
+                .then(data => {
+                  if (data && typeof data.value === 'number') {
+                    const syncedTotal = lastGhDownloads + data.value;
+                    renderCount(syncedTotal, false);
+                    try {
+                      sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+                        title: lastLatestTitle,
+                        ghDownloads: lastGhDownloads,
+                        total: syncedTotal,
+                        ts: Date.now(),
+                      }));
+                    } catch (e) {}
+                  }
+                })
+                .catch(() => {});
             }
           });
         });
@@ -3689,7 +3707,11 @@
           if (cachedRaw) {
             const cached = JSON.parse(cachedRaw);
             if (cached && (Date.now() - cached.ts) < CACHE_TTL_MS) {
-              if (cached.title) applyReleaseTitle(cached.title);
+              if (cached.title) {
+                lastLatestTitle = cached.title;
+                applyReleaseTitle(cached.title);
+              }
+              if (typeof cached.ghDownloads === 'number') lastGhDownloads = cached.ghDownloads;
               if (typeof cached.total === 'number') renderCount(cached.total, false);
               return;
             }
@@ -3702,8 +3724,11 @@
           .then(res => (res.ok ? res.json() : null))
           .catch(() => null);
 
-        const counterPromise = fetch(COUNTER_GET_API)
-          .then(res => (res.ok ? res.json() : null))
+        const counterPromise = fetch(COUNTER_GET_API, { cache: 'no-store' })
+          .then(res => {
+            if (res.status === 404) return { value: 0 };
+            return res.ok ? res.json() : null;
+          })
           .catch(() => null);
 
         Promise.all([ghPromise, counterPromise]).then(([releases, counterData]) => {
@@ -3723,9 +3748,11 @@
               }
             }
           }
+          lastLatestTitle = latestTitle;
+          lastGhDownloads = ghDownloads;
           if (latestTitle) applyReleaseTitle(latestTitle);
 
-          const siteClicks = counterData && typeof counterData.count === 'number' ? counterData.count : null;
+          const siteClicks = counterData && typeof counterData.value === 'number' ? counterData.value : null;
           let total;
           if (siteClicks !== null || ghDownloads > 0) {
             total = ghDownloads + (siteClicks || 0);
@@ -3736,7 +3763,7 @@
           }
           renderCount(total, false);
           try {
-            sessionStorage.setItem(CACHE_KEY, JSON.stringify({ title: latestTitle, total, ts: Date.now() }));
+            sessionStorage.setItem(CACHE_KEY, JSON.stringify({ title: latestTitle, ghDownloads, total, ts: Date.now() }));
           } catch (e) {}
         }).catch(() => {});
       })();
