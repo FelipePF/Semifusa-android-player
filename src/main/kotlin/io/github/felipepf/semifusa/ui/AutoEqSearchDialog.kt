@@ -22,7 +22,10 @@ import io.github.felipepf.semifusa.audio.AutoEqRepository
 import io.github.felipepf.semifusa.audio.ParametricEqManager
 import io.github.felipepf.semifusa.audio.SavedAutoEqProfile
 import io.github.felipepf.semifusa.generated.resources.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -61,8 +64,21 @@ fun AutoEqSearchDialog(
         loadCatalog(forceRefresh = false)
     }
 
-    val filteredResults = remember(catalog, query) {
-        AutoEqRepository.searchCatalog(catalog, query, limit = 60)
+    val filteredResults by produceState<List<AutoEqIndexEntry>>(
+        initialValue = emptyList(),
+        key1 = catalog,
+        key2 = query,
+    ) {
+        if (catalog.isEmpty()) {
+            value = emptyList()
+            return@produceState
+        }
+        if (query.isNotBlank()) {
+            delay(70L)
+        }
+        value = withContext(Dispatchers.Default) {
+            AutoEqRepository.searchCatalog(catalog, query, limit = 60)
+        }
     }
 
     Dialog(

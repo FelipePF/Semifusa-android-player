@@ -1732,7 +1732,7 @@ private fun PersonalAndHeadphoneProfileStepPage() {
     var showAutoEqSearch by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        AutoEqRepository.reloadSavedProfiles()
+        AutoEqRepository.ensureLoadedAsync()
     }
 
     val quickPresets = remember {

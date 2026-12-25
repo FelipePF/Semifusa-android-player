@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -1267,7 +1268,7 @@ private fun DailyQuoteWidgetPreviewSection(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(
-                    imageVector = Icons.Default.AddToHomeScreen,
+                    imageVector = Icons.AutoMirrored.Filled.AddToHomeScreen,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

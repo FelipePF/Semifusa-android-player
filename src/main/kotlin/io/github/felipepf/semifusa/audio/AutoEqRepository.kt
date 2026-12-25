@@ -2,16 +2,21 @@ package io.github.felipepf.semifusa.audio
 
 import android.util.Log
 import io.github.felipepf.semifusa.AppContextHolder
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.lang.ref.SoftReference
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 data class AutoEqIndexEntry(
     val id: String,
@@ -19,6 +24,9 @@ data class AutoEqIndexEntry(
     val source: String,
     val formFactor: String,
     val relativePath: String,
+    val nameLower: String = name.lowercase(Locale.ROOT),
+    val sourceLower: String = source.lowercase(Locale.ROOT),
+    val formLower: String = formFactor.lowercase(Locale.ROOT),
 ) {
     val parametricEqUrl: String
         get() {
@@ -55,11 +63,15 @@ object AutoEqRepository {
     // Matches lines like:
     // - [1MORE Aero (ANC Off)](./HypetheSonics/GRAS%20RA0045%20in-ear/1MORE%20Aero%20(ANC%20Off)) by HypetheSonics on GRAS RA0045
     private val INDEX_LINE_REGEX = Regex("""^-\s+\[(.+?)\]\(\./(.+)\)\s+by\s+(.+)$""")
+    private val WHITESPACE_REGEX = Regex("""\s+""")
     private val PREAMP_REGEX = Regex("""Preamp:\s*([+-]?\d+(?:\.\d+)?)\s*dB""", RegexOption.IGNORE_CASE)
     private val FILTER_REGEX = Regex(
         """Filter\s+\d+:\s*(ON|OFF)\s+([A-Z]+)\s+Fc\s+(\d+(?:\.\d+)?)\s*Hz\s+Gain\s*([+-]?\d+(?:\.\d+)?)\s*dB\s+Q\s+(\d+(?:\.\d+)?)""",
         RegexOption.IGNORE_CASE,
     )
+
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val diskLock = Any()
 
     private val _savedProfiles = MutableStateFlow<List<SavedAutoEqProfile>>(emptyList())
     val savedProfiles: StateFlow<List<SavedAutoEqProfile>> = _savedProfiles.asStateFlow()
@@ -68,16 +80,29 @@ object AutoEqRepository {
     val deviceBindings: StateFlow<Map<String, AutoEqDeviceBinding>> = _deviceBindings.asStateFlow()
 
     @Volatile
-    private var cachedIndex: List<AutoEqIndexEntry>? = null
+    private var hasLoadedFromDisk = false
 
-    init {
-        _savedProfiles.value = loadSavedProfilesFromDisk()
-        _deviceBindings.value = loadDeviceBindingsFromDisk()
+    @Volatile
+    private var cachedIndexRef: SoftReference<List<AutoEqIndexEntry>>? = null
+
+    fun ensureLoadedAsync() {
+        if (hasLoadedFromDisk) return
+        ioScope.launch {
+            reloadSavedProfilesBlocking()
+        }
     }
 
-    fun reloadSavedProfiles() {
-        _savedProfiles.value = loadSavedProfilesFromDisk()
-        _deviceBindings.value = loadDeviceBindingsFromDisk()
+    /**
+     * Blocking reload intended ONLY for background/IO threads (e.g. startup monitor & backup restore).
+     */
+    fun reloadSavedProfilesBlocking() {
+        synchronized(diskLock) {
+            _savedProfiles.value = loadSavedProfilesFromDisk()
+            _deviceBindings.value = loadDeviceBindingsFromDisk()
+            if (AppContextHolder.appContext != null) {
+                hasLoadedFromDisk = true
+            }
+        }
     }
 
     fun bindDeviceToProfile(deviceKey: String, deviceLabel: String, profileId: String) {
@@ -89,7 +114,9 @@ object AutoEqRepository {
             profileId = profileId,
         )
         _deviceBindings.value = updated
-        persistDeviceBindingsToDisk(updated)
+        ioScope.launch {
+            synchronized(diskLock) { persistDeviceBindingsToDisk(updated) }
+        }
     }
 
     fun unbindDevice(deviceKey: String) {
@@ -98,7 +125,9 @@ object AutoEqRepository {
         val updated = _deviceBindings.value.toMutableMap()
         updated.remove(deviceKey)
         _deviceBindings.value = updated
-        persistDeviceBindingsToDisk(updated)
+        ioScope.launch {
+            synchronized(diskLock) { persistDeviceBindingsToDisk(updated) }
+        }
     }
 
     fun getProfileIdForDevice(deviceKey: String): String? {
@@ -106,9 +135,51 @@ object AutoEqRepository {
         return _deviceBindings.value[deviceKey]?.profileId
     }
 
+    fun exportRawProfilesJson(): String {
+        val file = AppContextHolder.appContext?.filesDir?.let { File(it, PROFILES_FILE) } ?: return ""
+        return synchronized(diskLock) {
+            if (file.exists()) runCatching { file.readText(Charsets.UTF_8) }.getOrDefault("") else ""
+        }
+    }
+
+    fun exportRawBindingsJson(): String {
+        val file = AppContextHolder.appContext?.filesDir?.let { File(it, BINDINGS_FILE) } ?: return ""
+        return synchronized(diskLock) {
+            if (file.exists()) runCatching { file.readText(Charsets.UTF_8) }.getOrDefault("") else ""
+        }
+    }
+
+    fun importRawDataBlocking(profilesJson: String, bindingsJson: String) {
+        val dir = AppContextHolder.appContext?.filesDir ?: return
+        synchronized(diskLock) {
+            if (profilesJson.isNotBlank()) {
+                runCatching {
+                    // Validate JSON array before writing
+                    JSONArray(profilesJson)
+                    val target = File(dir, PROFILES_FILE)
+                    val tmp = File(dir, "$PROFILES_FILE.tmp")
+                    tmp.writeText(profilesJson, Charsets.UTF_8)
+                    tmp.renameTo(target)
+                }
+            }
+            if (bindingsJson.isNotBlank()) {
+                runCatching {
+                    JSONArray(bindingsJson)
+                    val target = File(dir, BINDINGS_FILE)
+                    val tmp = File(dir, "$BINDINGS_FILE.tmp")
+                    tmp.writeText(bindingsJson, Charsets.UTF_8)
+                    tmp.renameTo(target)
+                }
+            }
+            _savedProfiles.value = loadSavedProfilesFromDisk()
+            _deviceBindings.value = loadDeviceBindingsFromDisk()
+            hasLoadedFromDisk = true
+        }
+    }
+
     suspend fun getCatalog(forceRefresh: Boolean = false): Result<List<AutoEqIndexEntry>> = withContext(Dispatchers.IO) {
         if (!forceRefresh) {
-            cachedIndex?.let { if (it.isNotEmpty()) return@withContext Result.success(it) }
+            cachedIndexRef?.get()?.let { if (it.isNotEmpty()) return@withContext Result.success(it) }
         }
 
         val cacheFile = AppContextHolder.appContext?.cacheDir?.let { File(it, INDEX_CACHE_FILE) }
@@ -119,7 +190,7 @@ object AutoEqRepository {
                 try {
                     val parsed = parseIndexMarkdown(cacheFile.readText(Charsets.UTF_8))
                     if (parsed.isNotEmpty()) {
-                        cachedIndex = parsed
+                        cachedIndexRef = SoftReference(parsed)
                         return@withContext Result.success(parsed)
                     }
                 } catch (e: Exception) {
@@ -134,7 +205,7 @@ object AutoEqRepository {
             if (parsed.isEmpty()) {
                 return@withContext Result.failure(IllegalStateException("Empty AutoEq index"))
             }
-            cachedIndex = parsed
+            cachedIndexRef = SoftReference(parsed)
             if (cacheFile != null) {
                 try {
                     val tmp = File(cacheFile.parentFile, "$INDEX_CACHE_FILE.tmp")
@@ -151,7 +222,7 @@ object AutoEqRepository {
                 try {
                     val parsed = parseIndexMarkdown(cacheFile.readText(Charsets.UTF_8))
                     if (parsed.isNotEmpty()) {
-                        cachedIndex = parsed
+                        cachedIndexRef = SoftReference(parsed)
                         return@withContext Result.success(parsed)
                     }
                 } catch (_: Exception) {
@@ -170,19 +241,20 @@ object AutoEqRepository {
         if (trimmed.isEmpty()) {
             return catalog.take(limit)
         }
-        val tokens = trimmed.lowercase().split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        val lowerFull = trimmed.lowercase(Locale.ROOT)
+        val tokens = lowerFull.split(WHITESPACE_REGEX).filter { it.isNotEmpty() }
         if (tokens.isEmpty()) return catalog.take(limit)
 
-        val lowerFull = trimmed.lowercase()
         val matches = ArrayList<Pair<AutoEqIndexEntry, Int>>(limit * 2)
 
         for (entry in catalog) {
-            val nameLower = entry.name.lowercase()
-            val sourceLower = entry.source.lowercase()
-            val formLower = entry.formFactor.lowercase()
+            val nameLower = entry.nameLower
+            val sourceLower = entry.sourceLower
+            val formLower = entry.formLower
 
             var allMatch = true
-            for (token in tokens) {
+            for (i in tokens.indices) {
+                val token = tokens[i]
                 if (!nameLower.contains(token) && !sourceLower.contains(token) && !formLower.contains(token)) {
                     allMatch = false
                     break
@@ -206,7 +278,12 @@ object AutoEqRepository {
         }
 
         matches.sortWith(compareByDescending<Pair<AutoEqIndexEntry, Int>> { it.second }.thenBy { it.first.name })
-        return matches.take(limit).map { it.first }
+        val outSize = minOf(matches.size, limit)
+        val out = ArrayList<AutoEqIndexEntry>(outSize)
+        for (i in 0 until outSize) {
+            out.add(matches[i].first)
+        }
+        return out
     }
 
     suspend fun downloadAndSaveProfile(entry: AutoEqIndexEntry): Result<SavedAutoEqProfile> = withContext(Dispatchers.IO) {
@@ -215,7 +292,7 @@ object AutoEqRepository {
             val profile = parseParametricEqTxt(entry, rawText)
                 ?: return@withContext Result.failure(IllegalArgumentException("Could not parse ParametricEQ.txt"))
 
-            saveProfileInternal(profile)
+            saveProfileInternalBlocking(profile)
             Result.success(profile)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to download AutoEq profile: ${entry.name}", e)
@@ -226,22 +303,33 @@ object AutoEqRepository {
     fun deleteSavedProfile(profileId: String) {
         val updated = _savedProfiles.value.filterNot { it.id == profileId }
         _savedProfiles.value = updated
-        persistSavedProfilesToDisk(updated)
 
-        val updatedBindings = _deviceBindings.value.filterValues { it.profileId != profileId }
-        if (updatedBindings.size != _deviceBindings.value.size) {
+        val currentBindings = _deviceBindings.value
+        val updatedBindings = currentBindings.filterValues { it.profileId != profileId }
+        val bindingsChanged = updatedBindings.size != currentBindings.size
+        if (bindingsChanged) {
             _deviceBindings.value = updatedBindings
-            persistDeviceBindingsToDisk(updatedBindings)
         }
 
         ParametricEqManager.clearActiveAutoEqIfMatches(profileId)
+
+        ioScope.launch {
+            synchronized(diskLock) {
+                persistSavedProfilesToDisk(updated)
+                if (bindingsChanged) {
+                    persistDeviceBindingsToDisk(updatedBindings)
+                }
+            }
+        }
     }
 
-    private fun saveProfileInternal(profile: SavedAutoEqProfile) {
-        val current = _savedProfiles.value.filterNot { it.id == profile.id }
-        val updated = listOf(profile) + current
-        _savedProfiles.value = updated
-        persistSavedProfilesToDisk(updated)
+    private fun saveProfileInternalBlocking(profile: SavedAutoEqProfile) {
+        synchronized(diskLock) {
+            val current = _savedProfiles.value.filterNot { it.id == profile.id }
+            val updated = listOf(profile) + current
+            _savedProfiles.value = updated
+            persistSavedProfilesToDisk(updated)
+        }
     }
 
     internal fun parseIndexMarkdown(markdown: String): List<AutoEqIndexEntry> {
@@ -255,7 +343,7 @@ object AutoEqRepository {
             val source = match.groupValues[3].trim()
             if (name.isEmpty() || relPath.isEmpty()) return@forEach
 
-            val pathLower = relPath.lowercase()
+            val pathLower = relPath.lowercase(Locale.ROOT)
             val formFactor = when {
                 pathLower.contains("in-ear") -> "IEM"
                 pathLower.contains("over-ear") -> "Over-ear"
@@ -271,6 +359,9 @@ object AutoEqRepository {
                     source = source,
                     formFactor = formFactor,
                     relativePath = relPath,
+                    nameLower = name.lowercase(Locale.ROOT),
+                    sourceLower = source.lowercase(Locale.ROOT),
+                    formLower = formFactor.lowercase(Locale.ROOT),
                 )
             )
         }
@@ -294,7 +385,7 @@ object AutoEqRepository {
             val filterMatch = FILTER_REGEX.find(line)
             if (filterMatch != null && bands.size < 12) {
                 val enabled = filterMatch.groupValues[1].equals("ON", ignoreCase = true)
-                val typeToken = filterMatch.groupValues[2].uppercase()
+                val typeToken = filterMatch.groupValues[2].uppercase(Locale.ROOT)
                 val freq = (filterMatch.groupValues[3].toFloatOrNull() ?: return@forEach).coerceIn(20f, 20000f)
                 val gain = (filterMatch.groupValues[4].toFloatOrNull() ?: return@forEach).coerceIn(-15f, 15f)
                 val q = (filterMatch.groupValues[5].toFloatOrNull() ?: 1.0f).coerceIn(0.1f, 15.0f)

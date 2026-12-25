@@ -70,7 +70,7 @@ fun ParametricEqUI(
     var showAutoEqSearch by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        AutoEqRepository.reloadSavedProfiles()
+        AutoEqRepository.ensureLoadedAsync()
     }
 
     var selectedBandId by remember { mutableStateOf(1) }

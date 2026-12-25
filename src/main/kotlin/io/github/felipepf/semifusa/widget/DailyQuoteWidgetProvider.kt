@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import io.github.felipepf.semifusa.AppContextHolder
 import io.github.felipepf.semifusa.MainActivity
 import io.github.felipepf.semifusa.R
 import io.github.felipepf.semifusa.data.DailyQuotes
@@ -16,12 +17,18 @@ import java.util.Locale
 class DailyQuoteWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        if (AppContextHolder.appContext == null) {
+            AppContextHolder.appContext = context.applicationContext
+        }
         for (appWidgetId in appWidgetIds) {
             updateWidget(context, appWidgetManager, appWidgetId)
         }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (AppContextHolder.appContext == null) {
+            AppContextHolder.appContext = context.applicationContext
+        }
         super.onReceive(context, intent)
         when (intent.action) {
             Intent.ACTION_DATE_CHANGED,
@@ -71,6 +78,9 @@ class DailyQuoteWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             widgetId: Int,
         ) {
+            if (AppContextHolder.appContext == null) {
+                AppContextHolder.appContext = context.applicationContext
+            }
             val views = RemoteViews(context.packageName, R.layout.widget_daily_quote)
             val theme = Preferences.widgetTheme.get()
             val quote = DailyQuotes.quoteOfTheDay()

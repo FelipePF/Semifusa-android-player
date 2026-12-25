@@ -1492,19 +1492,6 @@ private fun SeekerTime(
     player: PlayerController,
     song: Song,
 ) {
-    var audioSpecs by remember(song.uniqueKey) {
-        mutableStateOf(audioSpecsCache[song.uniqueKey].orEmpty())
-    }
-    LaunchedEffect(song.uniqueKey) {
-        val cached = audioSpecsCache[song.uniqueKey]
-        if (cached != null) {
-            audioSpecs = cached
-        } else {
-            audioSpecs = withContext(Dispatchers.IO) {
-                resolveSongAudioSpecs(song)
-            }
-        }
-    }
     Box(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
@@ -1522,140 +1509,13 @@ private fun SeekerTime(
             style = style,
             modifier = Modifier.align(Alignment.CenterStart),
         )
-        val showAudioSpecs by Preferences.showAudioSpecs.state
-        val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
-        val peqEnabled by io.github.felipepf.semifusa.audio.ParametricEqManager.isEnabled.collectAsState()
-        val activeAutoEqName by io.github.felipepf.semifusa.audio.ParametricEqManager.activeAutoEqProfileName.collectAsState()
-        if (showAudioSpecs) {
-            val isAutoEqShowing = peqEnabled && activeAutoEqName.isNotBlank()
-            val activeCodecText = if (isAutoEqShowing) {
-                activeAutoEqName
-            } else {
-                audioOutputInfo.codecRes?.let { stringResource(it) } ?: audioOutputInfo.codec
-            }
-            val spatialEnabled by Preferences.spatialAudioEnabled.state
-            val spatialModeId by Preferences.spatialAudioMode.state
-            val context = LocalContext.current
-            var dolbyStatus by remember { mutableStateOf<SystemSpatialStatus?>(null) }
-            LaunchedEffect(context) {
-                dolbyStatus = withContext(Dispatchers.IO) { DolbyAtmosDetector.detect(context) }
-            }
-            DisposableEffect(context) {
-                val unregister = DolbyAtmosDetector.observeChanges(context) { updated ->
-                    dolbyStatus = updated
-                }
-                onDispose { unregister() }
-            }
-            val isDolbySystemActive = dolbyStatus?.let { it.isSupported && it.isSystemActive == true } == true
-            val spatialMode = SpatialAudioMode.fromId(spatialModeId)
-            val isDolbyShowing = isDolbySystemActive ||
-                (spatialEnabled && spatialMode == SpatialAudioMode.DOLBY_ATMOS &&
-                    dolbyStatus?.isSupported == true && dolbyStatus?.isSystemActive != false)
-            val activeSpatialLabel = when {
-                isDolbyShowing -> "Dolby Atmos"
-                spatialEnabled -> when (spatialMode) {
-                    SpatialAudioMode.STEAM_AUDIO_HRTF -> "Steam Audio"
-                    SpatialAudioMode.WIDE_SOUNDSTAGE -> "Steam Audio • ${stringResource(Res.string.settings_spatial_mode_wide)}"
-                    SpatialAudioMode.STUDIO_MONITORS -> "Steam Audio • ${stringResource(Res.string.settings_spatial_mode_studio)}"
-                    SpatialAudioMode.DOLBY_ATMOS -> null
-                }
-                else -> null
-            }
-            val defaultColor = LocalContentColor.current
-            val isLightUi = defaultColor.luminance() < 0.5f
-            val losslessColor = if (isLightUi) LOSSLESS_BLUE_LIGHT else LOSSLESS_BLUE_DARK
-            val hiresColor = if (isLightUi) HIRES_GOLD_LIGHT else HIRES_GOLD_DARK
-            val accentShadow = remember(isLightUi) {
-                Shadow(
-                    color = Color.Black.copy(alpha = if (isLightUi) 0.18f else 0.55f),
-                    offset = Offset(0f, 1f),
-                    blurRadius = 2.5f,
-                )
-            }
-            val annotatedSpecs = remember(audioSpecs, defaultColor, isLightUi) {
-                buildAnnotatedString {
-                    audioSpecs.forEachIndexed { index, segment ->
-                        if (index > 0) {
-                            withStyle(SpanStyle(color = defaultColor)) {
-                                append(" • ")
-                            }
-                        }
-                        when (segment.tier) {
-                            AudioQualityTier.BASIC -> {
-                                withStyle(SpanStyle(color = defaultColor)) {
-                                    append(segment.text)
-                                }
-                            }
-                            AudioQualityTier.LOSSLESS -> {
-                                withStyle(
-                                    SpanStyle(
-                                        color = losslessColor,
-                                        fontWeight = FontWeight.SemiBold,
-                                        shadow = accentShadow,
-                                    )
-                                ) {
-                                    append(segment.text)
-                                }
-                            }
-                            AudioQualityTier.HIRES -> {
-                                withStyle(
-                                    SpanStyle(
-                                        color = hiresColor,
-                                        fontWeight = FontWeight.SemiBold,
-                                        shadow = accentShadow,
-                                    )
-                                ) {
-                                    append(segment.text)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            Column(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(horizontal = 56.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (audioSpecs.isNotEmpty()) {
-                    Text(
-                        text = annotatedSpecs,
-                        style = style,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                if (activeCodecText.isNotBlank()) {
-                    Text(
-                        text = activeCodecText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isAutoEqShowing || audioOutputInfo.isHiRes) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-                if (!activeSpatialLabel.isNullOrBlank()) {
-                    Text(
-                        text = activeSpatialLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            shadow = accentShadow,
-                        ),
-                        color = if (isDolbyShowing) losslessColor else hiresColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
+        PlayerAudioSpecsBlock(
+            song = song,
+            style = style,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 56.dp),
+        )
         val rightTimeText = if (showTotalDuration) {
             formatSeconds(songLength.inWholeSeconds.coerceAtLeast(0L))
         } else {
@@ -1666,6 +1526,168 @@ private fun SeekerTime(
             style = style,
             modifier = Modifier.align(Alignment.CenterEnd),
         )
+    }
+}
+
+/**
+ * Isolated from 1 Hz playback timer ticks so specs, active codec/AutoEq, and Dolby Atmos / Steam Audio
+ * perform 0 recompositions per second while playing.
+ */
+@Composable
+private fun PlayerAudioSpecsBlock(
+    song: Song,
+    style: androidx.compose.ui.text.TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    val showAudioSpecs by Preferences.showAudioSpecs.state
+    if (!showAudioSpecs) return
+
+    var audioSpecs by remember(song.uniqueKey) {
+        mutableStateOf(audioSpecsCache[song.uniqueKey].orEmpty())
+    }
+    LaunchedEffect(song.uniqueKey) {
+        val cached = audioSpecsCache[song.uniqueKey]
+        if (cached != null) {
+            audioSpecs = cached
+        } else {
+            audioSpecs = withContext(Dispatchers.IO) {
+                resolveSongAudioSpecs(song)
+            }
+        }
+    }
+
+    val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
+    val peqEnabled by io.github.felipepf.semifusa.audio.ParametricEqManager.isEnabled.collectAsState()
+    val activeAutoEqName by io.github.felipepf.semifusa.audio.ParametricEqManager.activeAutoEqProfileName.collectAsState()
+    val isAutoEqShowing = peqEnabled && activeAutoEqName.isNotBlank()
+    val activeCodecText = if (isAutoEqShowing) {
+        activeAutoEqName
+    } else {
+        audioOutputInfo.codecRes?.let { stringResource(it) } ?: audioOutputInfo.codec
+    }
+
+    val spatialEnabled by Preferences.spatialAudioEnabled.state
+    val spatialModeId by Preferences.spatialAudioMode.state
+    val context = LocalContext.current
+    var dolbyStatus by remember { mutableStateOf<SystemSpatialStatus?>(null) }
+    LaunchedEffect(context) {
+        dolbyStatus = withContext(Dispatchers.IO) { DolbyAtmosDetector.detect(context) }
+    }
+    DisposableEffect(context) {
+        val unregister = DolbyAtmosDetector.observeChanges(context) { updated ->
+            dolbyStatus = updated
+        }
+        onDispose { unregister() }
+    }
+
+    val isDolbySystemActive = dolbyStatus?.let { it.isSupported && it.isSystemActive == true } == true
+    val spatialMode = SpatialAudioMode.fromId(spatialModeId)
+    val isDolbyShowing = isDolbySystemActive ||
+        (spatialEnabled && spatialMode == SpatialAudioMode.DOLBY_ATMOS &&
+            dolbyStatus?.isSupported == true && dolbyStatus?.isSystemActive != false)
+    val activeSpatialLabel = when {
+        isDolbyShowing -> "Dolby Atmos"
+        spatialEnabled -> when (spatialMode) {
+            SpatialAudioMode.STEAM_AUDIO_HRTF -> "Steam Audio"
+            SpatialAudioMode.WIDE_SOUNDSTAGE -> "Steam Audio • ${stringResource(Res.string.settings_spatial_mode_wide)}"
+            SpatialAudioMode.STUDIO_MONITORS -> "Steam Audio • ${stringResource(Res.string.settings_spatial_mode_studio)}"
+            SpatialAudioMode.DOLBY_ATMOS -> null
+        }
+        else -> null
+    }
+
+    val defaultColor = LocalContentColor.current
+    val isLightUi = defaultColor.luminance() < 0.5f
+    val losslessColor = if (isLightUi) LOSSLESS_BLUE_LIGHT else LOSSLESS_BLUE_DARK
+    val hiresColor = if (isLightUi) HIRES_GOLD_LIGHT else HIRES_GOLD_DARK
+    val accentShadow = remember(isLightUi) {
+        Shadow(
+            color = Color.Black.copy(alpha = if (isLightUi) 0.18f else 0.55f),
+            offset = Offset(0f, 1f),
+            blurRadius = 2.5f,
+        )
+    }
+    val annotatedSpecs = remember(audioSpecs, defaultColor, isLightUi) {
+        buildAnnotatedString {
+            audioSpecs.forEachIndexed { index, segment ->
+                if (index > 0) {
+                    withStyle(SpanStyle(color = defaultColor)) {
+                        append(" • ")
+                    }
+                }
+                when (segment.tier) {
+                    AudioQualityTier.BASIC -> {
+                        withStyle(SpanStyle(color = defaultColor)) {
+                            append(segment.text)
+                        }
+                    }
+                    AudioQualityTier.LOSSLESS -> {
+                        withStyle(
+                            SpanStyle(
+                                color = losslessColor,
+                                fontWeight = FontWeight.SemiBold,
+                                shadow = accentShadow,
+                            )
+                        ) {
+                            append(segment.text)
+                        }
+                    }
+                    AudioQualityTier.HIRES -> {
+                        withStyle(
+                            SpanStyle(
+                                color = hiresColor,
+                                fontWeight = FontWeight.SemiBold,
+                                shadow = accentShadow,
+                            )
+                        ) {
+                            append(segment.text)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (audioSpecs.isNotEmpty()) {
+            Text(
+                text = annotatedSpecs,
+                style = style,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (activeCodecText.isNotBlank()) {
+            Text(
+                text = activeCodecText,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isAutoEqShowing || audioOutputInfo.isHiRes) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
+        if (!activeSpatialLabel.isNullOrBlank()) {
+            Text(
+                text = activeSpatialLabel,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    shadow = accentShadow,
+                ),
+                color = if (isDolbyShowing) losslessColor else hiresColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
 }
 

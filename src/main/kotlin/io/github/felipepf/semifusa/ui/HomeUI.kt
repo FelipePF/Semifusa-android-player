@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.felipepf.semifusa.AppState
+import io.github.felipepf.semifusa.LocalUiActive
 import io.github.felipepf.semifusa.audio.PlayerController
 import io.github.felipepf.semifusa.audio.SleepTimer
 import io.github.felipepf.semifusa.data.*
@@ -51,7 +52,6 @@ import kotlin.random.Random
 private data class HomeComputedData(
     val recentSongs: List<Song>,
     val topAlbums: List<Album>,
-    val discoverAlbums: List<Album>,
     val monthlyStats: ListeningStatsSummary?,
 )
 
@@ -108,11 +108,19 @@ fun HomeUI(
         )
     }
 
+    val songByPath = remember(library) {
+        if (library == null) emptyMap()
+        else HashMap<String, Song>(library.songs.size).apply {
+            for (s in library.songs) {
+                put(s.file.toString(), s)
+            }
+        }
+    }
+
     val homeData by produceState<HomeComputedData?>(
         initialValue = null,
         key1 = library,
         key2 = statsVersion,
-        key3 = discoverSeedOffset,
     ) {
         val lib = library
         if (lib == null) {
@@ -120,10 +128,6 @@ fun HomeUI(
             return@produceState
         }
         value = withContext(Dispatchers.Default) {
-            val songByPath = HashMap<String, Song>(lib.songs.size)
-            for (s in lib.songs) {
-                songByPath[s.file.toString()] = s
-            }
             val recentKeys = ListeningStatsManager.getRecentSongKeys(limit = 14)
             val recentSongs = recentKeys.mapNotNull { songByPath[it] }
 
@@ -145,38 +149,48 @@ fun HomeUI(
                 emptyList()
             }
 
-            val daySeed = LocalDate.now().toEpochDay() + discoverSeedOffset * 997L
-            val rng = Random(daySeed)
-            val discoverAlbums = if (lib.albums.size <= 10) {
-                lib.albums.shuffled(rng)
-            } else {
-                lib.albums.shuffled(rng).take(10)
-            }
-
             HomeComputedData(
                 recentSongs = recentSongs,
                 topAlbums = topAlbums,
-                discoverAlbums = discoverAlbums,
                 monthlyStats = monthly,
             )
         }
     }
 
-    val greetingRes = remember {
-        val hour = LocalTime.now().hour
-        when (hour) {
-            in 5..11 -> Res.string.home_greeting_morning
-            in 12..17 -> Res.string.home_greeting_afternoon
-            in 18..22 -> Res.string.home_greeting_evening
-            else -> Res.string.home_greeting_night
+    val uiActive = LocalUiActive.current
+    var currentHour by remember { mutableIntStateOf(LocalTime.now().hour) }
+    var todayEpoch by remember { mutableLongStateOf(LocalDate.now().toEpochDay()) }
+    LaunchedEffect(uiActive) {
+        if (uiActive) {
+            currentHour = LocalTime.now().hour
+            todayEpoch = LocalDate.now().toEpochDay()
         }
+    }
+
+    val discoverAlbums = remember(library, todayEpoch, discoverSeedOffset) {
+        val lib = library ?: return@remember emptyList()
+        val daySeed = todayEpoch + discoverSeedOffset * 997L
+        val rng = Random(daySeed)
+        if (lib.albums.size <= 10) {
+            lib.albums.shuffled(rng)
+        } else {
+            lib.albums.shuffled(rng).take(10)
+        }
+    }
+
+    val greetingRes = when (currentHour) {
+        in 5..11 -> Res.string.home_greeting_morning
+        in 12..17 -> Res.string.home_greeting_afternoon
+        in 18..22 -> Res.string.home_greeting_evening
+        else -> Res.string.home_greeting_night
     }
 
     val greetingText = stringResource(greetingRes)
     val userName by Preferences.userName.state
-
-    val currentSong = player.queue?.currentSong
-    val isPaused = player.pause
+    val appLanguageTag by Preferences.appLanguage.state
+    val quoteLocale = remember(appLanguageTag) {
+        if (appLanguageTag.isNotBlank()) Locale.forLanguageTag(appLanguageTag) else Locale.getDefault()
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -237,9 +251,8 @@ fun HomeUI(
 
         // 1.5. Daily Quote Card (rotates automatically every calendar day)
         item(key = "home_daily_quote") {
-            val todayEpoch = remember { LocalDate.now().toEpochDay() }
             val quote = remember(todayEpoch) { DailyQuotes.quoteOfTheDay(todayEpoch) }
-            val quoteText = quote.localizedText(Locale.getDefault())
+            val quoteText = quote.localizedText(quoteLocale)
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
@@ -486,7 +499,6 @@ fun HomeUI(
         }
 
         // 7. Rediscover / Daily Spotlight Albums (with refresh button!)
-        val discoverAlbums = homeData?.discoverAlbums.orEmpty()
         if (discoverAlbums.isNotEmpty() && library != null) {
             item(key = "home_discover_albums") {
                 Column {
@@ -544,7 +556,6 @@ fun HomeUI(
         // 8. Quick Playlists Shelf (if user has playlists)
         if (userPlaylists.isNotEmpty() && library != null) {
             item(key = "home_playlists_shelf") {
-                val pathMap = remember(library) { library.songs.associateBy { it.file.toString() } }
                 Column {
                     Row(
                         modifier = Modifier
@@ -578,7 +589,7 @@ fun HomeUI(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(userPlaylists, key = { "home_pl:${it.file}" }) { pl ->
-                            val resolved = remember(pl, pathMap) { pl.songFilePaths.mapNotNull { pathMap[it] } }
+                            val resolved = remember(pl, songByPath) { pl.songFilePaths.mapNotNull { songByPath[it] } }
                             Surface(
                                 onClick = {
                                     if (resolved.isNotEmpty()) {
@@ -802,22 +813,31 @@ private fun TerminalGreetingText(
     greeting: String,
     userName: String,
 ) {
+    val uiActive = LocalUiActive.current
     val cleanName = remember(userName) { userName.trim() }
     val targets = remember(greeting, cleanName) {
         if (cleanName.isNotEmpty()) listOf(greeting, cleanName) else listOf(greeting)
     }
 
-    var displayedText by remember(targets) { mutableStateOf("") }
+    var displayedText by remember(targets) { mutableStateOf(greeting) }
     var cursorVisible by remember { mutableStateOf(true) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(uiActive) {
+        if (!uiActive) {
+            cursorVisible = true
+            return@LaunchedEffect
+        }
         while (true) {
             delay(530L)
             cursorVisible = !cursorVisible
         }
     }
 
-    LaunchedEffect(targets) {
+    LaunchedEffect(targets, uiActive) {
+        if (!uiActive) {
+            displayedText = targets.first()
+            return@LaunchedEffect
+        }
         var index = 0
         while (true) {
             val target = targets[index]

@@ -17,6 +17,7 @@ import android.graphics.RectF
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.asAndroidBitmap
+import io.github.felipepf.semifusa.AppContextHolder
 import io.github.felipepf.semifusa.MainActivity
 import io.github.felipepf.semifusa.R
 import io.github.felipepf.semifusa.audio.PlaybackService
@@ -26,6 +27,9 @@ import io.github.felipepf.semifusa.utils.Preferences
 class CompactPlayerWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        if (AppContextHolder.appContext == null) {
+            AppContextHolder.appContext = context.applicationContext
+        }
         val song = PlaybackService.getCurrentSong()
         val isPlaying = PlaybackService.getIsPlaying()
         for (appWidgetId in appWidgetIds) {
@@ -34,6 +38,9 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (AppContextHolder.appContext == null) {
+            AppContextHolder.appContext = context.applicationContext
+        }
         super.onReceive(context, intent)
         val action = intent.action ?: return
         when (action) {
@@ -75,6 +82,9 @@ class CompactPlayerWidgetProvider : AppWidgetProvider() {
             song: Song?,
             isPlaying: Boolean
         ) {
+            if (AppContextHolder.appContext == null) {
+                AppContextHolder.appContext = context.applicationContext
+            }
             val views = RemoteViews(context.packageName, R.layout.widget_player_compact)
 
             val theme = Preferences.widgetTheme.get()

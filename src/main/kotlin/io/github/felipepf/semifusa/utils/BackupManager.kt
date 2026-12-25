@@ -3,8 +3,11 @@ package io.github.felipepf.semifusa.utils
 import android.content.Context
 import android.net.Uri
 import io.github.felipepf.semifusa.AppState
+import io.github.felipepf.semifusa.audio.AutoEqRepository
+import io.github.felipepf.semifusa.audio.ParametricEqManager
 import io.github.felipepf.semifusa.data.ListeningStatsManager
 import io.github.felipepf.semifusa.widget.CompactPlayerWidgetProvider
+import io.github.felipepf.semifusa.widget.DailyQuoteWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -81,6 +84,8 @@ object BackupManager {
 
             val statsTsv = ListeningStatsManager.exportRawTsv()
             val statsCount = ListeningStatsManager.countEventsInRawTsv(statsTsv)
+            val autoEqProfilesJson = AutoEqRepository.exportRawProfilesJson()
+            val autoEqBindingsJson = AutoEqRepository.exportRawBindingsJson()
             val nowMs = System.currentTimeMillis()
 
             val root = JSONObject().apply {
@@ -89,6 +94,8 @@ object BackupManager {
                 put("exportedAtMs", nowMs)
                 put("settings", settingsJson)
                 put("listeningStatsTsv", statsTsv)
+                if (autoEqProfilesJson.isNotBlank()) put("autoEqProfilesJson", autoEqProfilesJson)
+                if (autoEqBindingsJson.isNotBlank()) put("autoEqBindingsJson", autoEqBindingsJson)
             }
 
             val outputStream = context.contentResolver.openOutputStream(uri, "wt")
@@ -193,9 +200,15 @@ object BackupManager {
             editor.commit()
 
             val importedStatsCount = ListeningStatsManager.importRawTsv(statsTsv, merge = mergeStats)
+            val autoEqProfilesJson = root.optString("autoEqProfilesJson", "")
+            val autoEqBindingsJson = root.optString("autoEqBindingsJson", "")
+            if (autoEqProfilesJson.isNotBlank() || autoEqBindingsJson.isNotBlank()) {
+                AutoEqRepository.importRawDataBlocking(autoEqProfilesJson, autoEqBindingsJson)
+            }
 
             withContext(Dispatchers.Main) {
                 Preferences.reloadAllFromDisk()
+                ParametricEqManager.reloadFromPreferences()
                 try {
                     val player = AppState.player
                     CompactPlayerWidgetProvider.updateAllWidgets(
@@ -203,6 +216,7 @@ object BackupManager {
                         song = player.queue?.currentSong,
                         isPlaying = !player.pause,
                     )
+                    DailyQuoteWidgetProvider.updateAllWidgets(context)
                 } catch (_: Throwable) {
                 }
             }

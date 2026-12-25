@@ -61,7 +61,7 @@ object ParametricEqManager {
         if (headsetMonitoringStarted) return
         headsetMonitoringStarted = true
         persistScope.launch {
-            AutoEqRepository.reloadSavedProfiles()
+            AutoEqRepository.reloadSavedProfilesBlocking()
             // Wait until AudioOutputMonitor finishes its initial hardware scan
             AudioOutputMonitor.initialScanCompleted.first { it }
             handleAudioOutputChange(AudioOutputMonitor.currentOutput.value)
@@ -76,6 +76,26 @@ object ParametricEqManager {
         }
     }
 
+    fun reloadFromPreferences() {
+        val enabled = Preferences.parametricEqEnabled.get()
+        val preamp = Preferences.parametricEqPreamp.get()
+        val preset = ParametricEqPreset.fromId(Preferences.parametricEqPreset.get())
+        val loadedBands = loadBands()
+        val activeId = Preferences.parametricEqActiveAutoEqId.get()
+        val activeName = Preferences.parametricEqActiveAutoEqName.get()
+
+        _isEnabled.value = enabled
+        _preampDb.value = preamp
+        _currentPreset.value = preset
+        _bands.value = loadedBands
+        _activeAutoEqProfileId.value = activeId
+        _activeAutoEqProfileName.value = activeName
+
+        audioProcessor?.isEnabled = enabled
+        audioProcessor?.updatePreamp(preamp)
+        audioProcessor?.updateBands(loadedBands)
+    }
+
     private fun handleAudioOutputChange(output: AudioOutputInfo) {
         val isHeadsetConnected = output.isHeadphonesOrTws && output.deviceKey.isNotEmpty()
         if (!isHeadsetConnected) {
@@ -88,7 +108,7 @@ object ParametricEqManager {
 
         // A specific Bluetooth, USB DAC, or Wired 3.5mm headphone is connected
         if (AutoEqRepository.savedProfiles.value.isEmpty()) {
-            AutoEqRepository.reloadSavedProfiles()
+            AutoEqRepository.reloadSavedProfilesBlocking()
         }
         val boundProfileId = AutoEqRepository.getProfileIdForDevice(output.deviceKey)
         if (boundProfileId != null) {

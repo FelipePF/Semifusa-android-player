@@ -5,6 +5,7 @@ import android.media.AudioFormat
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
+import android.util.LruCache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -41,7 +42,6 @@ import org.jetbrains.compose.resources.stringResource
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.extension
 
 @Immutable
@@ -65,8 +65,10 @@ private data class AlbumTechnicalDetails(
     val lyricsTracksCount: Int,
 )
 
-private val albumDetailsCache = ConcurrentHashMap<AlbumKey, AlbumTechnicalDetails>()
+private val albumDetailsCache = LruCache<AlbumKey, AlbumTechnicalDetails>(32)
 private val DIALOG_LOSSLESS_FORMATS = setOf("FLAC", "ALAC", "WAV", "AIFF", "APE", "DSF", "DFF", "WV")
+private val COVER_FILE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
+private val COVER_FILE_NAMES = setOf("cover", "folder", "album", "front")
 
 private fun readFlacStreamInfo(file: File): Triple<Int?, Int?, Int?>? {
     return try {
@@ -127,7 +129,7 @@ private fun readWavStreamInfo(file: File): Triple<Int?, Int?, Int?>? {
 }
 
 private fun resolveAlbumTechnicalDetails(album: Album, songs: List<Song>): AlbumTechnicalDetails {
-    albumDetailsCache[album.uniqueKey]?.let { return it }
+    albumDetailsCache.get(album.uniqueKey)?.let { return it }
 
     var totalBytes = 0L
     val distinctDiscs = HashSet<Int>()
@@ -261,8 +263,8 @@ private fun resolveAlbumTechnicalDetails(album: Album, songs: List<Song>): Album
     if (coverDimensions == null && album.cover != null) {
         val parentDir = firstFile?.parentFile
         val coverCandidate = parentDir?.listFiles()?.firstOrNull { f ->
-            f.isFile && f.extension.lowercase(Locale.US) in setOf("jpg", "jpeg", "png", "webp") &&
-                f.nameWithoutExtension.lowercase(Locale.US) in setOf("cover", "folder", "album", "front")
+            f.isFile && f.extension.lowercase(Locale.US) in COVER_FILE_EXTENSIONS &&
+                f.nameWithoutExtension.lowercase(Locale.US) in COVER_FILE_NAMES
         }
         if (coverCandidate != null) {
             try {
@@ -312,7 +314,7 @@ private fun resolveAlbumTechnicalDetails(album: Album, songs: List<Song>): Album
         discCount = distinctDiscs.size.coerceAtLeast(1),
         lyricsTracksCount = lyricsCount,
     )
-    albumDetailsCache[album.uniqueKey] = details
+    albumDetailsCache.put(album.uniqueKey, details)
     return details
 }
 
@@ -357,7 +359,7 @@ fun AlbumDetailsDialog(
     onPlay: ((shuffle: Boolean) -> Unit)? = null,
 ) {
     var details by remember(album.uniqueKey) {
-        mutableStateOf(albumDetailsCache[album.uniqueKey])
+        mutableStateOf(albumDetailsCache.get(album.uniqueKey))
     }
     LaunchedEffect(album.uniqueKey, songs) {
         if (details == null) {

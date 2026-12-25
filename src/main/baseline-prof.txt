@@ -21,6 +21,8 @@ HSPLio/github/felipepf/semifusa/data/Artist*;->**(**)**
 Lio/github/felipepf/semifusa/data/Artist*;
 HSPLio/github/felipepf/semifusa/data/Song*;->**(**)**
 Lio/github/felipepf/semifusa/data/Song*;
+HSPLio/github/felipepf/semifusa/data/DailyQuote*;->**(**)**
+Lio/github/felipepf/semifusa/data/DailyQuote*;
 HSPLio/github/felipepf/semifusa/utils/Preferences*;->**(**)**
 Lio/github/felipepf/semifusa/utils/Preferences*;
 HSPLio/github/felipepf/semifusa/utils/Image*;->**(**)**
@@ -28,9 +30,11 @@ Lio/github/felipepf/semifusa/utils/Image*;
 HSPLio/github/felipepf/semifusa/utils/Color*;->**(**)**
 Lio/github/felipepf/semifusa/utils/Color*;
 
-# Startup UI (main shell, theme, floating bottom bar & library list/grid)
+# Startup UI (main shell, Home, theme, floating bottom bar & library list/grid)
 HSPLio/github/felipepf/semifusa/ui/AppKt*;->**(**)**
 Lio/github/felipepf/semifusa/ui/AppKt*;
+HSPLio/github/felipepf/semifusa/ui/HomeUI*;->**(**)**
+Lio/github/felipepf/semifusa/ui/HomeUI*;
 HSPLio/github/felipepf/semifusa/ui/Panel*;->**(**)**
 Lio/github/felipepf/semifusa/ui/Panel*;
 HSPLio/github/felipepf/semifusa/ui/Theme*;->**(**)**
@@ -65,3 +69,7 @@ HPLio/github/felipepf/semifusa/ui/Lyrics*;->**(**)**
 HPLio/github/felipepf/semifusa/ui/Spectrometers*;->**(**)**
 HPLio/github/felipepf/semifusa/ui/PlaylistsUI*;->**(**)**
 HPLio/github/felipepf/semifusa/ui/AudioLab*;->**(**)**
+HPLio/github/felipepf/semifusa/ui/ParametricEq*;->**(**)**
+HPLio/github/felipepf/semifusa/ui/AutoEq*;->**(**)**
+HPLio/github/felipepf/semifusa/ui/AlbumDetailsDialog*;->**(**)**
+HPLio/github/felipepf/semifusa/ui/Onboarding*;->**(**)**
