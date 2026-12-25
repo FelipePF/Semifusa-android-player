@@ -1,11 +1,20 @@
 package io.github.felipepf.semifusa.ui
 
 import android.Manifest
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,11 +34,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,16 +52,19 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.felipepf.semifusa.R
 import io.github.felipepf.semifusa.audio.Position
 import io.github.felipepf.semifusa.audio.TrackChangeOverlay
+import io.github.felipepf.semifusa.data.DailyQuotes
 import io.github.felipepf.semifusa.data.Song
 import io.github.felipepf.semifusa.generated.resources.*
 import io.github.felipepf.semifusa.playerController
 import io.github.felipepf.semifusa.utils.Preferences
 import io.github.felipepf.semifusa.widget.CompactPlayerWidgetProvider
+import io.github.felipepf.semifusa.widget.DailyQuoteWidgetProvider
 import io.github.felipepf.semifusa.widget.WidgetCoverShape
 import io.github.felipepf.semifusa.widget.WidgetManager
 import io.github.felipepf.semifusa.widget.WidgetTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -101,6 +116,7 @@ fun WidgetSettingsUI(
         newShowNav: Boolean = showNavButtons,
     ) {
         CompactPlayerWidgetProvider.updateAllWidgets(context, currentSong, isPlaying)
+        DailyQuoteWidgetProvider.updateAllWidgets(context)
     }
 
     Column(
@@ -142,21 +158,102 @@ fun WidgetSettingsUI(
             }
         )
 
-        // --- 2. BACKGROUND THEME ---
+        // --- 1B. DAILY QUOTE WIDGET (NIAGARA LAUNCHER READY) ---
+        DailyQuoteWidgetPreviewSection(
+            theme = widgetTheme,
+            onPinWidget = {
+                val appWidgetManager = AppWidgetManager.getInstance(context)
+                val provider = ComponentName(context, DailyQuoteWidgetProvider::class.java)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && appWidgetManager.isRequestPinAppWidgetSupported) {
+                    appWidgetManager.requestPinAppWidget(provider, null, null)
+                } else {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.widget_quote_pin_hint),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            },
+        )
+
+        // --- 2. BACKGROUND THEME (INLINE EXPANDABLE) ---
+        var widgetThemeExpanded by remember { mutableStateOf(false) }
+        val themeChevronRotation by animateFloatAsState(
+            targetValue = if (widgetThemeExpanded) 180f else 0f,
+            animationSpec = tween(220),
+            label = "widgetThemeChevron",
+        )
         WidgetSectionCard(
             title = stringResource(Res.string.widget_section_background),
             icon = Icons.Default.Palette
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                WidgetTheme.entries.forEach { themeOption ->
-                    WidgetThemeSelectionRow(
-                        theme = themeOption,
-                        isSelected = widgetTheme == themeOption,
-                        onClick = {
-                            Preferences.widgetTheme.set(themeOption)
-                            notifyWidgetUpdate(newTheme = themeOption)
+                Surface(
+                    onClick = { widgetThemeExpanded = !widgetThemeExpanded },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(widgetTheme.previewSwatchBg)
+                                .border(1.5.dp, widgetTheme.previewSwatchBorder, CircleShape)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(widgetTheme.titleRes),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                text = stringResource(widgetTheme.descRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                    )
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .graphicsLayer { rotationZ = themeChevronRotation },
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = widgetThemeExpanded,
+                    enter = expandVertically() + fadeIn(),
+                    exit = shrinkVertically() + fadeOut(),
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) {
+                        WidgetTheme.entries.forEach { themeOption ->
+                            WidgetThemeSelectionRow(
+                                theme = themeOption,
+                                isSelected = widgetTheme == themeOption,
+                                onClick = {
+                                    Preferences.widgetTheme.set(themeOption)
+                                    notifyWidgetUpdate(newTheme = themeOption)
+                                    widgetThemeExpanded = false
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1081,5 +1178,102 @@ private fun WidgetToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange
         )
+    }
+}
+
+@Composable
+private fun DailyQuoteWidgetPreviewSection(
+    theme: WidgetTheme,
+    onPinWidget: () -> Unit,
+) {
+    val quote = remember { DailyQuotes.quoteOfTheDay() }
+    val quoteText = quote.localizedText(Locale.getDefault())
+    val authorColor = if (theme.isLight) Color(0xFF925400) else theme.composeBadgeTextColor
+
+    WidgetSectionCard(
+        title = stringResource(Res.string.widget_quote_section_title),
+        icon = Icons.Default.FormatQuote,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = stringResource(Res.string.widget_quote_section_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            // Live Niagara-style compact widget preview
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF1E2638), Color(0xFF2B1D3B), Color(0xFF172B36))
+                        )
+                    )
+                    .padding(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(theme.composeBgColor)
+                        .border(1.dp, theme.composeBorderColor, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(3.dp)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(authorColor)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "“$quoteText”",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontStyle = FontStyle.Italic,
+                                    fontSize = 12.5.sp,
+                                ),
+                                color = theme.composeTitleColor,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "— ${quote.author}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = authorColor,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
+
+            FilledTonalButton(
+                onClick = onPinWidget,
+                shape = CircleShape,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AddToHomeScreen,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(Res.string.widget_quote_pin_button))
+            }
+        }
     }
 }

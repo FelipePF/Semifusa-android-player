@@ -12,6 +12,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -331,15 +334,16 @@ fun AppSettingsWindow(close: () -> Unit) {
                             Modifier
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
                                 .padding(bottom = 32.dp)
-                                .navigationBarsPadding()
+                                .navigationBarsPadding(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Spacer(Modifier.height(6.dp))
-
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_appearance),
                                 description = stringResource(Res.string.settings_appearance_desc),
                                 icon = Icons.Default.Palette,
+                                accent = MaterialTheme.colorScheme.primary,
                                 onClick = { currentSection = SettingsSection.APPEARANCE }
                             )
 
@@ -347,6 +351,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 title = stringResource(Res.string.settings_audio),
                                 description = stringResource(Res.string.settings_audio_desc),
                                 icon = Icons.Default.GraphicEq,
+                                accent = MaterialTheme.colorScheme.secondary,
                                 onClick = { currentSection = SettingsSection.AUDIO }
                             )
 
@@ -354,6 +359,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 title = stringResource(Res.string.settings_in_ear_tws),
                                 description = stringResource(Res.string.settings_in_ear_tws_desc),
                                 icon = Icons.Default.Headphones,
+                                accent = MaterialTheme.colorScheme.tertiary,
                                 onClick = { currentSection = SettingsSection.IN_EAR_TWS }
                             )
 
@@ -361,6 +367,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 title = stringResource(Res.string.settings_parametric_eq),
                                 description = stringResource(Res.string.settings_peq_tab_desc),
                                 icon = Icons.Default.Tune,
+                                accent = MaterialTheme.colorScheme.primary,
                                 onClick = { currentSection = SettingsSection.EQUALIZER }
                             )
 
@@ -368,6 +375,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 title = stringResource(Res.string.settings_widgets),
                                 description = stringResource(Res.string.settings_widgets_desc),
                                 icon = Icons.Default.Widgets,
+                                accent = MaterialTheme.colorScheme.secondary,
                                 onClick = { currentSection = SettingsSection.WIDGETS }
                             )
 
@@ -375,6 +383,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 title = stringResource(Res.string.main_menu_library),
                                 description = stringResource(Res.string.settings_library_desc),
                                 icon = Icons.Default.LibraryMusic,
+                                accent = MaterialTheme.colorScheme.tertiary,
                                 onClick = { currentSection = SettingsSection.LIBRARY }
                             )
 
@@ -382,6 +391,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 title = stringResource(Res.string.settings_language),
                                 description = getLanguageDisplayName(appLanguage),
                                 icon = Icons.Default.Language,
+                                accent = MaterialTheme.colorScheme.primary,
                                 onClick = { currentSection = SettingsSection.LANGUAGE }
                             )
 
@@ -389,6 +399,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                                 title = stringResource(Res.string.settings_about),
                                 description = stringResource(Res.string.settings_about_desc),
                                 icon = Icons.Default.Info,
+                                accent = MaterialTheme.colorScheme.secondary,
                                 onClick = { currentSection = SettingsSection.ABOUT }
                             )
 
@@ -415,57 +426,71 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     SemifusaTheme.UserPreference.CHRISTMAS to (Res.string.theme_christmas to Res.string.theme_christmas_desc),
                                     SemifusaTheme.UserPreference.CUSTOM_IMAGE to (Res.string.theme_custom_image to Res.string.theme_custom_image_desc),
                                 )
+                                var themeExpanded by remember { mutableStateOf(false) }
+                                val currentThemeNameRes = themes.firstOrNull { it.first == theme }?.second?.first ?: Res.string.theme_auto
 
-                                for ((pref, labels) in themes) {
-                                    val (nameRes, descRes) = labels
-                                    val isSelected = theme == pref
-                                    val onSelectTheme: () -> Unit = {
-                                        Preferences.theme.set(pref)
-                                        if (pref == SemifusaTheme.UserPreference.CUSTOM_IMAGE && customBgPath.isBlank()) {
-                                            customBgPickerLauncher.launch("image/*")
+                                ExpandableSettingsCard(
+                                    title = stringResource(Res.string.theme),
+                                    currentValue = stringResource(currentThemeNameRes),
+                                    icon = Icons.Default.Palette,
+                                    expanded = themeExpanded,
+                                    onToggle = { themeExpanded = !themeExpanded },
+                                ) {
+                                    for ((pref, labels) in themes) {
+                                        val (nameRes, descRes) = labels
+                                        val isSelected = theme == pref
+                                        val onSelectTheme: () -> Unit = {
+                                            Preferences.theme.set(pref)
+                                            if (pref == SemifusaTheme.UserPreference.CUSTOM_IMAGE && customBgPath.isBlank()) {
+                                                customBgPickerLauncher.launch("image/*")
+                                            }
+                                            themeExpanded = false
                                         }
-                                    }
-                                    Surface(
-                                        onClick = onSelectTheme,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        Surface(
+                                            onClick = onSelectTheme,
+                                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f) else Color.Transparent,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                ) {
-                                                    Text(
-                                                        text = stringResource(nameRes),
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                                    )
-                                                    if (pref == SemifusaTheme.UserPreference.CHRISTMAS) {
-                                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                            Box(Modifier.size(9.dp).background(Color(0xFF1E5C45), CircleShape))
-                                                            Box(Modifier.size(9.dp).background(Color(0xFFD93848), CircleShape))
-                                                            Box(Modifier.size(9.dp).background(Color(0xFFF4C86A), CircleShape))
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(nameRes),
+                                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                            ),
+                                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                        )
+                                                        if (pref == SemifusaTheme.UserPreference.CHRISTMAS) {
+                                                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                                Box(Modifier.size(9.dp).background(Color(0xFF1E5C45), CircleShape))
+                                                                Box(Modifier.size(9.dp).background(Color(0xFFD93848), CircleShape))
+                                                                Box(Modifier.size(9.dp).background(Color(0xFFF4C86A), CircleShape))
+                                                            }
                                                         }
                                                     }
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = stringResource(descRes),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
                                                 }
-                                                Spacer(modifier = Modifier.height(2.dp))
-                                                Text(
-                                                    text = stringResource(descRes),
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                RadioButton(
+                                                    selected = isSelected,
+                                                    onClick = onSelectTheme
                                                 )
                                             }
-                                            RadioButton(
-                                                selected = isSelected,
-                                                onClick = onSelectTheme
-                                            )
                                         }
                                     }
                                 }
@@ -703,41 +728,59 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     )
                                 }
 
-                                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
-                                SectionHeader(stringResource(Res.string.settings_font_family))
-
-                                for (fontOption in AppFont.entries) {
-                                    val isSelected = appFont == fontOption
-                                    Surface(
-                                        onClick = { Preferences.appFont.set(fontOption) },
-                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                var fontExpanded by remember { mutableStateOf(false) }
+                                ExpandableSettingsCard(
+                                    title = stringResource(Res.string.settings_font_family),
+                                    currentValue = stringResource(appFont.nameRes),
+                                    icon = Icons.Default.TextFields,
+                                    expanded = fontExpanded,
+                                    onToggle = { fontExpanded = !fontExpanded },
+                                    currentValueFontFamily = appFont.toFontFamily(),
+                                ) {
+                                    for (fontOption in AppFont.entries) {
+                                        val isSelected = appFont == fontOption
+                                        Surface(
+                                            onClick = {
+                                                Preferences.appFont.set(fontOption)
+                                                fontExpanded = false
+                                            },
+                                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f) else Color.Transparent,
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = stringResource(fontOption.nameRes),
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Spacer(modifier = Modifier.height(2.dp))
-                                                Text(
-                                                    text = stringResource(fontOption.descRes),
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = stringResource(fontOption.nameRes),
+                                                        style = MaterialTheme.typography.titleSmall.copy(
+                                                            fontFamily = fontOption.toFontFamily(),
+                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                        ),
+                                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Spacer(modifier = Modifier.height(2.dp))
+                                                    Text(
+                                                        text = stringResource(fontOption.descRes),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                                RadioButton(
+                                                    selected = isSelected,
+                                                    onClick = {
+                                                        Preferences.appFont.set(fontOption)
+                                                        fontExpanded = false
+                                                    }
                                                 )
                                             }
-                                            RadioButton(
-                                                selected = isSelected,
-                                                onClick = { Preferences.appFont.set(fontOption) }
-                                            )
                                         }
                                     }
                                 }
@@ -930,77 +973,78 @@ fun AppSettingsWindow(close: () -> Unit) {
 
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
-                                SectionHeader(stringResource(Res.string.settings_progress_bar_style))
-
-                                Text(
-                                    text = stringResource(Res.string.settings_progress_bar_style_desc),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-                                )
-
-                                Spacer(Modifier.height(6.dp))
-
-                                ProgressBarStyle.entries.forEach { styleOption ->
-                                    val isSelected = progressBarStyle == styleOption
-                                    Surface(
-                                        onClick = { Preferences.progressBarStyle.set(styleOption) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = if (isSelected) {
-                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
-                                        },
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (isSelected) {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
-                                            } else {
-                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                                var progressStyleExpanded by remember { mutableStateOf(false) }
+                                ExpandableSettingsCard(
+                                    title = stringResource(Res.string.settings_progress_bar_style),
+                                    currentValue = stringResource(progressBarStyle.labelRes),
+                                    icon = Icons.Default.LinearScale,
+                                    expanded = progressStyleExpanded,
+                                    onToggle = { progressStyleExpanded = !progressStyleExpanded },
+                                ) {
+                                    ProgressBarStyle.entries.forEach { styleOption ->
+                                        val isSelected = progressBarStyle == styleOption
+                                        Surface(
+                                            onClick = {
+                                                Preferences.progressBarStyle.set(styleOption)
+                                                progressStyleExpanded = false
                                             },
-                                        ),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                                    ) {
-                                        Column(
+                                            shape = RoundedCornerShape(14.dp),
+                                            color = if (isSelected) {
+                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
+                                            } else {
+                                                MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
+                                            },
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (isSelected) {
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.65f)
+                                                } else {
+                                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f)
+                                                },
+                                            ),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                .padding(vertical = 3.dp),
                                         ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
                                             ) {
-                                                RadioButton(
-                                                    selected = isSelected,
-                                                    onClick = null,
-                                                )
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Text(
-                                                        text = stringResource(styleOption.labelRes),
-                                                        style = MaterialTheme.typography.titleSmall.copy(
-                                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                                        ),
-                                                        color = if (isSelected) {
-                                                            MaterialTheme.colorScheme.primary
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurface
-                                                        },
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                ) {
+                                                    RadioButton(
+                                                        selected = isSelected,
+                                                        onClick = null,
                                                     )
-                                                    Text(
-                                                        text = stringResource(styleOption.descRes),
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = stringResource(styleOption.labelRes),
+                                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                            ),
+                                                            color = if (isSelected) {
+                                                                MaterialTheme.colorScheme.primary
+                                                            } else {
+                                                                MaterialTheme.colorScheme.onSurface
+                                                            },
+                                                        )
+                                                        Text(
+                                                            text = stringResource(styleOption.descRes),
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        )
+                                                    }
                                                 }
+                                                ProgressBarStylePreview(
+                                                    style = styleOption,
+                                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                                )
                                             }
-                                            ProgressBarStylePreview(
-                                                style = styleOption,
-                                                modifier = Modifier.padding(horizontal = 4.dp),
-                                            )
                                         }
                                     }
                                 }
@@ -3423,57 +3467,61 @@ fun AppSettingsWindow(close: () -> Unit) {
                                     }
                                 }
 
-                                Text(
-                                    text = stringResource(Res.string.update_auto_check_title),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
-                                )
-
-                                UpdateCheckFrequency.entries.forEach { freq ->
-                                    val selected = updateCheckFrequency == freq
-                                    Surface(
-                                        onClick = {
-                                            Preferences.updateCheckFrequency.set(freq)
-                                            AppUpdateManager.schedulePeriodicChecks(context)
-                                            if (freq != UpdateCheckFrequency.MANUAL) {
-                                                requestNotificationPermissionIfNeeded(runManualCheckAfter = false)
-                                            }
-                                        },
-                                        color = if (selected) {
-                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
-                                        } else {
-                                            Color.Transparent
-                                        },
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                                    ) {
-                                        Row(
+                                Spacer(Modifier.height(10.dp))
+                                var updateFreqExpanded by remember { mutableStateOf(false) }
+                                ExpandableSettingsCard(
+                                    title = stringResource(Res.string.update_auto_check_title),
+                                    currentValue = stringResource(updateCheckFrequency.titleRes),
+                                    icon = Icons.Default.Schedule,
+                                    expanded = updateFreqExpanded,
+                                    onToggle = { updateFreqExpanded = !updateFreqExpanded },
+                                ) {
+                                    UpdateCheckFrequency.entries.forEach { freq ->
+                                        val selected = updateCheckFrequency == freq
+                                        Surface(
+                                            onClick = {
+                                                Preferences.updateCheckFrequency.set(freq)
+                                                AppUpdateManager.schedulePeriodicChecks(context)
+                                                if (freq != UpdateCheckFrequency.MANUAL) {
+                                                    requestNotificationPermissionIfNeeded(runManualCheckAfter = false)
+                                                }
+                                                updateFreqExpanded = false
+                                            },
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f)
+                                            } else {
+                                                Color.Transparent
+                                            },
+                                            shape = RoundedCornerShape(12.dp),
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                                .padding(vertical = 2.dp)
                                         ) {
-                                            RadioButton(
-                                                selected = selected,
-                                                onClick = null
-                                            )
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = stringResource(freq.titleRes),
-                                                    style = MaterialTheme.typography.titleSmall.copy(
-                                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                                                    ),
-                                                    color = MaterialTheme.colorScheme.onSurface
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            ) {
+                                                RadioButton(
+                                                    selected = selected,
+                                                    onClick = null
                                                 )
-                                                Text(
-                                                    text = stringResource(freq.descRes),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = stringResource(freq.titleRes),
+                                                        style = MaterialTheme.typography.titleSmall.copy(
+                                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                                        ),
+                                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                                    )
+                                                    Text(
+                                                        text = stringResource(freq.descRes),
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -3624,6 +3672,98 @@ fun AppSettingsWindow(close: () -> Unit) {
                                             Spacer(modifier = Modifier.height(2.dp))
                                             Text(
                                                 text = stringResource(Res.string.about_font_inter_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Surface(
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.TextFields,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Space Grotesk (Florian Karsten)",
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontFamily = SpaceGroteskFontFamily,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.about_font_space_grotesk_desc),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Surface(
+                                    color = Color.Transparent,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.TextFields,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.tertiary,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Silkscreen (Jason Kottke)",
+                                                style = MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    fontFamily = SilkscreenFontFamily,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Text(
+                                                text = stringResource(Res.string.about_font_silkscreen_desc),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
@@ -3798,58 +3938,170 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
+private fun ExpandableSettingsCard(
+    title: String,
+    currentValue: String,
+    icon: ImageVector,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    currentValueFontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(220),
+        label = "expandableSettingsChevron",
+    )
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (expanded) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)
+            },
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggle)
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            shape = RoundedCornerShape(12.dp),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = currentValue,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            fontFamily = currentValueFontFamily ?: MaterialTheme.typography.bodySmall.fontFamily,
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    modifier = Modifier.size(30.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .graphicsLayer { rotationZ = chevronRotation },
+                        )
+                    }
+                }
+            }
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
+                ) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                    )
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SettingsCategoryItem(
     title: String,
     description: String,
     icon: ImageVector,
+    accent: Color = MaterialTheme.colorScheme.primary,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.40f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(42.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
-                        shape = CircleShape
+                        color = accent.copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(13.dp),
                     ),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp)
+                    tint = accent,
+                    modifier = Modifier.size(22.dp),
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Default.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(24.dp)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                modifier = Modifier.size(22.dp),
             )
         }
     }

@@ -47,6 +47,7 @@ fun SemifusaBottomBar(
     player: PlayerController,
     modifier: Modifier = Modifier,
     panels: List<Panel> = listOf(Panel.LIBRARY, Panel.PLAYER, Panel.QUEUE),
+    applyNavigationBarsPadding: Boolean = true,
 ) {
     val useSystemDecorations by Preferences.useSystemDecorations.state
     val theme by Preferences.theme.state
@@ -116,8 +117,8 @@ fun SemifusaBottomBar(
 
     val navPanels = remember(panels) {
         buildList {
-            add(Panel.PLAYLISTS)
-            panels.forEach { if (it != Panel.PLAYLISTS) add(it) }
+            add(Panel.HOME)
+            panels.forEach { if (it != Panel.HOME) add(it) }
         }
     }
 
@@ -131,9 +132,9 @@ fun SemifusaBottomBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
+            .then(if (applyNavigationBarsPadding) Modifier.navigationBarsPadding() else Modifier)
             .padding(horizontal = 12.dp, vertical = 6.dp),
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = if (applyNavigationBarsPadding) Alignment.BottomCenter else Alignment.TopCenter,
     ) {
         Surface(
             shape = islandShape,

@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -180,6 +181,8 @@ fun LibraryHeader(
     showToolbar: Boolean,
     openSettings: () -> Unit,
     closeApp: () -> Unit,
+    showPlaylistsMode: Boolean = false,
+    onTogglePlaylistsMode: () -> Unit = {},
     isAtTop: () -> Boolean = { true },
     content: @Composable (topContentPadding: Dp) -> Unit,
 ) {
@@ -236,6 +239,7 @@ fun LibraryHeader(
     LaunchedEffect(
         tab,
         viewMode,
+        showPlaylistsMode,
         options.albumFilter,
         options.artistFilter,
         options.playlistFilter,
@@ -315,7 +319,7 @@ fun LibraryHeader(
         if (headerHeightPx.floatValue > 0f) {
             with(density) { headerHeightPx.floatValue.toDp() }
         } else {
-            statusBarTop + 65.dp
+            statusBarTop + 71.dp
         }
     }
 
@@ -393,6 +397,7 @@ fun LibraryHeader(
                         }
                     }
                     .statusBarsPadding()
+                    .padding(top = 6.dp)
             ) {
                 WindowDraggableArea {
                     Box(
@@ -411,9 +416,31 @@ fun LibraryHeader(
                                     Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    artistRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
-                                    albumRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
-                                    songRenderer.Tag(tab, setTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                                    val selectSortTab: (LibraryHeaderTab?) -> Unit = { nextTab ->
+                                        if (showPlaylistsMode && nextTab != null) {
+                                            onTogglePlaylistsMode()
+                                        }
+                                        setTab(nextTab)
+                                    }
+                                    artistRenderer.Tag(if (showPlaylistsMode) null else tab, selectSortTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                                    albumRenderer.Tag(if (showPlaylistsMode) null else tab, selectSortTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                                    songRenderer.Tag(if (showPlaylistsMode) null else tab, selectSortTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                                    Tag(
+                                        active = showPlaylistsMode,
+                                        enabled = true,
+                                        showAsSubtitle = false,
+                                        icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                                        description = stringResource(Res.string.main_menu_playlists),
+                                        selectedLabel = null,
+                                        selectedIcon = null,
+                                        reset = null,
+                                        onClick = {
+                                            setTab(null)
+                                            onTogglePlaylistsMode()
+                                        },
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        compactIconOnTop = true,
+                                    )
                                 }
                                 if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null || options.queryFilter.isNotEmpty()) {
                                     FlowRow(

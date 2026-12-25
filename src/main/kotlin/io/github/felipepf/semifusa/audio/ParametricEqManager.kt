@@ -9,6 +9,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.*
 
@@ -42,7 +46,97 @@ object ParametricEqManager {
     private val _currentPreset = MutableStateFlow(ParametricEqPreset.fromId(Preferences.parametricEqPreset.get()))
     val currentPreset: StateFlow<ParametricEqPreset> = _currentPreset.asStateFlow()
 
+    private val _activeAutoEqProfileId = MutableStateFlow(Preferences.parametricEqActiveAutoEqId.get())
+    val activeAutoEqProfileId: StateFlow<String> = _activeAutoEqProfileId.asStateFlow()
+
+    private val _activeAutoEqProfileName = MutableStateFlow(Preferences.parametricEqActiveAutoEqName.get())
+    val activeAutoEqProfileName: StateFlow<String> = _activeAutoEqProfileName.asStateFlow()
+
+    @Volatile
+    private var headsetMonitoringStarted = false
+
     private var audioProcessor: ParametricEqAudioProcessor? = null
+
+    fun startHeadsetMonitoring() {
+        if (headsetMonitoringStarted) return
+        headsetMonitoringStarted = true
+        persistScope.launch {
+            AutoEqRepository.reloadSavedProfiles()
+            // Wait until AudioOutputMonitor finishes its initial hardware scan
+            AudioOutputMonitor.initialScanCompleted.first { it }
+            handleAudioOutputChange(AudioOutputMonitor.currentOutput.value)
+
+            AudioOutputMonitor.currentOutput
+                .map { Triple(it.isHeadphonesOrTws, it.deviceKey, it.deviceName) }
+                .distinctUntilChanged { a, b -> a.first == b.first && a.second == b.second }
+                .drop(1)
+                .collect {
+                    handleAudioOutputChange(AudioOutputMonitor.currentOutput.value)
+                }
+        }
+    }
+
+    private fun handleAudioOutputChange(output: AudioOutputInfo) {
+        val isHeadsetConnected = output.isHeadphonesOrTws && output.deviceKey.isNotEmpty()
+        if (!isHeadsetConnected) {
+            // Speaker / no headphones: drop headphone AutoEq profile to Flat
+            if (_activeAutoEqProfileId.value.isNotEmpty()) {
+                applyFlatPreservingBindings()
+            }
+            return
+        }
+
+        // A specific Bluetooth, USB DAC, or Wired 3.5mm headphone is connected
+        if (AutoEqRepository.savedProfiles.value.isEmpty()) {
+            AutoEqRepository.reloadSavedProfiles()
+        }
+        val boundProfileId = AutoEqRepository.getProfileIdForDevice(output.deviceKey)
+        if (boundProfileId != null) {
+            if (_activeAutoEqProfileId.value != boundProfileId) {
+                val profile = AutoEqRepository.savedProfiles.value.firstOrNull { it.id == boundProfileId }
+                if (profile != null) {
+                    applyAutoEqProfile(profile, bindCurrentDevice = false)
+                } else if (_activeAutoEqProfileId.value.isNotEmpty()) {
+                    applyFlatPreservingBindings()
+                }
+            }
+        } else {
+            // Different headphone without a bound profile: never carry over another headphone's EQ
+            if (_activeAutoEqProfileId.value.isNotEmpty()) {
+                applyFlatPreservingBindings()
+            }
+        }
+    }
+
+    private fun applyFlatPreservingBindings() {
+        _currentPreset.value = ParametricEqPreset.FLAT
+        Preferences.parametricEqPreset.set(ParametricEqPreset.FLAT.id)
+
+        _activeAutoEqProfileId.value = ""
+        Preferences.parametricEqActiveAutoEqId.set("")
+        _activeAutoEqProfileName.value = ""
+        Preferences.parametricEqActiveAutoEqName.set("")
+
+        val flatBands = ParametricEqAudioProcessor.defaultBands()
+        _bands.value = flatBands
+        saveBands(flatBands)
+
+        _preampDb.value = 0.0f
+        Preferences.parametricEqPreamp.set(0.0f)
+
+        audioProcessor?.updatePreamp(0.0f)
+        audioProcessor?.updateBands(flatBands)
+    }
+
+    private fun resolveDeviceDisplayLabel(output: AudioOutputInfo): String {
+        if (output.deviceName.isNotBlank()) return output.deviceName
+        return when {
+            output.isUsb -> "USB DAC"
+            output.isBluetooth -> "Bluetooth"
+            output.isHeadphonesOrTws -> "3.5mm"
+            else -> ""
+        }
+    }
 
     fun attachProcessor(processor: ParametricEqAudioProcessor) {
         audioProcessor = processor
@@ -77,6 +171,7 @@ object ParametricEqManager {
             _currentPreset.value = ParametricEqPreset.CUSTOM
             Preferences.parametricEqPreset.set(ParametricEqPreset.CUSTOM.id)
         }
+        clearActiveAutoEq()
     }
 
     fun updateBand(updated: ParametricBand) {
@@ -92,12 +187,14 @@ object ParametricEqManager {
                 _currentPreset.value = ParametricEqPreset.CUSTOM
                 Preferences.parametricEqPreset.set(ParametricEqPreset.CUSTOM.id)
             }
+            clearActiveAutoEq()
         }
     }
 
     fun applyPreset(preset: ParametricEqPreset) {
         _currentPreset.value = preset
         Preferences.parametricEqPreset.set(preset.id)
+        clearActiveAutoEq()
 
         if (preset == ParametricEqPreset.CUSTOM) return
 
@@ -112,6 +209,63 @@ object ParametricEqManager {
 
         audioProcessor?.updatePreamp(newPreamp)
         audioProcessor?.updateBands(newBands)
+    }
+
+    fun applyAutoEqProfile(profile: SavedAutoEqProfile, bindCurrentDevice: Boolean = true) {
+        _currentPreset.value = ParametricEqPreset.CUSTOM
+        Preferences.parametricEqPreset.set(ParametricEqPreset.CUSTOM.id)
+
+        _activeAutoEqProfileId.value = profile.id
+        Preferences.parametricEqActiveAutoEqId.set(profile.id)
+
+        _activeAutoEqProfileName.value = profile.name
+        Preferences.parametricEqActiveAutoEqName.set(profile.name)
+
+        if (bindCurrentDevice) {
+            val output = AudioOutputMonitor.currentOutput.value
+            if (output.isHeadphonesOrTws && output.deviceKey.isNotEmpty()) {
+                AutoEqRepository.bindDeviceToProfile(
+                    deviceKey = output.deviceKey,
+                    deviceLabel = resolveDeviceDisplayLabel(output),
+                    profileId = profile.id,
+                )
+            }
+        }
+
+        _bands.value = profile.bands
+        saveBands(profile.bands)
+
+        val clampedPreamp = profile.preampDb.coerceIn(-15.0f, 15.0f)
+        _preampDb.value = clampedPreamp
+        Preferences.parametricEqPreamp.set(clampedPreamp)
+
+        if (!_isEnabled.value) {
+            setEnabled(true)
+        }
+
+        audioProcessor?.updatePreamp(clampedPreamp)
+        audioProcessor?.updateBands(profile.bands)
+    }
+
+    fun clearActiveAutoEqIfMatches(profileId: String) {
+        if (_activeAutoEqProfileId.value == profileId) {
+            clearActiveAutoEq(unbindCurrentDevice = false)
+        }
+    }
+
+    private fun clearActiveAutoEq(unbindCurrentDevice: Boolean = true) {
+        if (_activeAutoEqProfileId.value.isNotEmpty() || _activeAutoEqProfileName.value.isNotEmpty()) {
+            _activeAutoEqProfileId.value = ""
+            Preferences.parametricEqActiveAutoEqId.set("")
+            _activeAutoEqProfileName.value = ""
+            Preferences.parametricEqActiveAutoEqName.set("")
+        }
+        if (unbindCurrentDevice) {
+            val output = AudioOutputMonitor.currentOutput.value
+            if (output.isHeadphonesOrTws && output.deviceKey.isNotEmpty()) {
+                AutoEqRepository.unbindDevice(output.deviceKey)
+            }
+        }
     }
 
     fun resetToFlat() {

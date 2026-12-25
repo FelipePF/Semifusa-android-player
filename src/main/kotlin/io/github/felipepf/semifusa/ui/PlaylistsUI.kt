@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.felipepf.semifusa.audio.PlayerController
 import io.github.felipepf.semifusa.data.Library
@@ -40,6 +41,7 @@ fun PlaylistsUI(
     openSettings: () -> Unit,
     closeApp: () -> Unit,
     modifier: Modifier = Modifier,
+    topContentPadding: Dp = 0.dp,
 ) {
     val userPlaylists by PlaylistManager.playlists.collectAsState()
     var showCreateDialog by remember { mutableStateOf(false) }
@@ -86,7 +88,7 @@ fun PlaylistsUI(
         )
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().padding(top = topContentPadding)) {
         if (selectedPlaylist == null) {
             // Main Playlists Overview
             Column(

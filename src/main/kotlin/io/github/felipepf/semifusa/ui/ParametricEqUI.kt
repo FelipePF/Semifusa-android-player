@@ -1,6 +1,7 @@
 package io.github.felipepf.semifusa.ui
 
 import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,8 +15,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +33,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.felipepf.semifusa.audio.*
@@ -56,6 +63,15 @@ fun ParametricEqUI(
     val bands by ParametricEqManager.bands.collectAsState()
     val preampDb by ParametricEqManager.preampDb.collectAsState()
     val currentPreset by ParametricEqManager.currentPreset.collectAsState()
+    val activeAutoEqId by ParametricEqManager.activeAutoEqProfileId.collectAsState()
+    val savedAutoEqProfiles by AutoEqRepository.savedProfiles.collectAsState()
+    val deviceBindings by AutoEqRepository.deviceBindings.collectAsState()
+
+    var showAutoEqSearch by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        AutoEqRepository.reloadSavedProfiles()
+    }
 
     var selectedBandId by remember { mutableStateOf(1) }
     val selectedBand = bands.firstOrNull { it.id == selectedBandId } ?: bands.firstOrNull()
@@ -183,6 +199,201 @@ fun ParametricEqUI(
             }
         }
 
+        // 2.5 AutoEq Online & Local Profiles Card
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Headphones,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(Res.string.settings_peq_autoeq_title),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(Res.string.settings_peq_autoeq_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.width(8.dp))
+
+                    FilledTonalButton(
+                        onClick = { showAutoEqSearch = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(Res.string.settings_peq_autoeq_search_btn),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+
+                if (savedAutoEqProfiles.isEmpty()) {
+                    Text(
+                        text = stringResource(Res.string.settings_peq_autoeq_empty),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                    )
+                } else {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+
+                    Text(
+                        text = "${stringResource(Res.string.settings_peq_autoeq_saved_title)} (${savedAutoEqProfiles.size})",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        savedAutoEqProfiles.forEach { profile ->
+                            val isActive = profile.id == activeAutoEqId
+                            val boundLabels = remember(deviceBindings, profile.id) {
+                                deviceBindings.values
+                                    .filter { it.profileId == profile.id }
+                                    .map { it.deviceLabel }
+                            }
+                            Surface(
+                                onClick = {
+                                    ParametricEqManager.applyAutoEqProfile(profile)
+                                    selectedBandId = 1
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isActive) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                } else {
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
+                                },
+                                border = if (isActive) {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                                } else null,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            if (isActive) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                            Text(
+                                                text = profile.name,
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            if (profile.formFactor.isNotEmpty()) {
+                                                Text(
+                                                    text = profile.formFactor,
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                Text(
+                                                    text = "•",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Text(
+                                                text = "${profile.source} • ${profile.bands.size} ${stringResource(Res.string.settings_peq_autoeq_bands_short)} • ${String.format("%.1f", profile.preampDb)} dB",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        if (boundLabels.isNotEmpty()) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Link,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                                Text(
+                                                    text = boundLabels.joinToString(", "),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    IconButton(
+                                        onClick = { AutoEqRepository.deleteSavedProfile(profile.id) },
+                                        modifier = Modifier.size(34.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = stringResource(Res.string.settings_peq_autoeq_remove),
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 3. Interactive Frequency Response Graph
         Surface(
             shape = RoundedCornerShape(16.dp),
@@ -218,9 +429,13 @@ fun ParametricEqUI(
             }
         }
 
-        // 4. Band Selection Row (1 to 8)
+        // 4. Band Selection Row (supports 8..12 bands smoothly)
+        val useScrollableBands = bands.size > 8
+        val bandRowScroll = rememberScrollState()
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (useScrollableBands) Modifier.horizontalScroll(bandRowScroll) else Modifier),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             bands.forEach { band ->
@@ -233,7 +448,7 @@ fun ParametricEqUI(
                         !band.enabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                         else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
                     },
-                    modifier = Modifier.weight(1f)
+                    modifier = if (useScrollableBands) Modifier.width(46.dp) else Modifier.weight(1f)
                 ) {
                     Column(
                         modifier = Modifier.padding(vertical = 8.dp),
@@ -446,6 +661,18 @@ fun ParametricEqUI(
                 )
             }
         }
+    }
+
+    if (showAutoEqSearch) {
+        AutoEqSearchDialog(
+            savedProfiles = savedAutoEqProfiles,
+            activeProfileId = activeAutoEqId,
+            onDismiss = { showAutoEqSearch = false },
+            onProfileApplied = {
+                selectedBandId = 1
+                showAutoEqSearch = false
+            }
+        )
     }
 }
 

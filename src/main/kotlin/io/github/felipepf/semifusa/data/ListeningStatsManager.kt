@@ -219,6 +219,21 @@ object ListeningStatsManager {
         }
     }
 
+    fun getRecentSongKeys(limit: Int = 12): List<String> {
+        return synchronized(lock) {
+            ensureLoadedLocked()
+            if (events.isEmpty()) return emptyList()
+            val seen = LinkedHashSet<String>(limit)
+            for (i in events.lastIndex downTo 0) {
+                val key = events[i].songKey
+                if (key.isNotEmpty() && seen.add(key) && seen.size >= limit) {
+                    break
+                }
+            }
+            seen.toList()
+        }
+    }
+
     fun exportRawTsv(): String {
         val snapshot = synchronized(lock) {
             ensureLoadedLocked()

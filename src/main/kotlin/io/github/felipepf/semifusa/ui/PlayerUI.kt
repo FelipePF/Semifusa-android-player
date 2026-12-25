@@ -428,7 +428,7 @@ fun PlayerUI(
                 }
             }
 
-            if (showBottomBarInPlayer) {
+            if (false && showBottomBarInPlayer) {
                 SemifusaBottomBar(
                     selectedPanel = selectedPanel!!,
                     selectPanel = selectPanel!!,
@@ -577,6 +577,38 @@ private fun PlayerLyricsToggleBar(
                     text = stringResource(Res.string.lyrics_button),
                     style = MaterialTheme.typography.labelLarge,
                 )
+            }
+        }
+
+        val lyricsFocusMode by Preferences.lyricsFocusMode.state
+        if (!(showLyrics && lyricsFocusMode)) {
+            Surface(
+                onClick = { io.github.felipepf.semifusa.AppState.openAudioLab.value = true },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = if (showLyrics) 10.dp else 14.dp,
+                        vertical = 6.dp,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.GraphicEq,
+                        contentDescription = stringResource(Res.string.audio_lab),
+                        modifier = Modifier.size(16.dp),
+                    )
+                    if (!showLyrics) {
+                        Text(
+                            text = stringResource(Res.string.audio_lab),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
             }
         }
 
@@ -1492,9 +1524,15 @@ private fun SeekerTime(
         )
         val showAudioSpecs by Preferences.showAudioSpecs.state
         val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
+        val peqEnabled by io.github.felipepf.semifusa.audio.ParametricEqManager.isEnabled.collectAsState()
+        val activeAutoEqName by io.github.felipepf.semifusa.audio.ParametricEqManager.activeAutoEqProfileName.collectAsState()
         if (showAudioSpecs) {
-            val activeCodecText = audioOutputInfo.codecRes?.let { stringResource(it) }
-                ?: audioOutputInfo.codec
+            val isAutoEqShowing = peqEnabled && activeAutoEqName.isNotBlank()
+            val activeCodecText = if (isAutoEqShowing) {
+                activeAutoEqName
+            } else {
+                audioOutputInfo.codecRes?.let { stringResource(it) } ?: audioOutputInfo.codec
+            }
             val spatialEnabled by Preferences.spatialAudioEnabled.state
             val spatialModeId by Preferences.spatialAudioMode.state
             val context = LocalContext.current
@@ -1593,7 +1631,7 @@ private fun SeekerTime(
                     Text(
                         text = activeCodecText,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (audioOutputInfo.isHiRes) {
+                        color = if (isAutoEqShowing || audioOutputInfo.isHiRes) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
@@ -2029,6 +2067,30 @@ fun FlexTabletopPlayerUI(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
+                                Surface(
+                                    onClick = { io.github.felipepf.semifusa.AppState.openAudioLab.value = true },
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.GraphicEq,
+                                            contentDescription = stringResource(Res.string.audio_lab),
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        Text(
+                                            text = stringResource(Res.string.audio_lab),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
                                 if (resolvedLyrics.lyrics is Lyrics.Synchronized) {
                                     val offsetMs = resolvedLyrics.offsetMs
                                     Surface(

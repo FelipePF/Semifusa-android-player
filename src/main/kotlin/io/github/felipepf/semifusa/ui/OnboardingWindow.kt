@@ -14,6 +14,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -50,12 +51,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.felipepf.semifusa.R
+import io.github.felipepf.semifusa.audio.AutoEqRepository
 import io.github.felipepf.semifusa.audio.DolbyAtmosDetector
+import io.github.felipepf.semifusa.audio.ParametricEqManager
+import io.github.felipepf.semifusa.audio.ParametricEqPreset
 import io.github.felipepf.semifusa.audio.SpatialAudioMode
 import io.github.felipepf.semifusa.audio.SystemSpatialStatus
 import io.github.felipepf.semifusa.audio.TrackChangeOverlay
 import io.github.felipepf.semifusa.generated.resources.*
 import io.github.felipepf.semifusa.utils.AlbumCoverStyle
+import io.github.felipepf.semifusa.utils.AppFont
 import io.github.felipepf.semifusa.utils.LibraryViewMode
 import io.github.felipepf.semifusa.utils.Preferences
 import io.github.felipepf.semifusa.utils.ProgressBarStyle
@@ -64,7 +69,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
-private const val ONBOARDING_PAGE_COUNT = 7
+private const val ONBOARDING_PAGE_COUNT = 8
 
 @Composable
 fun OnboardingWindow(
@@ -203,6 +208,7 @@ fun OnboardingWindow(
                             3 -> LibraryStepPage()
                             4 -> PlayerAndLyricsStepPage()
                             5 -> SpatialAudioStepPage()
+                            6 -> PersonalAndHeadphoneProfileStepPage()
                             else -> AppTourStepPage()
                         }
                     }
@@ -546,6 +552,7 @@ private data class ThemeSwatchOption(
 private fun ThemeAndAppearanceStepPage(currentTheme: SemifusaTheme.UserPreference) {
     val coverStyle by Preferences.albumCoverStyle.state
     val coverReaction by Preferences.coverMusicReaction.state
+    val selectedFont by Preferences.appFont.state
 
     val themeOptions = remember {
         listOf(
@@ -643,6 +650,70 @@ private fun ThemeAndAppearanceStepPage(currentTheme: SemifusaTheme.UserPreferenc
         }
 
         Spacer(Modifier.height(10.dp))
+
+        // App Font Family (live preview in each font's own typeface!)
+        Text(
+            text = stringResource(Res.string.settings_font_family),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        AppFont.entries.chunked(2).forEach { rowFonts ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                rowFonts.forEach { fontOption ->
+                    val selected = selectedFont == fontOption
+                    Surface(
+                        onClick = { Preferences.appFont.set(fontOption) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f)
+                        },
+                        border = BorderStroke(
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        ),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(fontOption.nameRes),
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = fontOption.toFontFamily(),
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
+        Spacer(Modifier.height(6.dp))
 
         // Player Cover Style
         Text(
@@ -1647,5 +1718,275 @@ private fun OnboardingToggleCard(
                 enabled = enabled,
             )
         }
+    }
+}
+
+@Composable
+private fun PersonalAndHeadphoneProfileStepPage() {
+    val savedName by Preferences.userName.state
+    var nameDraft by remember(savedName) { mutableStateOf(savedName) }
+    val savedProfiles by AutoEqRepository.savedProfiles.collectAsState()
+    val activeAutoEqId by ParametricEqManager.activeAutoEqProfileId.collectAsState()
+    val currentPreset by ParametricEqManager.currentPreset.collectAsState()
+    val peqEnabled by ParametricEqManager.isEnabled.collectAsState()
+    var showAutoEqSearch by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        AutoEqRepository.reloadSavedProfiles()
+    }
+
+    val quickPresets = remember {
+        listOf(
+            ParametricEqPreset.FLAT to Res.string.settings_peq_preset_flat,
+            ParametricEqPreset.HARMAN_IEM to Res.string.settings_peq_preset_harman,
+            ParametricEqPreset.BASS_BOOST to Res.string.settings_peq_preset_bass,
+            ParametricEqPreset.VOCAL_CLARITY to Res.string.settings_peq_preset_vocal,
+            ParametricEqPreset.ACOUSTIC to Res.string.settings_peq_preset_acoustic,
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        StepHeader(
+            icon = Icons.Default.Headphones,
+            title = stringResource(Res.string.onboarding_profile_title),
+            subtitle = stringResource(Res.string.onboarding_profile_subtitle),
+        )
+
+        // 1. User Name Card
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = stringResource(Res.string.onboarding_profile_name_title),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+
+                OutlinedTextField(
+                    value = nameDraft,
+                    onValueChange = { raw ->
+                        val limited = raw.take(32)
+                        nameDraft = limited
+                        Preferences.userName.set(limited)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    placeholder = {
+                        Text(
+                            text = stringResource(Res.string.onboarding_profile_name_hint),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    trailingIcon = {
+                        if (nameDraft.isNotEmpty()) {
+                            IconButton(
+                                onClick = {
+                                    nameDraft = ""
+                                    Preferences.userName.set("")
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = null,
+                                )
+                            }
+                        }
+                    },
+                )
+
+                Text(
+                    text = stringResource(Res.string.onboarding_profile_name_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        // 2. Headphone Audio Profile (AutoEq + Quick Presets)
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(Res.string.onboarding_profile_eq_title),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(Res.string.onboarding_profile_eq_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = { showAutoEqSearch = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(Res.string.onboarding_profile_autoeq_btn),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                }
+
+                if (savedProfiles.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        savedProfiles.forEach { profile ->
+                            val isActive = peqEnabled && profile.id == activeAutoEqId
+                            Surface(
+                                onClick = { ParametricEqManager.applyAutoEqProfile(profile) },
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isActive) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                } else {
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
+                                },
+                                border = if (isActive) {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                                } else null,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    if (isActive) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = profile.name,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = profile.source,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { AutoEqRepository.deleteSavedProfile(profile.id) },
+                                        modifier = Modifier.size(32.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.DeleteOutline,
+                                            contentDescription = stringResource(Res.string.settings_peq_autoeq_remove),
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+
+                Text(
+                    text = stringResource(Res.string.onboarding_profile_quick_presets),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    quickPresets.forEach { (preset, labelRes) ->
+                        val isSelected = activeAutoEqId.isEmpty() &&
+                            ((preset == ParametricEqPreset.FLAT && (!peqEnabled || currentPreset == ParametricEqPreset.FLAT)) ||
+                                (peqEnabled && currentPreset == preset))
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                if (preset == ParametricEqPreset.FLAT) {
+                                    ParametricEqManager.applyPreset(ParametricEqPreset.FLAT)
+                                } else {
+                                    ParametricEqManager.applyPreset(preset)
+                                    if (!peqEnabled) ParametricEqManager.setEnabled(true)
+                                }
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(labelRes),
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAutoEqSearch) {
+        AutoEqSearchDialog(
+            savedProfiles = savedProfiles,
+            activeProfileId = activeAutoEqId,
+            onDismiss = { showAutoEqSearch = false },
+            onProfileApplied = { showAutoEqSearch = false },
+        )
     }
 }

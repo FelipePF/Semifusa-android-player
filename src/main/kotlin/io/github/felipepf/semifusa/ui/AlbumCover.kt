@@ -1,6 +1,12 @@
 package io.github.felipepf.semifusa.ui
 
 import android.graphics.Bitmap
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -42,6 +49,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
@@ -587,23 +595,56 @@ fun AlbumCoverBackground(cover: AlbumCover?, modifier: Modifier) {
         Box(modifier.background(MaterialTheme.colorScheme.background))
         return
     }
+    val uiActive = LocalUiActive.current
+    val rotationState = if (uiActive) {
+        val infiniteTransition = rememberInfiniteTransition(label = "bgBlurVinylSpin")
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 72_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "bgBlurVinylAngle",
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
+
     FadeIn(
         targetState = cover,
         duration = DEFAULT_BACKGROUND_FADE_IN_DURATION,
         modulateAlpha = true,
     ) { targetCover ->
         val bgColor = targetCover?.colorScheme?.auto()?.background ?: MaterialTheme.colorScheme.background
+        val isDarkBackground = bgColor.luminance() < 0.5f
         val blurred = rememberBlurredCover(targetCover)
-        Box(modifier.background(bgColor)) {
+        Box(modifier.background(bgColor).clipToBounds()) {
             if (blurred != null) {
                 Image(
                     blurred,
                     null,
-                    alpha = .3f,
-                    modifier = Modifier.matchParentSize(),
+                    alpha = if (isDarkBackground) 0.25f else 0.30f,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            val diag = hypot(size.width, size.height)
+                            val minDim = minOf(size.width, size.height).coerceAtLeast(1f)
+                            val coverScale = (diag / minDim) * 1.06f
+                            scaleX = coverScale
+                            scaleY = coverScale
+                            rotationZ = rotationState.value
+                        },
                     contentScale = ContentScale.Crop,
                     // Hardware bilinear upscale of pre-blurred 48x48 texture -> 0 FBOs, 0 blur shader passes
                     filterQuality = FilterQuality.Low,
+                )
+            }
+            if (isDarkBackground) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(Color.Black.copy(alpha = 0.20f))
                 )
             }
         }

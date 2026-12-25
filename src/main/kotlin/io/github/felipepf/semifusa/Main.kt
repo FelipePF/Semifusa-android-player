@@ -12,6 +12,7 @@ import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -26,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -137,6 +140,20 @@ fun applyLocale(context: Context, languageTag: String): Context {
 
 class MainActivity : ComponentActivity() {
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            applyImmersiveStatusBar()
+        }
+    }
+
+    private fun applyImmersiveStatusBar() {
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.statusBars())
+    }
+
     override fun attachBaseContext(newBase: Context) {
         val prefs = newBase.getSharedPreferences("semifusa_prefs", Context.MODE_PRIVATE)
         val lang = prefs.getString("app_language", "") ?: ""
@@ -149,6 +166,7 @@ class MainActivity : ComponentActivity() {
         AppState.activeActivity = this
         AppState.appScope.launch(Dispatchers.IO) {
             AudioOutputMonitor.start()
+            io.github.felipepf.semifusa.audio.ParametricEqManager.startHeadsetMonitoring()
             io.github.felipepf.semifusa.data.PlaylistManager.loadPlaylists()
             AppUpdateManager.schedulePeriodicChecks(applicationContext)
             AppUpdateManager.cleanupOldUpdateApks(applicationContext)
@@ -157,6 +175,13 @@ class MainActivity : ComponentActivity() {
         }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        applyImmersiveStatusBar()
 
         handleViewIntent(intent)
         handleUpdateIntent(intent)
@@ -187,7 +212,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val cs = rememberCoroutineScope()
-            var selectedPanel by remember { mutableStateOf(Panel.LIBRARY) }
+            var selectedPanel by remember { mutableStateOf(Panel.HOME) }
             var libraryTab: LibraryHeaderTab? by remember { mutableStateOf(null) }
             val filesFromArgs by AppState.intentFiles.collectAsState()
 
@@ -233,7 +258,7 @@ class MainActivity : ComponentActivity() {
                     openAudioLab -> AppState.openAudioLab.value = false
                     openSettings -> openSettings = false
                     libraryTab != null -> libraryTab = null
-                    selectedPanel != Panel.LIBRARY -> selectedPanel = Panel.LIBRARY
+                    selectedPanel != Panel.HOME -> selectedPanel = Panel.HOME
                     else -> moveTaskToBack(true)
                 }
             }
@@ -388,10 +413,10 @@ class MainActivity : ComponentActivity() {
                     typography = SemifusaTheme.typography,
                     shapes = SemifusaTheme.shapes,
                 ) {
-                    Box(Modifier.fillMaxSize()) {
-                        val isMainUiActive = !openSettings && !openAudioLab && !openStats && !showOnboarding
-                        CompositionLocalProvider(LocalUiActive provides isMainUiActive) {
-                            Scaled {
+                    Scaled {
+                        Box(Modifier.fillMaxSize()) {
+                            val isMainUiActive = !openSettings && !openAudioLab && !openStats && !showOnboarding
+                            CompositionLocalProvider(LocalUiActive provides isMainUiActive) {
                                 LogFirstDraw("Main Window (${if (library == null) "loading" else "loaded"})")
                                 App(
                                     library = library,
@@ -403,33 +428,33 @@ class MainActivity : ComponentActivity() {
                                     selectLibraryTab = { libraryTab = it },
                                 )
                             }
+                            if (openSettings) {
+                                AppSettingsWindow { openSettings = false }
+                            }
+                            if (openAudioLab) {
+                                AudioLabWindow { AppState.openAudioLab.value = false }
+                            }
+                            if (openStats) {
+                                StatsWindow(
+                                    library = library,
+                                    player = AppState.player,
+                                ) { AppState.openStats.value = false }
+                            }
+                            if (showOnboarding) {
+                                OnboardingWindow(
+                                    isReplayFromSettings = openOnboardingManual,
+                                    onFinish = { AppState.openOnboarding.value = false },
+                                )
+                            }
+                            val releaseForDialog = updateDialogRelease
+                            if (releaseForDialog != null) {
+                                AppUpdateDialog(
+                                    release = releaseForDialog,
+                                    onDismiss = { AppUpdateManager.dismissDialog() },
+                                )
+                            }
+                            HeadsetConnectBubbleHost()
                         }
-                        if (openSettings) {
-                            AppSettingsWindow { openSettings = false }
-                        }
-                        if (openAudioLab) {
-                            AudioLabWindow { AppState.openAudioLab.value = false }
-                        }
-                        if (openStats) {
-                            StatsWindow(
-                                library = library,
-                                player = AppState.player,
-                            ) { AppState.openStats.value = false }
-                        }
-                        if (showOnboarding) {
-                            OnboardingWindow(
-                                isReplayFromSettings = openOnboardingManual,
-                                onFinish = { AppState.openOnboarding.value = false },
-                            )
-                        }
-                        val releaseForDialog = updateDialogRelease
-                        if (releaseForDialog != null) {
-                            AppUpdateDialog(
-                                release = releaseForDialog,
-                                onDismiss = { AppUpdateManager.dismissDialog() },
-                            )
-                        }
-                        HeadsetConnectBubbleHost()
                     }
                 }
             }
@@ -453,6 +478,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         AppContextHolder.isAppInForeground = true
         io.github.felipepf.semifusa.audio.PlaybackService.dismissTrackChangePopup(this)
+        io.github.felipepf.semifusa.widget.DailyQuoteWidgetProvider.updateAllWidgets(this)
     }
 
     override fun onStop() {

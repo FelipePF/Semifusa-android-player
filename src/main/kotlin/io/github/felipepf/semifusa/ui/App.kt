@@ -69,8 +69,8 @@ enum class Panel(
     val icon: ImageVector,
     val label: StringResource,
 ) {
-    PLAYLISTS(Icons.AutoMirrored.Default.PlaylistAdd, Res.string.main_menu_playlists),
-    LIBRARY(Icons.Filled.Home, Res.string.main_menu_library),
+    HOME(Icons.Filled.Home, Res.string.main_menu_home),
+    LIBRARY(Icons.Filled.LibraryMusic, Res.string.main_menu_library),
     PLAYER(Icons.Filled.PlayCircleFilled, Res.string.main_menu_player),
     QUEUE(Icons.AutoMirrored.Default.QueueMusic, Res.string.main_menu_queue),
     ;
@@ -97,6 +97,7 @@ fun App(
     val flightController = remember { AlbumCoverFlightController() }
     var gridAlbumEntryArtistFilter by remember { mutableStateOf<ArtistKey?>(null) }
     var selectedFolderPath by remember { mutableStateOf<String?>(null) }
+    var showPlaylistsInLibrary by remember { mutableStateOf(false) }
 
     val canStepBackFromAlbumGrid = libraryViewMode == LibraryViewMode.ALBUM_GRID && listOptions.albumFilter != null
     val canStepBackFromArtistGrid = libraryViewMode == LibraryViewMode.ARTIST_GRID &&
@@ -105,9 +106,12 @@ fun App(
 
     BackHandler(
         enabled = selectedPanel == LIBRARY && libraryTab == null &&
-            (canStepBackFromAlbumGrid || canStepBackFromArtistGrid || canStepBackFromFolder)
+            (showPlaylistsInLibrary || canStepBackFromAlbumGrid || canStepBackFromArtistGrid || canStepBackFromFolder)
     ) {
         when {
+            showPlaylistsInLibrary -> {
+                showPlaylistsInLibrary = false
+            }
             canStepBackFromFolder -> {
                 selectedFolderPath = null
             }
@@ -210,7 +214,7 @@ fun App(
                         } else {
                             listOf(selectedPanel)
                         }
-                        val pagerPanels = remember { listOf(PLAYLISTS, LIBRARY, PLAYER, QUEUE) }
+                        val pagerPanels = remember { listOf(HOME, LIBRARY, PLAYER, QUEUE) }
                         val pagerState = rememberPagerState(
                             initialPage = pagerPanels.indexOf(selectedPanel).coerceAtLeast(0)
                         ) { pagerPanels.size }
@@ -276,6 +280,7 @@ fun App(
                                         libraryViewMode = libraryViewMode,
                                         onSelectLibraryViewMode = { newMode ->
                                             selectLibraryTab(null)
+                                            showPlaylistsInLibrary = false
                                             selectedFolderPath = null
                                             if (newMode == LibraryViewMode.ALBUM_GRID) {
                                                 gridAlbumEntryArtistFilter = null
@@ -299,6 +304,8 @@ fun App(
                                         },
                                         selectedFolderPath = selectedFolderPath,
                                         onSelectFolderPath = { selectedFolderPath = it },
+                                        showPlaylistsInLibrary = showPlaylistsInLibrary,
+                                        setShowPlaylistsInLibrary = { showPlaylistsInLibrary = it },
                                         pagerState = pagerState,
                                         pagerPanels = pagerPanels,
                                         flightController = flightController,
@@ -409,6 +416,8 @@ private fun MainContent(
     onArtistClickFromGrid: (Artist) -> Unit,
     selectedFolderPath: String?,
     onSelectFolderPath: (String?) -> Unit,
+    showPlaylistsInLibrary: Boolean,
+    setShowPlaylistsInLibrary: (Boolean) -> Unit,
     pagerState: PagerState,
     pagerPanels: List<Panel>,
     flightController: AlbumCoverFlightController,
@@ -505,6 +514,8 @@ private fun MainContent(
                 onArtistClickFromGrid = onArtistClickFromGrid,
                 selectedFolderPath = selectedFolderPath,
                 onSelectFolderPath = onSelectFolderPath,
+                showPlaylistsInLibrary = showPlaylistsInLibrary,
+                setShowPlaylistsInLibrary = setShowPlaylistsInLibrary,
                 libraryScrollState = libraryScrollState,
                 albumGridState = albumGridState,
                 artistGridState = artistGridState,
@@ -562,6 +573,8 @@ private fun MainContent(
                     onArtistClickFromGrid = onArtistClickFromGrid,
                     selectedFolderPath = selectedFolderPath,
                     onSelectFolderPath = onSelectFolderPath,
+                    showPlaylistsInLibrary = showPlaylistsInLibrary,
+                    setShowPlaylistsInLibrary = setShowPlaylistsInLibrary,
                     libraryScrollState = libraryScrollState,
                     albumGridState = albumGridState,
                     artistGridState = artistGridState,
@@ -599,6 +612,8 @@ private fun PanelContent(
     onArtistClickFromGrid: (Artist) -> Unit,
     selectedFolderPath: String?,
     onSelectFolderPath: (String?) -> Unit,
+    showPlaylistsInLibrary: Boolean,
+    setShowPlaylistsInLibrary: (Boolean) -> Unit,
     libraryScrollState: State<LazyListState?>,
     albumGridState: LazyGridState,
     artistGridState: LazyGridState,
@@ -650,8 +665,11 @@ private fun PanelContent(
                                 showToolbar = showToolbar,
                                 openSettings = openSettings,
                                 closeApp = closeApp,
+                                showPlaylistsMode = showPlaylistsInLibrary,
+                                onTogglePlaylistsMode = { setShowPlaylistsInLibrary(!showPlaylistsInLibrary) },
                                 isAtTop = {
                                     when {
+                                        showPlaylistsInLibrary -> true
                                         showNoResults -> true
                                         libraryViewMode == LibraryViewMode.ALBUM_GRID && listOptions.albumFilter == null ->
                                             albumGridState.firstVisibleItemIndex == 0 && albumGridState.firstVisibleItemScrollOffset == 0
@@ -720,8 +738,16 @@ private fun PanelContent(
                                 } else {
                                     gridSongsByAlbum
                                 }
-                                val isAlbumGridFlow = !showNoResults && libraryViewMode == LibraryViewMode.ALBUM_GRID
-                                if (isAlbumGridFlow) {
+                                val isAlbumGridFlow = !showPlaylistsInLibrary && !showNoResults && libraryViewMode == LibraryViewMode.ALBUM_GRID
+                                if (showPlaylistsInLibrary) {
+                                    PlaylistsUI(
+                                        library = libraryExtended.library,
+                                        player = player,
+                                        openSettings = openSettings,
+                                        closeApp = closeApp,
+                                        topContentPadding = topContentPadding,
+                                    )
+                                } else if (isAlbumGridFlow) {
                                     // Keep AlbumGridUI permanently mounted while viewing an opened album so
                                     // pressing Back NEVER recreates 12+ tiles, NEVER re-runs BoxWithConstraints/FadeIn,
                                     // NEVER resets scroll Y, and flies back at a locked 120 FPS!
@@ -889,21 +915,10 @@ private fun PanelContent(
                         }
                     }
                 }
-                if (large && isLandscape) {
-                    SemifusaBottomBar(
-                        selectedPanel = selectedPanel,
-                        selectPanel = selectPanel,
-                        openSettings = openSettings,
-                        closeApp = closeApp,
-                        player = player,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        panels = listOf(Panel.LIBRARY, Panel.QUEUE),
-                    )
-                }
             }
         }
 
-        PLAYLISTS -> {
+        HOME -> {
             Box(Modifier.fillMaxSize()) {
                 LibraryContainer(
                     state = libraryExtended?.library.toUIState(false),
@@ -911,23 +926,15 @@ private fun PanelContent(
                     openSettings = openSettings,
                     closeApp = closeApp,
                 ) { libraryExtended ->
-                    PlaylistsUI(
+                    HomeUI(
                         library = libraryExtended?.library,
                         player = player,
                         openSettings = openSettings,
-                        closeApp = closeApp,
-                        modifier = Modifier.statusBarsPadding(),
-                    )
-                }
-                if (large && isLandscape) {
-                    SemifusaBottomBar(
-                        selectedPanel = selectedPanel,
-                        selectPanel = selectPanel,
-                        openSettings = openSettings,
-                        closeApp = closeApp,
-                        player = player,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        panels = listOf(Panel.LIBRARY, Panel.QUEUE),
+                        onOpenPlayer = { selectPanel(PLAYER) },
+                        onOpenPlaylistsInLibrary = {
+                            setShowPlaylistsInLibrary(true)
+                            selectPanel(LIBRARY)
+                        },
                     )
                 }
             }
@@ -947,18 +954,7 @@ private fun PanelContent(
                         showToolbar = showToolbar,
                         openSettings = openSettings,
                         closeApp = closeApp,
-                        modifier = Modifier.statusBarsPadding(),
-                    )
-                }
-                if (large && isLandscape) {
-                    SemifusaBottomBar(
-                        selectedPanel = selectedPanel,
-                        selectPanel = selectPanel,
-                        openSettings = openSettings,
-                        closeApp = closeApp,
-                        player = player,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        panels = listOf(Panel.LIBRARY, Panel.QUEUE),
+                        modifier = Modifier.statusBarsPadding().padding(top = 6.dp),
                     )
                 }
             }
@@ -970,17 +966,33 @@ private fun PanelContent(
                     if (!large) Modifier.fillMaxSize().padding(bottom = 74.dp).navigationBarsPadding()
                     else Modifier.fillMaxSize()
                 ) {
-                    PlayerUI(
-                        showToolbar = showToolbar,
-                        showLyrics = showLyrics,
-                        openSettings = openSettings,
-                        setShowLyrics = setShowLyrics,
-                        closeApp = closeApp,
-                        large = large,
-                        isLandscape = isLandscape,
-                        selectedPanel = selectedPanel,
-                        selectPanel = selectPanel,
-                    )
+                    Box(
+                        if (large) Modifier.fillMaxSize().padding(bottom = 74.dp).navigationBarsPadding()
+                        else Modifier.fillMaxSize()
+                    ) {
+                        PlayerUI(
+                            showToolbar = showToolbar,
+                            showLyrics = showLyrics,
+                            openSettings = openSettings,
+                            setShowLyrics = setShowLyrics,
+                            closeApp = closeApp,
+                            large = large,
+                            isLandscape = isLandscape,
+                            selectedPanel = selectedPanel,
+                            selectPanel = selectPanel,
+                        )
+                    }
+                    if (large) {
+                        SemifusaBottomBar(
+                            selectedPanel = selectedPanel,
+                            selectPanel = selectPanel,
+                            openSettings = openSettings,
+                            closeApp = closeApp,
+                            player = player,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            panels = listOf(Panel.LIBRARY, Panel.QUEUE),
+                        )
+                    }
                 }
             }
         }

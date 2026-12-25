@@ -134,14 +134,6 @@ fun AppSettingsButton(
                     },
                 )
                 DropdownMenuItem(
-                    text = { SingleLineText(stringResource(Res.string.audio_lab), style = LocalTextStyle.current) },
-                    leadingIcon = { Icon(Icons.Default.GraphicEq, null) },
-                    onClick = {
-                        showMenu = false
-                        AppState.openAudioLab.value = true
-                    },
-                )
-                DropdownMenuItem(
                     text = { SingleLineText(stringResource(Res.string.stats_title), style = LocalTextStyle.current) },
                     leadingIcon = { Icon(Icons.Default.BarChart, null) },
                     onClick = {

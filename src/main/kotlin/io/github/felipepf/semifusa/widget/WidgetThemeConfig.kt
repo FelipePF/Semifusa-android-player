@@ -139,6 +139,26 @@ enum class WidgetTheme(
         composeIconColor = Color(0xFFFFFFFF),
         previewSwatchBg = Color(0xFF121214),
         previewSwatchBorder = Color(0x33FFFFFF),
+    ),
+    TRANSPARENT(
+        titleRes = Res.string.widget_theme_transparent,
+        descRes = Res.string.widget_theme_transparent_desc,
+        bgDrawableRes = R.drawable.widget_bg_transparent,
+        titleColorInt = 0xFFFFFFFF.toInt(),
+        artistColorInt = 0xD9FFFFFF.toInt(),
+        badgeTextColorInt = 0xFFFFD700.toInt(),
+        iconColorInt = 0xFFFFFFFF.toInt(),
+        playBgDrawableRes = R.drawable.widget_play_bg,
+        composeBgColor = Color.Transparent,
+        composeBorderColor = Color.Transparent,
+        composeTitleColor = Color(0xFFFFFFFF),
+        composeArtistColor = Color(0xD9FFFFFF),
+        composeBadgeTextColor = Color(0xFFFFD700),
+        composeBadgeBgColor = Color(0x33FFD700),
+        composePlayBgColor = Color(0x26FFFFFF),
+        composeIconColor = Color(0xFFFFFFFF),
+        previewSwatchBg = Color.Transparent,
+        previewSwatchBorder = Color(0x88888888),
     );
 
     val isLight: Boolean get() = this == LIGHT

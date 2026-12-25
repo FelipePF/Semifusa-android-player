@@ -70,6 +70,21 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_player_compact_info" />
         </receiver>
+
+        <receiver
+            android:name=".widget.DailyQuoteWidgetProvider"
+            android:label="@string/widget_quote_label"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_daily_quote_info" />
+        </receiver>
     </application>
 
 </manifest>

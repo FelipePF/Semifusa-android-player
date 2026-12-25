@@ -24,8 +24,10 @@ import java.nio.file.Paths
 import kotlin.io.path.pathString
 
 enum class AppFont(val nameRes: StringResource, val descRes: StringResource) {
-    SYSTEM(Res.string.font_system, Res.string.font_system_desc),
+    SPACE_GROTESK(Res.string.font_space_grotesk, Res.string.font_space_grotesk_desc),
+    SILKSCREEN(Res.string.font_silkscreen, Res.string.font_silkscreen_desc),
     INTER(Res.string.font_inter, Res.string.font_inter_desc),
+    SYSTEM(Res.string.font_system, Res.string.font_system_desc),
 }
 
 enum class AlbumCoverStyle {
@@ -191,7 +193,7 @@ object Preferences {
             val preference = sharedPrefs?.getString("app_font", "") ?: ""
             AppFont.entries.singleOrNull {
                 it.name.equals(preference, ignoreCase = true)
-            } ?: AppFont.SYSTEM
+            } ?: AppFont.SPACE_GROTESK
         },
         write = { value ->
             sharedPrefs?.edit()?.putString("app_font", value.name)?.apply()
@@ -506,6 +508,27 @@ object Preferences {
         }
     )
 
+    val parametricEqActiveAutoEqId = PreferenceContainer(
+        read = { sharedPrefs?.getString("parametric_eq_active_autoeq_id", "") ?: "" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("parametric_eq_active_autoeq_id", value)?.apply()
+        }
+    )
+
+    val parametricEqActiveAutoEqName = PreferenceContainer(
+        read = { sharedPrefs?.getString("parametric_eq_active_autoeq_name", "") ?: "" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("parametric_eq_active_autoeq_name", value)?.apply()
+        }
+    )
+
+    val parametricEqLastHeadphoneAutoEqId = PreferenceContainer(
+        read = { sharedPrefs?.getString("parametric_eq_last_headphone_autoeq_id", "") ?: "" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("parametric_eq_last_headphone_autoeq_id", value)?.apply()
+        }
+    )
+
     val widgetTheme = PreferenceContainer(
         read = {
             val pref = sharedPrefs?.getString("widget_theme", "") ?: ""
@@ -647,6 +670,13 @@ object Preferences {
         read = { sharedPrefs?.getBoolean("onboarding_completed", false) ?: false },
         write = { value ->
             sharedPrefs?.edit()?.putBoolean("onboarding_completed", value)?.apply()
+        }
+    )
+
+    val userName = PreferenceContainer(
+        read = { sharedPrefs?.getString("user_name", "") ?: "" },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("user_name", value.trim())?.apply()
         }
     )
 

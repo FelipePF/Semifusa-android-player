@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap
 data class AudioOutputInfo(
     val deviceName: String = "",
     val deviceNameRes: StringResource? = null,
+    val deviceKey: String = "",
     val connectionType: String = "",
     val connectionTypeRes: StringResource? = null,
     val codec: String = "",
@@ -83,6 +84,9 @@ object AudioOutputMonitor {
 
     private val _connectionEvents = MutableSharedFlow<HeadsetConnectionEvent>(extraBufferCapacity = 8)
     val connectionEvents: SharedFlow<HeadsetConnectionEvent> = _connectionEvents.asSharedFlow()
+
+    private val _initialScanCompleted = MutableStateFlow(false)
+    val initialScanCompleted: StateFlow<Boolean> = _initialScanCompleted.asStateFlow()
 
     private val transitionLock = Any()
     @Volatile
@@ -270,8 +274,18 @@ object AudioOutputMonitor {
                     val activeBtDevice = resolveActiveBluetoothDevice(context, rawName, btAddress)
                     val (codec, sampleRate, bitDepth, isHiRes) = detectBluetoothCodec(activeBtDevice, rawName)
                     val battery = detectBluetoothBattery(activeBtDevice, btAddress)
+                    val resolvedAddr = (try { activeBtDevice?.address } catch (_: Throwable) { null } ?: btAddress)
+                        ?.trim()
+                        ?.uppercase()
+                        ?.takeIf { it.isNotBlank() && it != "00:00:00:00:00:00" && it != "02:00:00:00:00:00" }
+                    val btKey = if (resolvedAddr != null) {
+                        "bt:$resolvedAddr"
+                    } else {
+                        "bt_name:${rawName.trim().lowercase()}"
+                    }
                     AudioOutputInfo(
                         deviceName = rawName,
+                        deviceKey = btKey,
                         connectionType = if (btDevice.type == AudioDeviceInfo.TYPE_BLE_HEADSET || btDevice.type == AudioDeviceInfo.TYPE_BLE_SPEAKER) {
                             "Bluetooth LE Audio / TWS"
                         } else {
@@ -294,9 +308,11 @@ object AudioOutputMonitor {
                 usbDevice != null -> {
                     cachedCodecResult = null
                     val rawName = usbDevice.productName?.toString()?.takeIf { it.isNotBlank() }
+                    val usbKey = "usb:${rawName?.trim()?.lowercase() ?: "default"}"
                     AudioOutputInfo(
                         deviceName = rawName ?: "",
                         deviceNameRes = if (rawName == null) Res.string.device_usb_dac else null,
+                        deviceKey = usbKey,
                         connectionTypeRes = Res.string.connection_usb_audio,
                         codecRes = Res.string.codec_pcm_direct,
                         sampleRateHz = 96000,
@@ -314,6 +330,7 @@ object AudioOutputMonitor {
                     AudioOutputInfo(
                         deviceName = rawName ?: "",
                         deviceNameRes = if (rawName == null) Res.string.device_wired_headphones else null,
+                        deviceKey = "wired:3.5mm",
                         connectionTypeRes = Res.string.connection_analog_35mm,
                         codecRes = Res.string.codec_analog_uncompressed,
                         sampleRateHz = 48000,
@@ -362,6 +379,7 @@ object AudioOutputMonitor {
 
                 if (!hasCompletedInitialScan) {
                     hasCompletedInitialScan = true
+                    _initialScanCompleted.value = true
                     null
                 } else if ((!wasHeadset && isNowHeadset) || (wasHeadset && isNowHeadset && newSignature != prevSignature)) {
                     HeadsetConnectionEvent.Connected(

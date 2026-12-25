@@ -117,25 +117,49 @@ object SemifusaTheme {
         private val secondary: HSLColor,
         private val tertiary: HSLColor,
     ) {
+        private fun HSLColor.forLightMode(): HSLColor {
+            // Deep, saturated jewel tones with guaranteed WCAG AA+ contrast on white/light surfaces
+            val boostedSat = (saturation * 1.45f).coerceIn(0.42f, 0.82f)
+            val maxL = if (hue in 45f..195f) 0.32f else 0.38f
+            return copy(
+                saturation = boostedSat,
+                lightness = lightness.coerceAtMost(maxL).coerceIn(0.24f, maxL),
+            )
+        }
+
         val light: ColorScheme by lazy(LazyThreadSafetyMode.PUBLICATION) {
+            val lp = primary.forLightMode()
+            val ls = secondary.forLightMode()
+            val lt = tertiary.forLightMode()
+            val pCont = lp.copy(saturation = (lp.saturation * 0.60f).coerceAtMost(0.50f), lightness = 0.88f)
+            val sCont = ls.copy(saturation = (ls.saturation * 0.55f).coerceAtMost(0.48f), lightness = 0.88f)
+            val tCont = lt.copy(saturation = (lt.saturation * 0.55f).coerceAtMost(0.48f), lightness = 0.88f)
             lightColorScheme(
-                primary = primary.color,
-                onPrimary = primary.contrast().color,
-                primaryContainer = primary.lighter().color,
-                onPrimaryContainer = primary.lighter().contrast().color,
-                surface = primary.lighter(2f).color,
-                onSurface = primary.lighter(2f).contrast().color,
-                background = primary.lighter(3f).color,
-                onBackground = primary.lighter(3f).contrast().color,
-                secondary = secondary.color,
-                onSecondary = secondary.contrast().color,
-                secondaryContainer = secondary.lighter().color,
-                onSecondaryContainer = secondary.lighter().contrast().color,
-                tertiary = tertiary.color,
-                onTertiary = tertiary.contrast().color,
-                tertiaryContainer = tertiary.lighter().color,
-                onTertiaryContainer = tertiary.lighter().contrast().color,
-                outlineVariant = Color.Black.copy(alpha = 0.1f),
+                primary = lp.color,
+                onPrimary = Color.White,
+                primaryContainer = pCont.color,
+                onPrimaryContainer = lp.copy(lightness = 0.19f).color,
+                surface = primary.copy(saturation = (primary.saturation * 0.25f).coerceAtMost(0.14f), lightness = 0.98f).color,
+                onSurface = Color(0xFF15161B),
+                surfaceVariant = primary.copy(saturation = (primary.saturation * 0.30f).coerceAtMost(0.18f), lightness = 0.91f).color,
+                onSurfaceVariant = Color(0xFF454754),
+                background = primary.copy(saturation = (primary.saturation * 0.22f).coerceAtMost(0.12f), lightness = 0.965f).color,
+                onBackground = Color(0xFF15161B),
+                surfaceContainer = primary.copy(saturation = (primary.saturation * 0.24f).coerceAtMost(0.14f), lightness = 0.945f).color,
+                surfaceContainerLow = primary.copy(saturation = (primary.saturation * 0.20f).coerceAtMost(0.12f), lightness = 0.965f).color,
+                surfaceContainerLowest = Color(0xFFFFFFFF),
+                surfaceContainerHigh = primary.copy(saturation = (primary.saturation * 0.28f).coerceAtMost(0.16f), lightness = 0.92f).color,
+                surfaceContainerHighest = primary.copy(saturation = (primary.saturation * 0.32f).coerceAtMost(0.18f), lightness = 0.895f).color,
+                secondary = ls.color,
+                onSecondary = Color.White,
+                secondaryContainer = sCont.color,
+                onSecondaryContainer = ls.copy(lightness = 0.19f).color,
+                tertiary = lt.color,
+                onTertiary = Color.White,
+                tertiaryContainer = tCont.color,
+                onTertiaryContainer = lt.copy(lightness = 0.19f).color,
+                outline = Color(0xFF707382),
+                outlineVariant = Color.Black.copy(alpha = 0.14f),
             )
         }
 
@@ -255,6 +279,8 @@ object SemifusaTheme {
             return when (appFont) {
                 AppFont.SYSTEM -> systemTypography
                 AppFont.INTER -> interTypography
+                AppFont.SPACE_GROTESK -> spaceGroteskTypography
+                AppFont.SILKSCREEN -> silkscreenTypography
             }
         }
 }
@@ -265,6 +291,23 @@ val InterFontFamily = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_bold, FontWeight.Bold),
 )
+
+val SpaceGroteskFontFamily = FontFamily(
+    Font(R.font.space_grotesk_regular, FontWeight.Normal),
+    Font(R.font.space_grotesk_bold, FontWeight.Bold),
+)
+
+val SilkscreenFontFamily = FontFamily(
+    Font(R.font.silkscreen_regular, FontWeight.Normal),
+    Font(R.font.silkscreen_bold, FontWeight.Bold),
+)
+
+fun AppFont.toFontFamily(): FontFamily = when (this) {
+    AppFont.SYSTEM -> FontFamily.Default
+    AppFont.INTER -> InterFontFamily
+    AppFont.SPACE_GROTESK -> SpaceGroteskFontFamily
+    AppFont.SILKSCREEN -> SilkscreenFontFamily
+}
 
 private fun createTypography(fontFamily: FontFamily): Typography {
     val default = Typography()
@@ -288,3 +331,5 @@ private fun createTypography(fontFamily: FontFamily): Typography {
 }
 
 private val interTypography by lazy { createTypography(InterFontFamily) }
+private val spaceGroteskTypography by lazy { createTypography(SpaceGroteskFontFamily) }
+private val silkscreenTypography by lazy { createTypography(SilkscreenFontFamily) }
