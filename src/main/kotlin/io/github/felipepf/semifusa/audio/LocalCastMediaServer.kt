@@ -197,6 +197,21 @@ object LocalCastMediaServer {
             }
 
             val out = socket.getOutputStream()
+            if (method == "OPTIONS") {
+                val headers = buildString {
+                    append("HTTP/1.1 204 No Content\r\n")
+                    append("Access-Control-Allow-Origin: *\r\n")
+                    append("Access-Control-Allow-Methods: GET, HEAD, OPTIONS\r\n")
+                    append("Access-Control-Allow-Headers: Range, Origin, Content-Type, Accept\r\n")
+                    append("Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges\r\n")
+                    append("Access-Control-Max-Age: 86400\r\n")
+                    append("Connection: close\r\n\r\n")
+                }
+                out.write(headers.toByteArray(Charsets.ISO_8859_1))
+                out.flush()
+                return
+            }
+
             val expectedPrefix = "/$sessionToken/"
             if (!path.startsWith(expectedPrefix)) {
                 writeSimpleStatus(out, "403 Forbidden")
@@ -313,6 +328,7 @@ object LocalCastMediaServer {
                 append("Content-Range: bytes $start-$end/$fileLength\r\n")
             }
             append("Access-Control-Allow-Origin: *\r\n")
+            append("Access-Control-Expose-Headers: Content-Length, Content-Range, Accept-Ranges\r\n")
             append("Connection: close\r\n\r\n")
         }
         out.write(headers.toByteArray(Charsets.ISO_8859_1))

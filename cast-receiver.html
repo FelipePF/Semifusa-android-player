@@ -29,8 +29,8 @@
       user-select: none;
     }
 
-    /* Hidden HTML5 audio element managed directly by CAF v3 (works on TV & Google Home) */
-    #castAudioElement {
+    /* Hidden HTML5 media element managed directly by CAF v3 (works on TV & Google Home) */
+    #castMediaElement {
       position: fixed;
       width: 1px;
       height: 1px;
@@ -349,7 +349,7 @@
   </style>
 </head>
 <body class="paused">
-  <audio id="castAudioElement"></audio>
+  <video id="castMediaElement" playsinline></video>
 
   <div class="backdrop-wrap">
     <img id="backdropImg" class="backdrop-img" alt="" />
@@ -400,8 +400,10 @@
   </main>
 
   <script>
+    const SEMIFUSA_NS = 'urn:x-cast:io.github.felipepf.semifusa';
     const context = cast.framework.CastReceiverContext.getInstance();
     const playerManager = context.getPlayerManager();
+    const mediaEl = document.getElementById('castMediaElement');
 
     const backdropImg = document.getElementById('backdropImg');
     const coverImg = document.getElementById('coverImg');
@@ -429,6 +431,8 @@
     let syncedLyrics = [];
     let activeLyricIndex = -1;
     let lastRenderedContentId = null;
+    let currentMeta = {};
+    let hasRenderedLyrics = false;
 
     function fmtTime(sec) {
       const s = Math.max(0, Math.floor(sec || 0));
@@ -437,14 +441,62 @@
       return `${m}:${r < 10 ? '0' : ''}${r}`;
     }
 
+    function renderLyrics(lyricsType, lyricsData, meta) {
+      lyricsScroller.innerHTML = '';
+      lyricsScroller.style.transform = 'translateY(0px)';
+      syncedLyrics = [];
+      activeLyricIndex = -1;
+
+      if (lyricsType === 'synced' && Array.isArray(lyricsData) && lyricsData.length > 0) {
+        hasRenderedLyrics = true;
+        noLyricsStage.classList.remove('visible');
+        syncedLyrics = lyricsData;
+        syncedLyrics.forEach((item, idx) => {
+          const el = document.createElement('div');
+          el.className = 'lyric-line';
+          el.dataset.idx = idx;
+          el.textContent = item.l || '';
+          lyricsScroller.appendChild(el);
+        });
+      } else if (lyricsType === 'plain' && Array.isArray(lyricsData) && lyricsData.length > 0) {
+        hasRenderedLyrics = true;
+        noLyricsStage.classList.remove('visible');
+        lyricsData.forEach((line) => {
+          const el = document.createElement('div');
+          el.className = 'lyric-line plain';
+          el.textContent = line;
+          lyricsScroller.appendChild(el);
+        });
+      } else {
+        hasRenderedLyrics = false;
+        noLyricsStage.classList.add('visible');
+        const m = meta || currentMeta || {};
+        idleSubtitle.textContent = m.albumName
+          ? `${m.artist || ''} — ${m.albumName}`
+          : 'Cada nota, otimizada.';
+      }
+    }
+
     function renderMediaInfo(media) {
       if (!media) return;
       const contentKey = media.contentId || (media.metadata && media.metadata.title) || '';
-      if (contentKey && contentKey === lastRenderedContentId) return;
+      const custom = media.customData || {};
+      const incomingHasLyrics =
+        (custom.lyricsType === 'synced' || custom.lyricsType === 'plain') &&
+        Array.isArray(custom.lyrics) &&
+        custom.lyrics.length > 0;
+
+      if (contentKey && contentKey === lastRenderedContentId) {
+        // Still apply lyrics if they arrived in a later status update
+        if (!hasRenderedLyrics && incomingHasLyrics) {
+          renderLyrics(custom.lyricsType, custom.lyrics, media.metadata);
+        }
+        return;
+      }
       lastRenderedContentId = contentKey;
 
       const meta = media.metadata || {};
-      const custom = media.customData || {};
+      currentMeta = meta;
 
       trackTitle.textContent = meta.title || 'Semifusa';
       trackArtist.textContent = meta.artist || '';
@@ -474,42 +526,15 @@
       if (custom.qualityTier === 'HIRES') codecBadge.classList.add('hires');
       else if (custom.qualityTier === 'LOSSLESS') codecBadge.classList.add('lossless');
 
-      // Render lyrics
-      lyricsScroller.innerHTML = '';
-      lyricsScroller.style.transform = 'translateY(0px)';
-      syncedLyrics = [];
-      activeLyricIndex = -1;
-
-      if (custom.lyricsType === 'synced' && Array.isArray(custom.lyrics) && custom.lyrics.length > 0) {
-        noLyricsStage.classList.remove('visible');
-        syncedLyrics = custom.lyrics;
-        syncedLyrics.forEach((item, idx) => {
-          const el = document.createElement('div');
-          el.className = 'lyric-line';
-          el.dataset.idx = idx;
-          el.textContent = item.l;
-          lyricsScroller.appendChild(el);
-        });
-      } else if (custom.lyricsType === 'plain' && Array.isArray(custom.lyrics) && custom.lyrics.length > 0) {
-        noLyricsStage.classList.remove('visible');
-        custom.lyrics.forEach((line) => {
-          const el = document.createElement('div');
-          el.className = 'lyric-line plain';
-          el.textContent = line;
-          lyricsScroller.appendChild(el);
-        });
-      } else {
-        noLyricsStage.classList.add('visible');
-        idleSubtitle.textContent = meta.albumName
-          ? `${meta.artist || ''} — ${meta.albumName}`
-          : 'Cada nota, otimizada.';
-      }
+      renderLyrics(custom.lyricsType || 'none', custom.lyrics || [], meta);
     }
 
     function updateProgressAndLyrics() {
       try {
-        const curSec = playerManager.getCurrentTimeSec() || 0;
-        const durSec = playerManager.getDurationSec() || 0;
+        const pmCur = playerManager.getCurrentTimeSec();
+        const pmDur = playerManager.getDurationSec();
+        const curSec = (Number.isFinite(pmCur) && pmCur > 0) ? pmCur : (Number.isFinite(mediaEl.currentTime) ? mediaEl.currentTime : 0);
+        const durSec = (Number.isFinite(pmDur) && pmDur > 0) ? pmDur : (Number.isFinite(mediaEl.duration) ? mediaEl.duration : 0);
         elapsedTime.textContent = fmtTime(curSec);
         totalTime.textContent = fmtTime(durSec);
         progressFill.style.width = durSec > 0 ? `${Math.min(100, (curSec / durSec) * 100)}%` : '0%';
@@ -518,7 +543,7 @@
           const curMs = curSec * 1000;
           let nextIdx = -1;
           for (let i = 0; i < syncedLyrics.length; i++) {
-            if (syncedLyrics[i].t <= curMs + 120) nextIdx = i;
+            if (syncedLyrics[i].t <= curMs + 140) nextIdx = i;
             else break;
           }
           if (nextIdx !== activeLyricIndex) {
@@ -541,6 +566,19 @@
       }
     }
 
+    // Receive dynamically fetched online lyrics from the Android app without interrupting audio
+    context.addCustomMessageListener(SEMIFUSA_NS, (event) => {
+      try {
+        const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (!payload) return;
+        if (payload.type === 'lyrics') {
+          renderLyrics(payload.lyricsType, payload.lyrics, currentMeta);
+        }
+      } catch (e) {
+        console.error('Semifusa custom message error:', e);
+      }
+    });
+
     // Intercept incoming LOAD request immediately so cover & lyrics appear without delay
     playerManager.setMessageInterceptor(
       cast.framework.messages.MessageType.LOAD,
@@ -548,6 +586,7 @@
         try {
           if (loadRequestData && loadRequestData.media) {
             lastRenderedContentId = null;
+            hasRenderedLyrics = false;
             renderMediaInfo(loadRequestData.media);
           }
         } catch (e) {
@@ -557,10 +596,23 @@
       }
     );
 
+    function syncPlayStateVisual() {
+      try {
+        const state = playerManager.getPlayerState();
+        const playing = state === cast.framework.messages.PlayerState.PLAYING;
+        document.body.classList.toggle('playing', playing);
+        document.body.classList.toggle('paused', !playing);
+      } catch (e) {}
+    }
+
+    playerManager.addEventListener(cast.framework.events.EventType.PLAYING, syncPlayStateVisual);
+    playerManager.addEventListener(cast.framework.events.EventType.PAUSE, syncPlayStateVisual);
+
     playerManager.addEventListener(
       cast.framework.events.EventType.PLAYER_LOAD_COMPLETE,
       () => {
         try {
+          syncPlayStateVisual();
           renderMediaInfo(playerManager.getMediaInformation());
         } catch (e) {}
       }
@@ -570,10 +622,7 @@
       cast.framework.events.EventType.MEDIA_STATUS,
       () => {
         try {
-          const state = playerManager.getPlayerState();
-          const playing = state === cast.framework.messages.PlayerState.PLAYING;
-          document.body.classList.toggle('playing', playing);
-          document.body.classList.toggle('paused', !playing);
+          syncPlayStateVisual();
           renderMediaInfo(playerManager.getMediaInformation());
         } catch (e) {}
       }
@@ -591,9 +640,16 @@
     );
 
     const options = new cast.framework.CastReceiverOptions();
-    options.mediaElement = document.getElementById('castAudioElement');
+    options.mediaElement = mediaEl;
     options.disableIdleTimeout = false;
     options.maxInactivity = 30;
+    options.supportedCommands =
+      cast.framework.messages.Command.ALL_BASIC_MEDIA |
+      cast.framework.messages.Command.STREAM_VOLUME |
+      cast.framework.messages.Command.STREAM_MUTE;
+    options.customNamespaces = {
+      [SEMIFUSA_NS]: cast.framework.system.MessageType.JSON,
+    };
     context.start(options);
 
     setInterval(updateProgressAndLyrics, 150);

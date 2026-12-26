@@ -75,8 +75,8 @@ private sealed interface PlayerCommand {
     data class HeadsetDisconnected(val wasBluetooth: Boolean) : PlayerCommand
     data class HeadsetConnected(val isBluetooth: Boolean) : PlayerCommand
     data class HeadsetAutoResume(val fadeIn: Boolean) : PlayerCommand
-    data class CastModeChanged(val connected: Boolean, val positionMs: Long) : PlayerCommand
-    data class SyncFromCast(val isPlaying: Boolean, val positionMs: Long) : PlayerCommand
+    data class CastModeChanged(val connected: Boolean, val positionMs: Long, val volume: Float? = null) : PlayerCommand
+    data class SyncFromCast(val isPlaying: Boolean, val positionMs: Long, val volume: Float? = null) : PlayerCommand
 }
 
 class PlayerController(
@@ -101,6 +101,7 @@ class PlayerController(
     private var headsetReconnectJob: Job? = null
     private var pausedByHeadsetDisconnect: Boolean = false
     private var savedLevelBeforeDisconnectDrop: Float? = null
+    private var savedLocalLevelBeforeCast: Float? = null
     private var lastDisconnectHandledWallMs: Long = 0L
     @Volatile
     private var lastMediaSessionPauseWallMs: Long = 0L
@@ -577,12 +578,12 @@ class PlayerController(
         commandChannel.send(PlayerCommand.WarmUp(randomSong))
     }
 
-    fun notifyCastModeChanged(connected: Boolean, positionMs: Long) {
-        commandChannel.trySend(PlayerCommand.CastModeChanged(connected, positionMs))
+    fun notifyCastModeChanged(connected: Boolean, positionMs: Long, volume: Float? = null) {
+        commandChannel.trySend(PlayerCommand.CastModeChanged(connected, positionMs, volume))
     }
 
-    fun syncFromCast(isPlaying: Boolean, positionMs: Long) {
-        commandChannel.trySend(PlayerCommand.SyncFromCast(isPlaying, positionMs))
+    fun syncFromCast(isPlaying: Boolean, positionMs: Long, volume: Float? = null) {
+        commandChannel.trySend(PlayerCommand.SyncFromCast(isPlaying, positionMs, volume))
     }
 
     private fun updateMediaSessionAndService(state: State) {
@@ -762,7 +763,7 @@ class PlayerController(
 
     private fun updateTransitionMonitor(state: State) {
         val enabled = Preferences.trackTransitionEnabled.get()
-        val shouldMonitor = enabled && !state.pause && !state.seeking && state.currentlyPlaying != null
+        val shouldMonitor = enabled && !CastPlaybackManager.isConnected && !state.pause && !state.seeking && state.currentlyPlaying != null
         if (!shouldMonitor) {
             transitionMonitorJob?.cancel()
             transitionMonitorJob = null
@@ -1155,16 +1156,30 @@ class PlayerController(
                     }
                     is PlayerCommand.CastModeChanged -> {
                         cancelFadesAndRestoreVolume(state.level)
+                        val newLevel = if (cmd.connected) {
+                            if (savedLocalLevelBeforeCast == null) {
+                                savedLocalLevelBeforeCast = state.level
+                            }
+                            cmd.volume?.coerceIn(0f, 1f) ?: state.level
+                        } else {
+                            val restored = savedLocalLevelBeforeCast ?: state.level
+                            savedLocalLevelBeforeCast = null
+                            restored
+                        }
                         try {
                             exoPlayer.pause()
-                            if (!cmd.connected && cmd.positionMs > 0L) {
-                                exoPlayer.seekTo(cmd.positionMs)
+                            if (!cmd.connected) {
+                                exoPlayer.volume = newLevel.coerceIn(0f, 1f)
+                                if (cmd.positionMs > 0L) {
+                                    exoPlayer.seekTo(cmd.positionMs)
+                                }
                             }
                         } catch (_: Exception) {
                         }
                         state.copy(
                             pause = !cmd.connected,
                             position = PositionState(cmd.positionMs.coerceAtLeast(0L).milliseconds),
+                            level = newLevel,
                         )
                     }
                     is PlayerCommand.SyncFromCast -> {
@@ -1178,6 +1193,7 @@ class PlayerController(
                             state.copy(
                                 pause = !cmd.isPlaying,
                                 position = PositionState(cmd.positionMs.coerceAtLeast(0L).milliseconds),
+                                level = cmd.volume?.coerceIn(0f, 1f) ?: state.level,
                             )
                         }
                     }
