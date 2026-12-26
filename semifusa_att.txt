@@ -6,6 +6,16 @@
 - **Mais controle na playlist:** adicionados botão **Aleatório** no cabeçalho da playlist e botão para **remover músicas** individualmente dentro da playlist.
 
 ### Barra superior audiófila na faixa da câmera e proteção contra o recorte
-- **Espaço lateral da câmera aproveitado:** com os ícones do Android ocultos nativamente, a faixa superior da câmera agora exibe um **relógio minimalista** na fonte do app de um lado e, do outro, um **leitor estilo terminal** com cursor piscante (`_`) alternando automaticamente entre **selo de qualidade** (`HI-RES`/`LOSSLESS`), **codec ativo** e **perfil AutoEq ativo** do fone.
+- **Espaço lateral da câmera aproveitado:** com os ícones do Android ocultos nativamente, a faixa superior da câmera agora exibe um **relógio minimalista estilo terminal** (que apaga e redigita apenas na troca de minuto) de um lado e, do outro, um **leitor estilo terminal** com cursor piscante (`_`) alternando automaticamente entre **selo de qualidade** (`HI-RES`/`LOSSLESS`), **codec ativo** e **perfil AutoEq ativo** do fone.
 - **Alinhamento exato com o `DisplayCutout`:** o topo do **Home**, **Biblioteca**, **Fila**, **Player** e **Tour** ajusta automaticamente o recuo abaixo da bolha da câmera em qualquer dispositivo, evitando colisões com o recorte sem desperdiçar espaço em telas sem furo.
 - **Transição instantânea no Player em Capa Tela Cheia:** a barra superior desaparece e retorna imediatamente conforme o movimento do deslize ou toque ao entrar e sair do **Player** quando o estilo **Capa em tela cheia** está ativo (via `graphicsLayer`, 0 recomposições por frame).
+
+### Transmissão Wi-Fi local (Chromecast TV e Google Home) com interface própria na TV
+- **Botão de Cast na Biblioteca:** ícone dedicado ao lado do filtro de playlists para descobrir e conectar a dispositivos **Chromecast**, **Google TV** e **Google Home / Nest Audio** na mesma rede Wi-Fi, com servidor HTTP local embarcado (suporte a `Range`/seek e streaming direto sem perdas).
+- **Player 100% sincronizado:** ao conectar, o áudio local do celular pausa automaticamente e o **Player do Semifusa** (Play/Pause, barra de progresso/seek, Próxima/Anterior, troca de faixa, mini-player e **botões físicos de volume**) passa a controlar o Chromecast/Google Home em tempo real.
+- **Interface própria para Chromecast TV (60 FPS em GPU):** exibe a **capa do álbum em alta definição (até 1080×1080)** com fundo pré-desfocado leve, selo de codec/formato (`FLAC • Lossless Wi-Fi`), barra de progresso suave e **letras sincronizadas em fonte grande** (começando no topo e travando no centro conforme a música avança, inclusive buscando letras online automaticamente e enviando ao vivo para a TV), com transições suaves de capa (quando muda de álbum) e de letras ao trocar de faixa.
+
+### Notas e descrições de álbuns, navegação rápida e nova identidade visual
+- **Avaliação e descrição dos álbuns (com cache offline):** ao abrir um álbum, exibe nota da comunidade (**MusicBrainz**) e uma breve descrição obtida automaticamente via **Wikidata**, **Wikipédia**, **TheAudioDB** e **Deezer/iTunes** em um cartão semi-transparente (com leitor completo, links para Wikipédia/RYM e opção liga/desliga em **Configurações → Biblioteca** e no **Tour**).
+- **Toque no título da música no Player:** tocar no nome da faixa dentro do Player leva diretamente para o álbum correspondente na Biblioteca.
+- **Nova logo em pixel art:** identidade visual renovada aplicada no ícone do aplicativo, Tour, Sobre, widgets, site e README.

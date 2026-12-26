@@ -6,7 +6,7 @@
 
 _Cada nota, otimizada._
 
-Um reprodutor de música local audiófilo, rápido e extremamente otimizado para **Android** (`.apk`) — focado em velocidade, precisão sonora e leveza (~3,2 MB).
+Um reprodutor de música local audiófilo, rápido e extremamente otimizado para **Android** (`.apk`) — focado em velocidade, precisão sonora e leveza (~4,0 MB).
 
 ### Download e Instalação no Android
 
@@ -49,8 +49,15 @@ Esta versão para Android foi projetada e otimizada tanto para **smartphones con
 - **Cabeçalho Retrátil e Rolagem de Ponta a Ponta:** Ao rolar para baixo, a barra superior recolhe 1:1 com o dedo para dar ainda mais espaço às capas (que passam por trás da barra inferior flutuante), reaparecendo imediatamente ao rolar para cima.
 - **Destaque do Álbum em Reprodução:** Opções em **Configurações → Aparência** para destacar o álbum tocando com título colorido + barrinhas animadas e um **disco de vinil girando** atrás da capa física.
 - **Especificações e Tags ao Pressionar e Segurar a Capa:** Pressione e segure qualquer capa de álbum para abrir uma janela completa com formato, bits/kHz, bitrate, canais, tamanho em disco, resolução da capa, tags/metadados, proporção de letras embutidas e botões rápidos de **Reproduzir** e **Aleatório**.
-- **Fila Interativa (Drag & Drop) e Playlists `.m3u` Instantâneas:** Reordenação livre por arraste em $O(1)$ e criação/edição de playlists instantânea em memória com gravação assíncrona.
+- **Fila Interativa (Drag & Drop) e Playlists `.m3u` Instantâneas:** Reordenação livre por arraste em $O(1)$, edição completa de playlists (renomear, escolher capa personalizada entre as músicas da playlist salva no `#SEMIFUSA-COVER:`, remover faixas e botão Aleatório) e gravação assíncrona.
+- **Notas e Descrições de Álbuns com Cache Offline:** Ao abrir um álbum, consulta automaticamente **MusicBrainz**, **Wikidata**, **Wikipédia**, **TheAudioDB** e **Deezer/iTunes** para exibir avaliação e descrição em um cartão semi-transparente (ativável/desativável em **Configurações → Biblioteca** e no **Tour**).
+- **Navegação Rápida pelo Player:** Toque no título da música no Player para ir diretamente ao álbum na Biblioteca.
 - **Backup e Restauração (`.json`):** Dentro de **Configurações → Biblioteca**, exporte e importe todas as configurações do app junto com o histórico completo de estatísticas de audição (com opção de substituir ou mesclar sem duplicatas).
+
+### 📺 Transmissão Wi-Fi Local (Chromecast TV & Google Home)
+- **Streaming Direto Sem Perdas na Rede Local:** Toque no ícone de **Cast** no topo da Biblioteca (ao lado de Playlists) para descobrir e conectar a dispositivos **Chromecast**, **Google TV** e **Google Home / Nest Audio** via servidor HTTP local embarcado (com suporte a `Range`/seek e zero nuvem intermediária).
+- **Player 100% Sincronizado:** Ao conectar, o áudio do celular pausa automaticamente e todos os controles do Semifusa (Play/Pause, seek, Próxima/Anterior, troca de faixa, mini-player e **botões físicos de volume**) controlam o dispositivo Cast em tempo real.
+- **Interface Própria para Chromecast TV (60 FPS em GPU):** Tela widescreen dedicada exibindo **capa em alta resolução (até 1080×1080)** com fundo ambiente pré-desfocado leve, selo de codec/formato (`FLAC • Lossless Wi-Fi`), barra de progresso suave e **letras sincronizadas em fonte grande** (começando no topo e travando no centro conforme a música avança, inclusive buscando letras online automaticamente e enviando ao vivo para a TV), com transições suaves de capa (quando muda de álbum) e de letras ao trocar de faixa.
 
 ### 🎤 Letras Sincronizadas Multi-Provedor, Vínculo por ID e "Letras em Foco"
 - **Botões de Letra e Lab de Áudio no Player:** Bolhas dedicadas lado a lado dentro do Player (a bolha do Lab de Áudio se oculta automaticamente quando **Letras em Foco** está ativo).
@@ -95,7 +102,7 @@ Esta versão para Android foi projetada e otimizada tanto para **smartphones con
 
 - **Offline-first e Privacidade Total:** Sem contas, sem anúncios e sem telemetria. A rede é usada apenas quando solicitada para letras sincronizadas, busca de perfis AutoEq e verificação opcional de atualizações no GitHub Releases.
 - **Somente Leitura:** Sua coleção de músicas é acessada de forma não destrutiva, sem modificar tags ou arquivos originais.
-- **Leveza Extrema:** Zero frameworks de rede/JSON pesados; o APK universal final mantém-se em torno de **~3,2 MB**.
+- **Leveza Extrema:** Zero frameworks de rede/JSON pesados; o APK universal final mantém-se em torno de **~4,0 MB**.
 
 ---
 

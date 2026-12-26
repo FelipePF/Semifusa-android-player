@@ -637,6 +637,8 @@
     <string name="onboarding_tip_lyrics_desc">Tocca il pulsante del testo nel Riproduttore per seguire le righe sincronizzate o cercare su fonti open source.</string>
     <string name="onboarding_tip_extras_title">Modalità Flex pieghevole, widget e backup</string>
     <string name="onboarding_tip_extras_desc">Layout automatico a 4 quadranti sui pieghevoli, pop-up e widget personalizzabili e backup completo in JSON di impostazioni e statistiche.</string>
+    <string name="onboarding_tip_cast_title">Trasmissione Wi-Fi locale (Chromecast e Google Home)</string>
+    <string name="onboarding_tip_cast_desc">Tocca l\'icona Cast nella Libreria per trasmettere audio lossless su Chromecast e Google Home — con interfaccia TV dedicata con copertina HD, codec, testi sincronizzati e controllo completo dal lettore.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Carattere geometrico moderno con proporzioni tecniche nitide (predefinito)</string>
     <string name="font_silkscreen">Silkscreen</string>

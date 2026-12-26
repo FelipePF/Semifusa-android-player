@@ -624,6 +624,8 @@
     <string name="onboarding_tip_lyrics_desc">Tippen Sie im Player auf die Songtext-Schaltfläche, um Zeilen live mitzuverfolgen oder offene Quellen zu durchsuchen.</string>
     <string name="onboarding_tip_extras_title">Faltbarer Flex-Modus, Widgets &amp; Backup</string>
     <string name="onboarding_tip_extras_desc">Automatisches 4-Quadranten-Layout auf Foldables, anpassbare Pop-ups/Widgets sowie vollständiges JSON-Backup für Einstellungen und Statistiken.</string>
+    <string name="onboarding_tip_cast_title">Lokales WLAN-Casting (Chromecast &amp; Google Home)</string>
+    <string name="onboarding_tip_cast_desc">Tippe in der Bibliothek auf das Cast-Symbol, um verlustfreies Audio an Chromecast-TVs und Google Home zu streamen — mit eigener TV-Oberfläche für HD-Cover, Codec, synchronisierte Songtexte und volle Steuerung.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Moderne geometrische Sans-Serif mit klaren technischen Proportionen (Standard)</string>
     <string name="font_silkscreen">Silkscreen</string>

@@ -627,6 +627,8 @@
     <string name="onboarding_tip_lyrics_desc">Dodirnite gumb za tekst u Playeru kako biste pratili sinkronizirane stihove ili pretraživali na otvorenim izvorima.</string>
     <string name="onboarding_tip_extras_title">Flex način za preklopne uređaje, widgeti i kopije</string>
     <string name="onboarding_tip_extras_desc">Automatski raspored u 4 kvadranta na preklopnim uređajima, prilagodljivi pop-upovi/widgeti i potpuna JSON sigurnosna kopija postavki i statistike.</string>
+    <string name="onboarding_tip_cast_title">Lokalni Wi-Fi Cast (Chromecast i Google Home)</string>
+    <string name="onboarding_tip_cast_desc">Dodirnite ikonu Cast u Biblioteci za prijenos zvuka bez gubitaka na Chromecast TV i Google Home — uz vlastito TV sučelje s HD omotom, kodekom, sinkroniziranim tekstovima i potpunom kontrolom.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Moderno geometrijsko pismo jasnih tehničkih proporcija (zadano)</string>
     <string name="font_silkscreen">Silkscreen</string>

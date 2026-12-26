@@ -624,6 +624,8 @@
     <string name="onboarding_tip_lyrics_desc">Appuyez sur le bouton Paroles dans le Lecteur pour suivre les lignes synchronisées ou rechercher parmi les sources ouvertes.</string>
     <string name="onboarding_tip_extras_title">Mode Flex pliable, Widgets &amp; Sauvegarde</string>
     <string name="onboarding_tip_extras_desc">Mise en page automatique en 4 quadrants sur écrans pliables, pop-ups/widgets personnalisables et sauvegarde complète des paramètres et statistiques en JSON.</string>
+    <string name="onboarding_tip_cast_title">Diffusion Wi-Fi locale (Chromecast &amp; Google Home)</string>
+    <string name="onboarding_tip_cast_desc">Appuyez sur l\'icône Cast dans la Bibliothèque pour diffuser votre audio sans perte vers Chromecast et Google Home — avec un écran TV dédié affichant pochette HD, codec, paroles synchronisées et contrôle total.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Police géométrique moderne aux proportions techniques nettes (par défaut)</string>
     <string name="font_silkscreen">Silkscreen</string>

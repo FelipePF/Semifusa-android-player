@@ -636,6 +636,8 @@
     <string name="onboarding_tip_lyrics_desc">Toca el botón de letras en el Reproductor para seguir cada línea sincronizada o buscar en proveedores abiertos.</string>
     <string name="onboarding_tip_extras_title">Modo Flex plegable, widgets y copias</string>
     <string name="onboarding_tip_extras_desc">Diseño automático de 4 cuadrantes en plegables, pop-ups y widgets personalizables, y copia completa en JSON de ajustes y estadísticas.</string>
+    <string name="onboarding_tip_cast_title">Transmisión Wi-Fi local (Chromecast y Google Home)</string>
+    <string name="onboarding_tip_cast_desc">Toca el icono de Cast en la Biblioteca para transmitir audio sin pérdidas a Chromecast y Google Home, con una pantalla propia para TV que muestra carátula HD, códec, letras sincronizadas y control total desde el reproductor.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Fuente geométrica moderna con proporciones técnicas nítidas (predeterminada)</string>
     <string name="font_silkscreen">Silkscreen</string>

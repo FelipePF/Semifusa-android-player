@@ -627,6 +627,8 @@
     <string name="onboarding_tip_lyrics_desc">Нажмите кнопку текста в Плеере, чтобы следить за строками в реальном времени или искать в открытых источниках.</string>
     <string name="onboarding_tip_extras_title">Режим Flex для складных экранов, виджеты и бэкап</string>
     <string name="onboarding_tip_extras_desc">Автоматическая 4-квадрантная раскладка на складных устройствах, настраиваемые pop-up/виджеты и полная JSON-копия настроек и статистики.</string>
+    <string name="onboarding_tip_cast_title">Локальный Wi-Fi Cast (Chromecast и Google Home)</string>
+    <string name="onboarding_tip_cast_desc">Нажмите значок Cast в Библиотеке для трансляции lossless-аудио на Chromecast и Google Home — с фирменным экраном для ТВ с HD-обложкой, кодеком, синхронными текстами и полным управлением.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Современный геометрический гротеск с чёткими пропорциями (по умолчанию)</string>
     <string name="font_silkscreen">Silkscreen</string>

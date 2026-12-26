@@ -1528,6 +1528,11 @@ private fun AppTourStepPage() {
             stringResource(Res.string.onboarding_tip_lyrics_desc),
         ),
         Triple(
+            Icons.Default.Cast,
+            stringResource(Res.string.onboarding_tip_cast_title),
+            stringResource(Res.string.onboarding_tip_cast_desc),
+        ),
+        Triple(
             Icons.Default.DevicesFold,
             stringResource(Res.string.onboarding_tip_extras_title),
             stringResource(Res.string.onboarding_tip_extras_desc),
@@ -1540,6 +1545,7 @@ private fun AppTourStepPage() {
         MaterialTheme.colorScheme.tertiary,
         MaterialTheme.colorScheme.primary,
         MaterialTheme.colorScheme.secondary,
+        MaterialTheme.colorScheme.tertiary,
     )
 
     Column(

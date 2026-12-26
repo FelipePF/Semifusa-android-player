@@ -642,6 +642,8 @@
     <string name="onboarding_tip_lyrics_desc">Toque no botão de letras no player para acompanhar linha por linha ou buscar manualmente em fontes abertas.</string>
     <string name="onboarding_tip_extras_title">Modo Dobrável, Widgets e Backup</string>
     <string name="onboarding_tip_extras_desc">Layout 4 quadrantes automático em dobráveis, pop-ups/widgets personalizáveis e backup completo em JSON.</string>
+    <string name="onboarding_tip_cast_title">Transmissão na rede local (Chromecast e Google Home)</string>
+    <string name="onboarding_tip_cast_desc">Toque no ícone de Cast na Biblioteca para transmitir suas músicas sem perdas para Chromecast e Google Home — com interface própria na TV exibindo capa em alta definição, codec, letras sincronizadas e controle total pelo player.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Fonte geométrica moderna com proporções técnicas nítidas (padrão do app)</string>
     <string name="font_silkscreen">Silkscreen</string>

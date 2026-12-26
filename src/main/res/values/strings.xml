@@ -643,6 +643,8 @@
     <string name="onboarding_tip_lyrics_desc">Tap the lyrics button in the Player to follow synchronized lines or search across open-source providers.</string>
     <string name="onboarding_tip_extras_title">Foldable Flex Mode, Widgets &amp; Backup</string>
     <string name="onboarding_tip_extras_desc">Automatic 4-quadrant layout on foldables, customizable pop-ups/widgets, and full JSON settings + stats backup.</string>
+    <string name="onboarding_tip_cast_title">Local Wi-Fi Cast (Chromecast &amp; Google Home)</string>
+    <string name="onboarding_tip_cast_desc">Tap the Cast icon in the Library to stream lossless audio to Chromecast TVs and Google Home — with a custom TV screen showing HD cover art, codec, synced lyrics, and full remote control.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Modern geometric sans-serif with crisp technical proportions (default)</string>
     <string name="font_silkscreen">Silkscreen</string>

@@ -642,6 +642,8 @@ val Res.string.onboarding_tip_lyrics_title get() = R.string.onboarding_tip_lyric
 val Res.string.onboarding_tip_lyrics_desc get() = R.string.onboarding_tip_lyrics_desc
 val Res.string.onboarding_tip_extras_title get() = R.string.onboarding_tip_extras_title
 val Res.string.onboarding_tip_extras_desc get() = R.string.onboarding_tip_extras_desc
+val Res.string.onboarding_tip_cast_title get() = R.string.onboarding_tip_cast_title
+val Res.string.onboarding_tip_cast_desc get() = R.string.onboarding_tip_cast_desc
 
 val Res.string.main_menu_home get() = R.string.main_menu_home
 val Res.string.home_greeting_morning get() = R.string.home_greeting_morning
