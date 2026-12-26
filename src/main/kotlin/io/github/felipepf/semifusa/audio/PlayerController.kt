@@ -5,12 +5,16 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioAttributes as AndroidAudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.view.KeyEvent
@@ -94,7 +98,15 @@ class PlayerController(
     private var gapJob: Job? = null
     private var fadeInJob: Job? = null
     private var transitionMonitorJob: Job? = null
+    private var duckRampJob: Job? = null
+    private var duckRestoreDebounceJob: Job? = null
     private var fadeFactor: Float = 1f
+    private var duckFactor: Float = 1f
+    private var focusDucked: Boolean = false
+    private var isPermanentFocusLoss: Boolean = false
+    private var otherPlaybackActive: Boolean = false
+    private var hasLocalAudioFocus: Boolean = false
+    private var audioFocusRequest: AudioFocusRequest? = null
     private var headsetTapCount: Int = 0
     private var lastMetadataSongKey: SongKey? = null
     private var headsetTapJob: Job? = null
@@ -106,6 +118,199 @@ class PlayerController(
     @Volatile
     private var lastMediaSessionPauseWallMs: Long = 0L
     private var lastNonZeroLevel: Float = 1f
+
+    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        coroutineScope.launch(Dispatchers.Main.immediate) {
+            if (CastPlaybackManager.isConnected) {
+                resetDuckingImmediate()
+                return@launch
+            }
+            when (focusChange) {
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                    focusDucked = true
+                    isPermanentFocusLoss = false
+                    updateSmartDuckingState()
+                }
+                AudioManager.AUDIOFOCUS_LOSS -> {
+                    focusDucked = true
+                    isPermanentFocusLoss = true
+                    hasLocalAudioFocus = false
+                    updateSmartDuckingState()
+                }
+                AudioManager.AUDIOFOCUS_GAIN,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK -> {
+                    focusDucked = false
+                    isPermanentFocusLoss = false
+                    hasLocalAudioFocus = true
+                    updateSmartDuckingState()
+                }
+            }
+        }
+    }
+
+    private val audioPlaybackCallback = object : AudioManager.AudioPlaybackCallback() {
+        override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+            coroutineScope.launch(Dispatchers.Main.immediate) {
+                if (CastPlaybackManager.isConnected || observableState.pause || observableState.currentlyPlaying == null) {
+                    otherPlaybackActive = false
+                    if (CastPlaybackManager.isConnected) resetDuckingImmediate()
+                    return@launch
+                }
+                val list = configs.orEmpty()
+                var relevantMediaCount = 0
+                var hasNonMusicInterrupt = false
+                for (cfg in list) {
+                    val attrs = try { cfg.audioAttributes } catch (_: Throwable) { null } ?: continue
+                    when (attrs.usage) {
+                        AndroidAudioAttributes.USAGE_UNKNOWN,
+                        AndroidAudioAttributes.USAGE_ASSISTANCE_SONIFICATION -> Unit // ignore UI clicks
+                        AndroidAudioAttributes.USAGE_VOICE_COMMUNICATION,
+                        AndroidAudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING,
+                        AndroidAudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE,
+                        AndroidAudioAttributes.USAGE_ASSISTANT,
+                        AndroidAudioAttributes.USAGE_ALARM,
+                        AndroidAudioAttributes.USAGE_NOTIFICATION_RINGTONE -> {
+                            hasNonMusicInterrupt = true
+                            relevantMediaCount++
+                        }
+                        else -> {
+                            relevantMediaCount++
+                        }
+                    }
+                }
+                // While Semifusa plays locally, our own ExoPlayer accounts for 1 USAGE_MEDIA entry.
+                val anotherAppPlaying = hasNonMusicInterrupt || relevantMediaCount >= 2
+                otherPlaybackActive = anotherAppPlaying
+                if (!anotherAppPlaying && isPermanentFocusLoss) {
+                    // Other app (e.g., YouTube / WhatsApp video) stopped playing: recover even if
+                    // Android did not re-deliver AUDIOFOCUS_GAIN after a permanent focus loss.
+                    focusDucked = false
+                    isPermanentFocusLoss = false
+                }
+                updateSmartDuckingState()
+            }
+        }
+    }
+
+    private fun applyEffectiveLocalVolume(level: Float = observableState.level) {
+        try {
+            exoPlayer.volume = (level * fadeFactor * duckFactor).coerceIn(0f, 1f)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun requestLocalAudioFocus() {
+        if (CastPlaybackManager.isConnected || hasLocalAudioFocus) return
+        val am = AppContextHolder.appContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val req = audioFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(
+                AndroidAudioAttributes.Builder()
+                    .setUsage(AndroidAudioAttributes.USAGE_MEDIA)
+                    .setContentType(AndroidAudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            .setAcceptsDelayedFocusGain(true)
+            .setWillPauseWhenDucked(false)
+            .setOnAudioFocusChangeListener(audioFocusChangeListener, Handler(Looper.getMainLooper()))
+            .build()
+            .also { audioFocusRequest = it }
+        try {
+            val res = am.requestAudioFocus(req)
+            hasLocalAudioFocus = (res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun abandonLocalAudioFocus() {
+        val am = AppContextHolder.appContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        val req = audioFocusRequest ?: return
+        try {
+            am.abandonAudioFocusRequest(req)
+        } catch (_: Throwable) {
+        }
+        hasLocalAudioFocus = false
+    }
+
+    private fun resetDuckingImmediate() {
+        duckRestoreDebounceJob?.cancel()
+        duckRestoreDebounceJob = null
+        duckRampJob?.cancel()
+        duckRampJob = null
+        focusDucked = false
+        isPermanentFocusLoss = false
+        otherPlaybackActive = false
+        if (duckFactor != 1f) {
+            duckFactor = 1f
+            applyEffectiveLocalVolume()
+        }
+    }
+
+    private fun updateSmartDuckingState() {
+        if (CastPlaybackManager.isConnected) {
+            resetDuckingImmediate()
+            return
+        }
+        val shouldDuck = (focusDucked || otherPlaybackActive) && !observableState.pause && observableState.currentlyPlaying != null
+        if (shouldDuck) {
+            duckRestoreDebounceJob?.cancel()
+            duckRestoreDebounceJob = null
+            animateDuckFactor(target = 0.14f, durationMs = 200L)
+        } else {
+            if (duckFactor >= 0.999f && duckRampJob == null) return
+            duckRestoreDebounceJob?.cancel()
+            duckRestoreDebounceJob = coroutineScope.launch(Dispatchers.Main.immediate) {
+                delay(450L)
+                if (!CastPlaybackManager.isConnected && !focusDucked && !otherPlaybackActive) {
+                    if (!observableState.pause && observableState.currentlyPlaying != null) {
+                        requestLocalAudioFocus()
+                    }
+                    animateDuckFactor(target = 1f, durationMs = 550L)
+                }
+                duckRestoreDebounceJob = null
+            }
+        }
+    }
+
+    private fun animateDuckFactor(target: Float, durationMs: Long) {
+        val clampedTarget = target.coerceIn(0.05f, 1f)
+        if (kotlin.math.abs(duckFactor - clampedTarget) < 0.005f) {
+            duckFactor = clampedTarget
+            applyEffectiveLocalVolume()
+            return
+        }
+        duckRampJob?.cancel()
+        val startVal = duckFactor
+        duckRampJob = coroutineScope.launch(Dispatchers.Main.immediate) {
+            val startNs = System.nanoTime()
+            val durNs = durationMs.coerceAtLeast(40L) * 1_000_000.0
+            while (isActive) {
+                val p = ((System.nanoTime() - startNs).coerceAtLeast(0L) / durNs).toFloat().coerceIn(0f, 1f)
+                // Smooth ease-out curve
+                val eased = 1f - (1f - p) * (1f - p)
+                duckFactor = startVal + (clampedTarget - startVal) * eased
+                applyEffectiveLocalVolume()
+                if (p >= 1f) break
+                delay(16L)
+            }
+            duckFactor = clampedTarget
+            applyEffectiveLocalVolume()
+            duckRampJob = null
+        }
+    }
+
+    private fun syncLocalAudioFocusState(state: State) {
+        val playingLocally = !CastPlaybackManager.isConnected && !state.pause && state.currentlyPlaying != null
+        if (playingLocally) {
+            requestLocalAudioFocus()
+        } else {
+            abandonLocalAudioFocus()
+            if (CastPlaybackManager.isConnected) {
+                resetDuckingImmediate()
+            }
+        }
+    }
 
     private val becomingNoisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -714,19 +919,13 @@ class PlayerController(
         fadeInJob?.cancel()
         fadeInJob = null
         fadeFactor = 1f
-        try {
-            exoPlayer.volume = level.coerceIn(0f, 1f)
-        } catch (_: Exception) {
-        }
+        applyEffectiveLocalVolume(level)
     }
 
     private fun startFadeIn(durationMs: Long) {
         fadeInJob?.cancel()
         fadeFactor = 0f
-        try {
-            exoPlayer.volume = 0f
-        } catch (_: Exception) {
-        }
+        applyEffectiveLocalVolume()
         fadeInJob = coroutineScope.launch(Dispatchers.Main.immediate) {
             // Wait until ExoPlayer actually starts rendering audio before ramping from 0 dB
             val waitStartNs = System.nanoTime()
@@ -745,18 +944,12 @@ class PlayerController(
                 val elapsedNs = (System.nanoTime() - startNs).coerceAtLeast(0L)
                 val progress = (elapsedNs / durationNs).toFloat().coerceIn(0f, 1f)
                 fadeFactor = perceptualFadeGain(progress)
-                try {
-                    exoPlayer.volume = (observableState.level * fadeFactor).coerceIn(0f, 1f)
-                } catch (_: Exception) {
-                }
+                applyEffectiveLocalVolume()
                 if (progress >= 1f) break
                 delay(10L)
             }
             fadeFactor = 1f
-            try {
-                exoPlayer.volume = observableState.level.coerceIn(0f, 1f)
-            } catch (_: Exception) {
-            }
+            applyEffectiveLocalVolume()
             fadeInJob = null
         }
     }
@@ -815,18 +1008,12 @@ class PlayerController(
                     fadeInJob = null
                     val remainingFraction = (remainingMs.toFloat() / transitionMs.toFloat()).coerceIn(0f, 1f)
                     fadeFactor = perceptualFadeGain(remainingFraction)
-                    try {
-                        exoPlayer.volume = (observableState.level * fadeFactor).coerceIn(0f, 1f)
-                    } catch (_: Exception) {
-                    }
+                    applyEffectiveLocalVolume()
                     delay(20L)
                 } else {
                     if (fadeInJob == null && fadeFactor < 1f) {
                         fadeFactor = 1f
-                        try {
-                            exoPlayer.volume = observableState.level.coerceIn(0f, 1f)
-                        } catch (_: Exception) {
-                        }
+                        applyEffectiveLocalVolume()
                     }
                     val waitMs = if (durationMs > 0 && remainingMs > transitionMs + 250L) {
                         (remainingMs - transitionMs - 150L).coerceIn(60L, 2500L)
@@ -1039,6 +1226,8 @@ class PlayerController(
                     IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
                     ContextCompat.RECEIVER_EXPORTED,
                 )
+                val am = ctx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                am?.registerAudioPlaybackCallback(audioPlaybackCallback, Handler(Looper.getMainLooper()))
             }
         } catch (_: Throwable) {
         }
@@ -1146,16 +1335,16 @@ class PlayerController(
                         if (CastPlaybackManager.isConnected) {
                             CastPlaybackManager.setVolume(lvl)
                         } else {
-                            try {
-                                exoPlayer.volume = (lvl * fadeFactor).coerceIn(0f, 1f)
-                            } catch (_: Exception) {
-                                logger.warn { "ExoPlayer failed to set volume" }
-                            }
+                            applyEffectiveLocalVolume(lvl)
                         }
                         state.copy(level = lvl)
                     }
                     is PlayerCommand.CastModeChanged -> {
                         cancelFadesAndRestoreVolume(state.level)
+                        if (cmd.connected) {
+                            abandonLocalAudioFocus()
+                            resetDuckingImmediate()
+                        }
                         val newLevel = if (cmd.connected) {
                             if (savedLocalLevelBeforeCast == null) {
                                 savedLocalLevelBeforeCast = state.level
@@ -1169,7 +1358,7 @@ class PlayerController(
                         try {
                             exoPlayer.pause()
                             if (!cmd.connected) {
-                                exoPlayer.volume = newLevel.coerceIn(0f, 1f)
+                                applyEffectiveLocalVolume(newLevel)
                                 if (cmd.positionMs > 0L) {
                                     exoPlayer.seekTo(cmd.positionMs)
                                 }
@@ -1266,7 +1455,7 @@ class PlayerController(
                                             state.level
                                         }
                                         try {
-                                            exoPlayer.volume = (targetLevel * fadeFactor).coerceIn(0f, 1f)
+                                            applyEffectiveLocalVolume(targetLevel)
                                             if (recentlyPausedByAvrcp) {
                                                 exoPlayer.play()
                                             }
@@ -1302,10 +1491,7 @@ class PlayerController(
                             val updatedState = if (restoredLevel != null) {
                                 savedLevelBeforeDisconnectDrop = null
                                 val lvl = restoredLevel.coerceIn(0f, 1f)
-                                try {
-                                    exoPlayer.volume = (lvl * fadeFactor).coerceIn(0f, 1f)
-                                } catch (_: Exception) {
-                                }
+                                applyEffectiveLocalVolume(lvl)
                                 state.copy(level = lvl)
                             } else {
                                 state
@@ -1424,6 +1610,7 @@ class PlayerController(
                     }
                 }
                 observableState = state
+                syncLocalAudioFocusState(state)
                 updateTransitionMonitor(state)
                 if (cmd !is PlayerCommand.FlushStats) {
                     syncListeningStatsState(
