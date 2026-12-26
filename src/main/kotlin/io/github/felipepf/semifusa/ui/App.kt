@@ -329,8 +329,12 @@ fun App(
                                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier
                                             .align(Alignment.TopEnd)
-                                            .statusBarsPadding()
-                                            .padding(top = 12.dp, end = 12.dp),
+                                            .windowInsetsPadding(
+                                                WindowInsets.statusBars
+                                                    .union(WindowInsets.displayCutout)
+                                                    .only(WindowInsetsSides.Top)
+                                            )
+                                            .padding(top = 8.dp, end = 12.dp),
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.GridView,
@@ -338,6 +342,25 @@ fun App(
                                         )
                                     }
                                 }
+                                val albumCoverStyle by Preferences.albumCoverStyle.state
+                                val isFullCover = albumCoverStyle == io.github.felipepf.semifusa.utils.AlbumCoverStyle.FULL
+                                val playerPageIndex = remember(pagerPanels) { pagerPanels.indexOf(PLAYER) }
+                                CameraCutoutStatusBar(
+                                    player = player,
+                                    accentColor = mainImage?.colorPalette?.firstOrNull() ?: MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .align(Alignment.TopCenter)
+                                        .graphicsLayer {
+                                            alpha = if (!isFullCover || large || playerPageIndex < 0) {
+                                                1f
+                                            } else {
+                                                val pagePos = pagerState.currentPage + pagerState.currentPageOffsetFraction
+                                                val distFromPlayer = kotlin.math.abs(pagePos - playerPageIndex.toFloat())
+                                                // Vanishes/returns immediately during the swipe (0 at Player, 1 by 45% away)
+                                                ((distFromPlayer - 0.10f) / 0.35f).coerceIn(0f, 1f)
+                                            }
+                                        },
+                                )
                             }
                         }
                     }
@@ -954,7 +977,13 @@ private fun PanelContent(
                         showToolbar = showToolbar,
                         openSettings = openSettings,
                         closeApp = closeApp,
-                        modifier = Modifier.statusBarsPadding().padding(top = 6.dp),
+                        modifier = Modifier
+                            .windowInsetsPadding(
+                                WindowInsets.statusBars
+                                    .union(WindowInsets.displayCutout)
+                                    .only(WindowInsetsSides.Top)
+                            )
+                            .padding(top = 4.dp),
                     )
                 }
             }

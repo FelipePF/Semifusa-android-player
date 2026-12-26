@@ -20,10 +20,12 @@ data class UserPlaylist(
     val file: Path,
     val songFilePaths: List<String>,
     val songPathSet: Set<String> = songFilePaths.toHashSet(),
+    val coverSongPath: String? = null,
 )
 
 object PlaylistManager {
 
+    private const val COVER_HEADER_PREFIX = "#SEMIFUSA-COVER:"
     private val UNSAFE_FILENAME_REGEX = Regex("""[\\/:*?"<>|]""")
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,6 +54,18 @@ object PlaylistManager {
         return dir
     }
 
+    private fun serializeM3u(songPaths: List<String>, coverSongPath: String?): String {
+        val sb = StringBuilder(64 + songPaths.size * 64)
+        sb.append("#EXTM3U\n")
+        if (!coverSongPath.isNullOrBlank()) {
+            sb.append(COVER_HEADER_PREFIX).append(coverSongPath).append('\n')
+        }
+        for (p in songPaths) {
+            sb.append(p).append('\n')
+        }
+        return sb.toString()
+    }
+
     fun loadPlaylists() {
         try {
             val dir = getPlaylistsDir()
@@ -60,14 +74,25 @@ object PlaylistManager {
             } ?: emptyArray()
 
             val list = m3uFiles.map { file ->
-                val songPaths = file.useLines { lines ->
-                    lines.filter { it.isNotBlank() && !it.startsWith('#') }.toList()
+                var coverPath: String? = null
+                val songPaths = ArrayList<String>()
+                file.useLines { lines ->
+                    for (raw in lines) {
+                        val line = raw.trim()
+                        if (line.isEmpty()) continue
+                        if (line.startsWith(COVER_HEADER_PREFIX)) {
+                            coverPath = line.removePrefix(COVER_HEADER_PREFIX).trim().takeIf { it.isNotEmpty() }
+                        } else if (!line.startsWith('#')) {
+                            songPaths.add(line)
+                        }
+                    }
                 }
                 UserPlaylist(
                     name = file.nameWithoutExtension,
                     file = file.toPath(),
                     songFilePaths = songPaths,
                     songPathSet = songPaths.toHashSet(),
+                    coverSongPath = coverPath,
                 )
             }.sortedBy { it.name.lowercase() }
 
@@ -130,13 +155,10 @@ object PlaylistManager {
                         file = filePath,
                         songFilePaths = paths,
                         songPathSet = paths.toHashSet(),
+                        coverSongPath = null,
                     )
                     _playlists.value = (current + result).sortedBy { it.name.lowercase() }
-                    writeFullContent = if (initialSongPath != null) {
-                        "#EXTM3U\n$initialSongPath\n"
-                    } else {
-                        "#EXTM3U\n"
-                    }
+                    writeFullContent = serializeM3u(paths, null)
                 }
             }
 
@@ -160,6 +182,70 @@ object PlaylistManager {
             }
 
             result
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Renames a playlist and/or updates its custom cover song path atomically in memory,
+     * persisting asynchronously to disk. Returns the updated playlist (or null if name is blank
+     * or collides with another existing playlist).
+     */
+    fun updatePlaylist(
+        playlist: UserPlaylist,
+        newName: String,
+        coverSongPath: String?,
+    ): UserPlaylist? {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty()) return null
+        return try {
+            val dir = getPlaylistsDir()
+            val safeName = trimmed.replace(UNSAFE_FILENAME_REGEX, "_")
+            val newFile = File(dir, "$safeName.m3u")
+            val newPath = newFile.toPath()
+            val oldFile = playlist.file.toFile()
+            val normalizedCover = coverSongPath?.trim()?.takeIf { it.isNotEmpty() }
+
+            var updatedPlaylist: UserPlaylist? = null
+            var serialized: String? = null
+
+            synchronized(stateLock) {
+                val current = _playlists.value
+                val index = current.indexOfFirst { it.file == playlist.file }
+                if (index < 0) return null
+
+                // Prevent overwriting a different playlist with the same filename
+                val collision = current.any { it.file == newPath && it.file != playlist.file }
+                if (collision) return null
+
+                val target = current[index]
+                val updated = target.copy(
+                    name = newFile.nameWithoutExtension,
+                    file = newPath,
+                    coverSongPath = normalizedCover,
+                )
+                val updatedList = current.toMutableList()
+                updatedList[index] = updated
+                _playlists.value = updatedList.sortedBy { it.name.lowercase() }
+                updatedPlaylist = updated
+                serialized = serializeM3u(updated.songFilePaths, updated.coverSongPath)
+            }
+
+            val content = serialized ?: return updatedPlaylist
+            ioScope.launch {
+                try {
+                    val tmp = File(dir, "$safeName.m3u.tmp")
+                    tmp.writeText(content)
+                    tmp.renameTo(newFile)
+                    if (oldFile.absolutePath != newFile.absolutePath && oldFile.exists()) {
+                        oldFile.delete()
+                    }
+                } catch (_: Exception) {
+                }
+            }
+
+            updatedPlaylist
         } catch (_: Exception) {
             null
         }
@@ -196,12 +282,54 @@ object PlaylistManager {
                 ioScope.launch {
                     try {
                         if (!file.exists()) {
-                            file.writeText("#EXTM3U\n$songPath\n")
+                            file.writeText(serializeM3u(listOf(songPath), playlist.coverSongPath))
                         } else {
                             file.appendText("$songPath\n")
                         }
                     } catch (_: Exception) {
                     }
+                }
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun removeSongFromPlaylist(playlist: UserPlaylist, song: Song): Boolean {
+        return try {
+            val songPath = song.file.toString()
+            var serialized: String? = null
+
+            synchronized(stateLock) {
+                val current = _playlists.value
+                val index = current.indexOfFirst { it.file == playlist.file }
+                if (index < 0) return false
+                val target = current[index]
+                if (songPath !in target.songPathSet) return false
+
+                val updatedPaths = target.songFilePaths.filterNot { it == songPath }
+                val updatedSet = HashSet<String>(target.songPathSet).apply { remove(songPath) }
+                val updatedCover = if (target.coverSongPath == songPath) null else target.coverSongPath
+                val updated = target.copy(
+                    songFilePaths = updatedPaths,
+                    songPathSet = updatedSet,
+                    coverSongPath = updatedCover,
+                )
+                val updatedList = current.toMutableList()
+                updatedList[index] = updated
+                _playlists.value = updatedList
+                serialized = serializeM3u(updatedPaths, updatedCover)
+            }
+
+            val content = serialized ?: return false
+            val file = playlist.file.toFile()
+            ioScope.launch {
+                try {
+                    val tmp = File(file.parentFile, "${file.name}.tmp")
+                    tmp.writeText(content)
+                    tmp.renameTo(file)
+                } catch (_: Exception) {
                 }
             }
             true

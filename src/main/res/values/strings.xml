@@ -702,4 +702,11 @@
     <string name="onboarding_profile_eq_desc">Search over 5,000 Bluetooth, Over-ear &amp; IEM profiles on AutoEq — auto-linked to your connected headphone.</string>
     <string name="onboarding_profile_autoeq_btn">Search my headphone (AutoEq)</string>
     <string name="onboarding_profile_quick_presets">Or choose a quick preset</string>
+    <string name="edit_playlist">Edit playlist</string>
+    <string name="playlist_choose_cover">Playlist cover</string>
+    <string name="playlist_cover_auto">Auto</string>
+    <string name="playlist_cover_empty_hint">Add songs with album art to choose a custom cover.</string>
+    <string name="playlist_remove_song">Remove from playlist</string>
+    <string name="playlist_name_exists">A playlist with this name already exists</string>
+    <string name="playlist_save">Save</string>
 </resources>

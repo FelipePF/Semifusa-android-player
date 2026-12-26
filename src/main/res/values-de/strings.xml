@@ -683,4 +683,11 @@
     <string name="onboarding_profile_eq_desc">Durchsuche über 5.000 Bluetooth-Kopfhörer &amp; IEMs auf AutoEq — automatisch mit deinem Kopfhörer verknüpft.</string>
     <string name="onboarding_profile_autoeq_btn">Meinen Kopfhörer suchen (AutoEq)</string>
     <string name="onboarding_profile_quick_presets">Oder ein Schnellprofil wählen</string>
+    <string name="edit_playlist">Playlist bearbeiten</string>
+    <string name="playlist_choose_cover">Playlist-Cover</string>
+    <string name="playlist_cover_auto">Automatisch</string>
+    <string name="playlist_cover_empty_hint">Füge Titel mit Cover hinzu, um ein eigenes Cover auszuwählen.</string>
+    <string name="playlist_remove_song">Aus Playlist entfernen</string>
+    <string name="playlist_name_exists">Eine Playlist mit diesem Namen existiert bereits</string>
+    <string name="playlist_save">Speichern</string>
 </resources>

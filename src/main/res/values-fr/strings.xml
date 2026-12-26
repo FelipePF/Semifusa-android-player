@@ -683,4 +683,11 @@
     <string name="onboarding_profile_eq_desc">Recherchez parmi plus de 5 000 casques Bluetooth et IEM sur AutoEq — lié automatiquement à votre casque.</string>
     <string name="onboarding_profile_autoeq_btn">Rechercher mon casque (AutoEq)</string>
     <string name="onboarding_profile_quick_presets">Ou choisissez un préréglage rapide</string>
+    <string name="edit_playlist">Modifier la playlist</string>
+    <string name="playlist_choose_cover">Pochette de la playlist</string>
+    <string name="playlist_cover_auto">Automatique</string>
+    <string name="playlist_cover_empty_hint">Ajoutez des titres avec pochette pour choisir une pochette personnalisée.</string>
+    <string name="playlist_remove_song">Retirer de la playlist</string>
+    <string name="playlist_name_exists">Une playlist portant ce nom existe déjà</string>
+    <string name="playlist_save">Enregistrer</string>
 </resources>

@@ -695,4 +695,11 @@
     <string name="onboarding_profile_eq_desc">Busca entre más de 5.000 auriculares Bluetooth e IEMs en AutoEq — se vincula automáticamente a tu auricular.</string>
     <string name="onboarding_profile_autoeq_btn">Buscar mis auriculares (AutoEq)</string>
     <string name="onboarding_profile_quick_presets">O elige un perfil rápido</string>
+    <string name="edit_playlist">Editar playlist</string>
+    <string name="playlist_choose_cover">Portada de la playlist</string>
+    <string name="playlist_cover_auto">Automática</string>
+    <string name="playlist_cover_empty_hint">Añade canciones con portada para elegir una portada personalizada.</string>
+    <string name="playlist_remove_song">Quitar de la playlist</string>
+    <string name="playlist_name_exists">Ya existe una playlist con ese nombre</string>
+    <string name="playlist_save">Guardar</string>
 </resources>

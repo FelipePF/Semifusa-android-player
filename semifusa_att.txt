@@ -1,29 +1,11 @@
 ## Novidades e Melhorias
 
-### Nova aba Home, saudação estilo Terminal e Frases Diárias
-- **Nova tela inicial (Home):** substituiu a aba lateral esquerda e passou a ser a tela padrão ao abrir o app em *cold boot*, reunindo atalhos de **Sleep Timer** e **Configurações**, ações rápidas (**Aleatório**, **Surpresa** e **Playlists**), card **Seu ritmo este mês** (atalho para estatísticas), **Tocados recentemente**, **Álbuns mais ouvidos**, **Redescobrir** e **Suas playlists**.
-- **Saudação estilo Terminal:** o cumprimento do horário (`Bom dia`, `Boa tarde`, `Boa noite`, `Boa madrugada`) agora é digitado e apagado letra por letra com cursor piscante (`_`), alternando continuamente com o nome personalizado do usuário.
-- **Mais de 150 frases diárias reais:** curadoria de citações autênticas de grandes nomes do áudio, música, livros, games e tecnologia, renovadas automaticamente todo dia alternando entre os temas.
-- **Playlists na Biblioteca:** adicionado atalho rápido para alternar para **Playlists** ao lado da ordenação por faixa na barra superior da Biblioteca, além da correção do recorte lateral nos nomes de artistas abaixo das capas no Home.
+### Edição completa de Playlists e escolha de capa
+- **Renomear e escolher capa após criar:** agora é possível editar qualquer playlist já criada (pelo botão de editar na lista, no cabeçalho ou tocando na capa) para alterar o nome (com proteção contra nomes duplicados) e escolher uma **capa personalizada** entre as músicas presentes na própria playlist — ou voltar para a capa **Automática**.
+- **Capa exibida em todo o app:** a capa escolhida é salva no próprio arquivo `.m3u` (cabeçalho compatível `#SEMIFUSA-COVER:`) e exibida na aba **Playlists**, no cabeçalho da playlist aberta e na prateleira de playlists do **Home**.
+- **Mais controle na playlist:** adicionados botão **Aleatório** no cabeçalho da playlist e botão para **remover músicas** individualmente dentro da playlist.
 
-### Equalizador Paramétrico com busca online no AutoEq e vínculo automático por fone
-- **Catálogo online do AutoEq integrado:** dentro de **Configurações > Equalizador Paramétrico**, agora é possível pesquisar entre mais de **5.000 perfis** de fones **Bluetooth/TWS**, **Over-ear** e **IEMs**, baixar localmente quantos perfis quiser, aplicar com um toque e remover a qualquer momento (com barra de bandas rolável para perfis de 10+ bandas).
-- **Vínculo automático por fone (Bluetooth, USB-C/DAC e IEM/P2):** ao selecionar um perfil AutoEq com um fone conectado, o Semifusa vincula automaticamente o perfil àquele fone específico (identificado por endereço MAC Bluetooth, DAC USB ou saída P2). Ao alternar entre fones diferentes, troca automaticamente para o perfil de cada um; ao desconectar (ou conectar um fone sem perfil), volta para **Flat** e restaura o perfil automaticamente ao reconectar.
-- **Perfil do fone exibido no Player:** quando um perfil AutoEq de fone está ativo, o nome do fone aparece em destaque no Player no lugar da linha do codec (`Mixer do Sistema` / `PCM Direto`).
-
-### Nova etapa no Tour: Seu Nome e Perfil de Fone
-- Adicionada a nova aba **Seu Nome e Fone de Ouvido** ao Tour (agora em 8 passos), permitindo configurar o próprio nome (usado na saudação estilo terminal do Home) e buscar/aplicar direto no Tour o perfil de áudio do seu fone via **AutoEq** ou presets rápidos.
-
-### Novas fontes open-source e escala global de texto
-- **Space Grotesk (novo padrão) e Silkscreen:** adicionadas as duas fontes open-source (SIL OFL 1.1) com prévia ao vivo em **Configurações > Aparência**, seleção integrada no **Tour** e créditos em **Sobre**.
-- **Tamanho de fonte global:** alterar o tamanho da fonte agora ajusta proporcionalmente também **Configurações**, **Lab de Áudio**, **Estatísticas** e o **Tour**.
-
-### Widgets otimizados para Niagara Launcher, Frase do Dia e tema 100% Transparente
-- **Novo widget "Frase do Dia":** espelha a mesma frase diária exibida no Home em um layout compacto (`4x1`) pensado para o **Niagara Launcher** e telas iniciais minimalistas (com correção de compatibilidade para carregamento limpo no Niagara).
-- **Tema 100% Transparente:** remove completamente a bolha e a borda dos widgets para flutuar diretamente sobre o papel de parede — no widget Frase do Dia, mantém apenas a barra vertical lateral e o texto sombreado.
-
-### Refinamentos no Player, Modo Claro, Dobráveis e Configurações
-- **Lab de Áudio no Player:** movido do menu de opções para uma bolha dedicada ao lado de **Letra** no Player (ocultada automaticamente quando **Letras em Foco** está ativo).
-- **Barra inferior em dobráveis:** ao usar o aparelho desdobrado, a barra flutuante inferior do Player permanece fixa na base mesmo quando nenhuma música está tocando.
-- **Modo Claro aprimorado:** contraste revisado em ícones, textos e cores de destaque para máxima legibilidade em temas claros.
-- **Configurações renovadas e mais enxutas:** visual dos cartões alinhado ao estilo do Home e seletores (Tema, Fonte, Barra de progresso, Tema de widget e Frequência de atualização) condensados em cartões expansíveis inline que abrem e recolhem no próprio local sem abrir janelas extras.
+### Barra superior audiófila na faixa da câmera e proteção contra o recorte
+- **Espaço lateral da câmera aproveitado:** com os ícones do Android ocultos nativamente, a faixa superior da câmera agora exibe um **relógio minimalista** na fonte do app de um lado e, do outro, um **leitor estilo terminal** com cursor piscante (`_`) alternando automaticamente entre **selo de qualidade** (`HI-RES`/`LOSSLESS`), **codec ativo** e **perfil AutoEq ativo** do fone.
+- **Alinhamento exato com o `DisplayCutout`:** o topo do **Home**, **Biblioteca**, **Fila**, **Player** e **Tour** ajusta automaticamente o recuo abaixo da bolha da câmera em qualquer dispositivo, evitando colisões com o recorte sem desperdiçar espaço em telas sem furo.
+- **Transição instantânea no Player em Capa Tela Cheia:** a barra superior desaparece e retorna imediatamente conforme o movimento do deslize ou toque ao entrar e sair do **Player** quando o estilo **Capa em tela cheia** está ativo (via `graphicsLayer`, 0 recomposições por frame).

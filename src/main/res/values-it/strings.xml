@@ -696,4 +696,11 @@
     <string name="onboarding_profile_eq_desc">Cerca tra oltre 5.000 cuffie Bluetooth e IEM su AutoEq — collegato automaticamente alle cuffie connesse.</string>
     <string name="onboarding_profile_autoeq_btn">Cerca le mie cuffie (AutoEq)</string>
     <string name="onboarding_profile_quick_presets">Oppure scegli un preset rapido</string>
+    <string name="edit_playlist">Modifica playlist</string>
+    <string name="playlist_choose_cover">Copertina playlist</string>
+    <string name="playlist_cover_auto">Automatica</string>
+    <string name="playlist_cover_empty_hint">Aggiungi brani con copertina per scegliere una copertina personalizzata.</string>
+    <string name="playlist_remove_song">Rimuovi dalla playlist</string>
+    <string name="playlist_name_exists">Esiste già una playlist con questo nome</string>
+    <string name="playlist_save">Salva</string>
 </resources>

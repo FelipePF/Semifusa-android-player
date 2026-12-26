@@ -153,7 +153,11 @@ fun OnboardingWindow(
                             center = Offset(size.width * 0.5f, size.height * 0.14f),
                         )
                     }
-                    .statusBarsPadding()
+                    .windowInsetsPadding(
+                        WindowInsets.statusBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top)
+                    )
                     .navigationBarsPadding(),
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {

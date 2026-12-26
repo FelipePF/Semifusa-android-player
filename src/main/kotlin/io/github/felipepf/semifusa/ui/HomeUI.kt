@@ -192,10 +192,16 @@ fun HomeUI(
         if (appLanguageTag.isNotBlank()) Locale.forLanguageTag(appLanguageTag) else Locale.getDefault()
     }
 
+    val topSafeInset = WindowInsets.statusBars
+        .union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Top)
+        .asPaddingValues()
+        .calculateTopPadding()
+
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp,
+            top = topSafeInset + 8.dp,
             bottom = 136.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -590,6 +596,10 @@ fun HomeUI(
                     ) {
                         items(userPlaylists, key = { "home_pl:${it.file}" }) { pl ->
                             val resolved = remember(pl, songByPath) { pl.songFilePaths.mapNotNull { songByPath[it] } }
+                            val plCover = remember(pl, songByPath, resolved) {
+                                pl.coverSongPath?.let { songByPath[it]?.cover }
+                                    ?: resolved.firstOrNull { it.cover != null }?.cover
+                            }
                             Surface(
                                 onClick = {
                                     if (resolved.isNotEmpty()) {
@@ -609,18 +619,27 @@ fun HomeUI(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), CircleShape),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.PlayArrow,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(20.dp),
+                                    if (plCover != null) {
+                                        AlbumCover(
+                                            cover = plCover,
+                                            modifier = Modifier.size(40.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            elevation = 3.dp,
                                         )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f), CircleShape),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.PlayArrow,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
                                     }
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(

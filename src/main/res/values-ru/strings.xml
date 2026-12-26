@@ -686,4 +686,11 @@
     <string name="onboarding_profile_eq_desc">Найдите среди 5 000+ Bluetooth-наушников и IEM в AutoEq — привязывается к вашим наушникам автоматически.</string>
     <string name="onboarding_profile_autoeq_btn">Найти мои наушники (AutoEq)</string>
     <string name="onboarding_profile_quick_presets">Или выберите быстрый пресет</string>
+    <string name="edit_playlist">Редактировать плейлист</string>
+    <string name="playlist_choose_cover">Обложка плейлиста</string>
+    <string name="playlist_cover_auto">Авто</string>
+    <string name="playlist_cover_empty_hint">Добавьте треки с обложками, чтобы выбрать свою обложку.</string>
+    <string name="playlist_remove_song">Удалить из плейлиста</string>
+    <string name="playlist_name_exists">Плейлист с таким названием уже существует</string>
+    <string name="playlist_save">Сохранить</string>
 </resources>

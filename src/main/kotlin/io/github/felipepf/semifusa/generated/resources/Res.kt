@@ -696,6 +696,13 @@ val Res.string.onboarding_profile_eq_title get() = R.string.onboarding_profile_e
 val Res.string.onboarding_profile_eq_desc get() = R.string.onboarding_profile_eq_desc
 val Res.string.onboarding_profile_autoeq_btn get() = R.string.onboarding_profile_autoeq_btn
 val Res.string.onboarding_profile_quick_presets get() = R.string.onboarding_profile_quick_presets
+val Res.string.edit_playlist get() = R.string.edit_playlist
+val Res.string.playlist_choose_cover get() = R.string.playlist_choose_cover
+val Res.string.playlist_cover_auto get() = R.string.playlist_cover_auto
+val Res.string.playlist_cover_empty_hint get() = R.string.playlist_cover_empty_hint
+val Res.string.playlist_remove_song get() = R.string.playlist_remove_song
+val Res.string.playlist_name_exists get() = R.string.playlist_name_exists
+val Res.string.playlist_save get() = R.string.playlist_save
 
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue

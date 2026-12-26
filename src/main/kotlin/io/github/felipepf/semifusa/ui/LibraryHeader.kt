@@ -210,7 +210,11 @@ fun LibraryHeader(
 
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val statusBarTop = WindowInsets.statusBars
+        .union(WindowInsets.displayCutout)
+        .only(WindowInsetsSides.Top)
+        .asPaddingValues()
+        .calculateTopPadding()
     val headerHeightPx = remember { mutableFloatStateOf(0f) }
     val headerOffsetPx = remember { mutableFloatStateOf(0f) }
     var snapJob by remember { mutableStateOf<Job?>(null) }
@@ -396,8 +400,12 @@ fun LibraryHeader(
                             drawRect(headerBackdropColor.copy(alpha = a))
                         }
                     }
-                    .statusBarsPadding()
-                    .padding(top = 6.dp)
+                    .windowInsetsPadding(
+                        WindowInsets.statusBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top)
+                    )
+                    .padding(top = 4.dp)
             ) {
                 WindowDraggableArea {
                     Box(

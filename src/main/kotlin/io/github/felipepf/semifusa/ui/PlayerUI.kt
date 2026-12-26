@@ -214,7 +214,13 @@ fun PlayerUI(
         val totalHeight = this@BoxWithConstraints.maxHeight
         val totalWidth = this@BoxWithConstraints.maxWidth
         if (song == null) {
-            Column(Modifier.statusBarsPadding()) {
+            Column(
+                Modifier.windowInsetsPadding(
+                    WindowInsets.statusBars
+                        .union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Top)
+                )
+            ) {
                 if (showToolbar) {
                     AppToolbar(openSettings = openSettings, closeApp = closeApp)
                 }
@@ -227,12 +233,22 @@ fun PlayerUI(
             }
         } else {
             Column(
-                if (isFullCover) Modifier.fillMaxSize() else Modifier.fillMaxSize().statusBarsPadding(),
+                if (isFullCover) Modifier.fillMaxSize() else Modifier.fillMaxSize().windowInsetsPadding(
+                    WindowInsets.statusBars
+                        .union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Top)
+                ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Top,
             ) {
                 if (totalHeight > ALBUM_COVER_MIN_TOTAL_HEIGHT) {
-                    val statusBarTop = if (isFullCover) WindowInsets.statusBars.asPaddingValues().calculateTopPadding() else 0.dp
+                    val statusBarTop = if (isFullCover) {
+                        WindowInsets.statusBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top)
+                            .asPaddingValues()
+                            .calculateTopPadding()
+                    } else 0.dp
                     val maxCoverHeight = (totalHeight - 315.dp).coerceAtLeast(170.dp)
                     val normalCoverSize = totalWidth.coerceAtMost(maxCoverHeight)
                     val miniCoverSize = 64.dp
@@ -444,7 +460,13 @@ fun PlayerUI(
                 AppToolbar(
                     openSettings = openSettings,
                     closeApp = closeApp,
-                    modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding()
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .windowInsetsPadding(
+                            WindowInsets.statusBars
+                                .union(WindowInsets.displayCutout)
+                                .only(WindowInsetsSides.Top)
+                        )
                 )
             }
         }

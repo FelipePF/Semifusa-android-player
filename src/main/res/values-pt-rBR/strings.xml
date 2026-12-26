@@ -701,4 +701,11 @@
     <string name="onboarding_profile_eq_desc">Busque entre mais de 5.000 fones Bluetooth, Over-ear e IEMs no AutoEq — vinculado automaticamente ao fone conectado.</string>
     <string name="onboarding_profile_autoeq_btn">Buscar meu fone (AutoEq)</string>
     <string name="onboarding_profile_quick_presets">Ou escolha um perfil rápido</string>
+    <string name="edit_playlist">Editar playlist</string>
+    <string name="playlist_choose_cover">Capa da playlist</string>
+    <string name="playlist_cover_auto">Automática</string>
+    <string name="playlist_cover_empty_hint">Adicione músicas com capa para escolher uma capa personalizada.</string>
+    <string name="playlist_remove_song">Remover da playlist</string>
+    <string name="playlist_name_exists">Já existe uma playlist com esse nome</string>
+    <string name="playlist_save">Salvar</string>
 </resources>

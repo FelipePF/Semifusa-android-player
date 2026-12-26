@@ -686,4 +686,11 @@
     <string name="onboarding_profile_eq_desc">Pretražite više od 5.000 Bluetooth slušalica i IEM-ova na AutoEq — automatski se povezuje sa slušalicama.</string>
     <string name="onboarding_profile_autoeq_btn">Pronađi moje slušalice (AutoEq)</string>
     <string name="onboarding_profile_quick_presets">Ili odaberite brzi profil</string>
+    <string name="edit_playlist">Uredi popis</string>
+    <string name="playlist_choose_cover">Omot popisa</string>
+    <string name="playlist_cover_auto">Automatski</string>
+    <string name="playlist_cover_empty_hint">Dodajte pjesme s omotom za odabir prilagođenog omota.</string>
+    <string name="playlist_remove_song">Ukloni s popisa</string>
+    <string name="playlist_name_exists">Popis s tim imenom već postoji</string>
+    <string name="playlist_save">Spremi</string>
 </resources>
