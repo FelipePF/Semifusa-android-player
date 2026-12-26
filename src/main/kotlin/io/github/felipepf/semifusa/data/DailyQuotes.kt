@@ -2,6 +2,7 @@ package io.github.felipepf.semifusa.data
 
 import androidx.compose.runtime.Immutable
 import java.time.LocalDate
+import java.time.LocalTime
 import java.util.Locale
 
 @Immutable
@@ -18,7 +19,7 @@ data class DailyQuote(
 object DailyQuotes {
 
     val all: List<DailyQuote> = listOf(
-        // === MÚSICA & ÁUDIO (45) ===
+        // === MÚSICA & ÁUDIO (85) ===
         DailyQuote(
             "A música pode mudar o mundo.",
             "Music can change the world.",
@@ -244,8 +245,208 @@ object DailyQuotes {
             "Music is the shorthand of emotion.",
             "Liev Tolstói",
         ),
+        DailyQuote(
+            "Sem música, a vida seria uma jornada através de um deserto.",
+            "Without music, life would be a journey through a desert.",
+            "Pat Conroy",
+        ),
+        DailyQuote(
+            "A música lava da alma a poeira da vida cotidiana.",
+            "Music washes away from the soul the dust of everyday life.",
+            "Berthold Auerbach",
+        ),
+        DailyQuote(
+            "Onde as palavras falham, a música fala.",
+            "Where words fail, music speaks.",
+            "Hans Christian Andersen",
+        ),
+        DailyQuote(
+            "A música é o vinho que enche o cálice do silêncio.",
+            "Music is the wine that fills the cup of silence.",
+            "Robert Fripp",
+        ),
+        DailyQuote(
+            "A música é a arte mais direta; ela entra pelo ouvido e vai direto ao coração.",
+            "Music is the most direct art; it enters through the ear and goes straight to the heart.",
+            "Magdalena Martínez",
+        ),
+        DailyQuote(
+            "A música é o verdadeiro idioma universal da humanidade.",
+            "Music is the universal language of mankind.",
+            "Henry Wadsworth Longfellow",
+        ),
+        DailyQuote(
+            "A música dá alma ao universo, asas à mente, voo à imaginação e vida a tudo.",
+            "Music gives a soul to the universe, wings to the mind, flight to the imagination and life to everything.",
+            "Platão",
+        ),
+        DailyQuote(
+            "Eu não faço música para os olhos. Eu faço música para os ouvidos.",
+            "I don't make music for eyes. I make music for ears.",
+            "Adele",
+        ),
+        DailyQuote(
+            "Você não precisa de um meteorologista para saber de que lado o vento sopra.",
+            "You don't need a weatherman to know which way the wind blows.",
+            "Bob Dylan",
+        ),
+        DailyQuote(
+            "As pessoas não têm ideia do quanto o silêncio é importante na música.",
+            "People have no idea how important silence is in music.",
+            "Keith Jarrett",
+        ),
+        DailyQuote(
+            "Tocar uma nota errada é insignificante; tocar sem paixão é imperdoável.",
+            "To play a wrong note is insignificant; to play without passion is inexcusable.",
+            "Ludwig van Beethoven",
+        ),
+        DailyQuote(
+            "A música é o prazer que a mente humana experimenta ao contar sem saber que está contando.",
+            "Music is the pleasure the human mind experiences from counting without being aware that it is counting.",
+            "Gottfried Wilhelm Leibniz",
+        ),
+        DailyQuote(
+            "A música é arquitetura líquida; a arquitetura é música congelada.",
+            "Music is liquid architecture; architecture is frozen music.",
+            "Johann Wolfgang von Goethe",
+        ),
+        DailyQuote(
+            "Jazz não está morto, ele apenas tem um cheiro engraçado.",
+            "Jazz is not dead, it just smells funny.",
+            "Frank Zappa",
+        ),
+        DailyQuote(
+            "A música é minha religião.",
+            "Music is my religion.",
+            "Jimi Hendrix",
+        ),
+        DailyQuote(
+            "Se eu não fosse físico, provavelmente seria músico.",
+            "If I were not a physicist, I would probably be a musician.",
+            "Albert Einstein",
+        ),
+        DailyQuote(
+            "O ritmo está em tudo o que vive.",
+            "Rhythm is in everything that lives.",
+            "Buddy Rich",
+        ),
+        DailyQuote(
+            "A música é a única coisa que faz sentido quando tudo o mais desmorona.",
+            "Music is the only thing that makes sense anymore.",
+            "Charles Bukowski",
+        ),
+        DailyQuote(
+            "Não existem duas palavras mais prejudiciais na língua do que 'bom trabalho'.",
+            "There are no two words in the English language more harmful than 'good job'.",
+            "Damien Chazelle",
+        ),
+        DailyQuote(
+            "A música é o som do que não pode ser dito em palavras.",
+            "Music is the sound of what cannot be said in words.",
+            "Aldous Huxley",
+        ),
+        DailyQuote(
+            "A coisa mais difícil na música é manter a simplicidade.",
+            "The hardest thing in music is to keep it simple.",
+            "B.B. King",
+        ),
+        DailyQuote(
+            "Um pintor pinta imagens em tela. Mas os músicos pintam suas imagens no silêncio.",
+            "A painter paints pictures on canvas. But musicians paint their pictures on silence.",
+            "Leopold Stokowski",
+        ),
+        DailyQuote(
+            "A música é a forma mais forte de magia.",
+            "Music is the strongest form of magic.",
+            "Marilyn Manson",
+        ),
+        DailyQuote(
+            "A música deve fazer brotar fogo do coração do homem e lágrimas dos olhos da mulher.",
+            "Music should strike fire from the heart of man, and bring tears from the eyes of woman.",
+            "Ludwig van Beethoven",
+        ),
+        DailyQuote(
+            "Não toque o que está lá; toque o que não está lá.",
+            "Don't play what's there, play what's not there.",
+            "Miles Davis",
+        ),
+        DailyQuote(
+            "O silêncio é a tela sobre a qual a música é pintada.",
+            "Silence is the canvas upon which music is painted.",
+            "John Cage",
+        ),
+        DailyQuote(
+            "Tudo o que fazemos é música.",
+            "Everything we do is music.",
+            "John Cage",
+        ),
+        DailyQuote(
+            "A música é uma lei moral. Ela dá tom ao universo.",
+            "Music is a moral law. It gives soul to the universe.",
+            "Platão",
+        ),
+        DailyQuote(
+            "Eu canto porque sou feliz, eu canto porque sou livre.",
+            "I sing because I'm happy, I sing because I'm free.",
+            "Mahalia Jackson",
+        ),
+        DailyQuote(
+            "O estúdio é um instrumento musical.",
+            "The studio is a musical instrument.",
+            "Brian Eno",
+        ),
+        DailyQuote(
+            "Tudo o que você precisa é de uma grande canção e de uma interpretação honesta.",
+            "All you need is a great song and an honest performance.",
+            "George Martin",
+        ),
+        DailyQuote(
+            "Não se trata de quantas notas você toca, mas do sentimento por trás delas.",
+            "It's not about how many notes you play, it's about the feeling behind them.",
+            "David Gilmour",
+        ),
+        DailyQuote(
+            "A música pode nomear o inominável e comunicar o incognoscível.",
+            "Music can name the unnameable and communicate the unknowable.",
+            "Leonard Bernstein",
+        ),
+        DailyQuote(
+            "Se você tiver que perguntar o que é jazz, nunca vai saber.",
+            "If you have to ask what jazz is, you'll never know.",
+            "Louis Armstrong",
+        ),
+        DailyQuote(
+            "O blues teve um filho e eles o chamaram de rock and roll.",
+            "The blues had a baby and they named it rock and roll.",
+            "Muddy Waters",
+        ),
+        DailyQuote(
+            "Eu nunca pratico meu violão; eu apenas toco.",
+            "I never practice my guitar — from time to time I just open the case and throw in a piece of raw meat.",
+            "Wes Montgomery",
+        ),
+        DailyQuote(
+            "A vida parece continuar sem esforço quando estou cheio de música.",
+            "Life seems to go on without effort when I am filled with music.",
+            "George Eliot",
+        ),
+        DailyQuote(
+            "A música é a literatura do coração; ela começa onde termina a fala.",
+            "Music is the literature of the heart; it commences where speech ends.",
+            "Alphonse de Lamartine",
+        ),
+        DailyQuote(
+            "A música é a poesia do ar.",
+            "Music is the poetry of the air.",
+            "Jean Paul",
+        ),
+        DailyQuote(
+            "O que seria da vida sem a coragem de tentar algo novo?",
+            "What would life be if we had no courage to attempt anything?",
+            "Vincent van Gogh",
+        ),
 
-        // === LIVROS & LITERATURA (40) ===
+        // === LIVROS & LITERATURA (78) ===
         DailyQuote(
             "Cada qual sabe amar a seu modo; o modo, pouco importa; o essencial é que saiba amar.",
             "Everyone knows how to love in their own way; the way matters little, the essential thing is knowing how to love.",
@@ -446,8 +647,198 @@ object DailyQuotes {
             "In the middle of the road there was a stone.",
             "Carlos Drummond de Andrade",
         ),
+        DailyQuote(
+            "Um leitor vive mil vidas antes de morrer. O homem que nunca lê vive apenas uma.",
+            "A reader lives a thousand lives before he dies. The man who never reads lives only one.",
+            "George R.R. Martin",
+        ),
+        DailyQuote(
+            "Um quarto sem livros é como um corpo sem alma.",
+            "A room without books is like a body without a soul.",
+            "Marco Túlio Cícero",
+        ),
+        DailyQuote(
+            "Não há amigo tão leal quanto um livro.",
+            "There is no friend as loyal as a book.",
+            "Ernest Hemingway",
+        ),
+        DailyQuote(
+            "Os livros são os espelhos da alma.",
+            "Books are the mirrors of the soul.",
+            "Virginia Woolf",
+        ),
+        DailyQuote(
+            "Ler é viajar sem sair do lugar.",
+            "Reading is a discount ticket to everywhere.",
+            "Mary Schmich",
+        ),
+        DailyQuote(
+            "Escrever é uma forma de terapia; às vezes me pergunto como todos aqueles que não escrevem conseguem escapar da loucura.",
+            "Writing is a form of therapy; sometimes I wonder how all those who do not write manage to escape the madness.",
+            "Graham Greene",
+        ),
+        DailyQuote(
+            "Os limites da minha linguagem são os limites do meu mundo.",
+            "The limits of my language mean the limits of my world.",
+            "Ludwig Wittgenstein",
+        ),
+        DailyQuote(
+            "Penso, logo existo.",
+            "I think, therefore I am.",
+            "René Descartes",
+        ),
+        DailyQuote(
+            "Conhece-te a ti mesmo.",
+            "Know thyself.",
+            "Sócrates",
+        ),
+        DailyQuote(
+            "A vida não examinada não vale a pena ser vivida.",
+            "The unexamined life is not worth living.",
+            "Sócrates",
+        ),
+        DailyQuote(
+            "Quem tem um porquê para viver pode suportar quase qualquer como.",
+            "He who has a why to live can bear almost any how.",
+            "Friedrich Nietzsche",
+        ),
+        DailyQuote(
+            "A sorte favorece a mente preparada.",
+            "Fortune favors the prepared mind.",
+            "Louis Pasteur",
+        ),
+        DailyQuote(
+            "Não podemos banhar-nos duas vezes no mesmo rio.",
+            "No man ever steps in the same river twice.",
+            "Heráclito",
+        ),
+        DailyQuote(
+            "A paciência é amarga, mas seu fruto é doce.",
+            "Patience is bitter, but its fruit is sweet.",
+            "Jean-Jacques Rousseau",
+        ),
+        DailyQuote(
+            "A medida do amor é amar sem medida.",
+            "The measure of love is to love without measure.",
+            "Santo Agostinho",
+        ),
+        DailyQuote(
+            "Não é o que acontece com você, mas como você reage a isso que importa.",
+            "It's not what happens to you, but how you react to it that matters.",
+            "Epicteto",
+        ),
+        DailyQuote(
+            "Enquanto esperamos pela vida, a vida passa.",
+            "While we wait for life, life passes.",
+            "Sêneca",
+        ),
+        DailyQuote(
+            "O obstáculo no caminho torna-se o caminho.",
+            "The obstacle in the path becomes the path.",
+            "Marco Aurélio",
+        ),
+        DailyQuote(
+            "Não perca mais tempo discutindo o que um bom homem deve ser. Seja um.",
+            "Waste no more time arguing about what a good man should be. Be one.",
+            "Marco Aurélio",
+        ),
+        DailyQuote(
+            "A dúvida é o princípio da sabedoria.",
+            "Doubt is the origin of wisdom.",
+            "René Descartes",
+        ),
+        DailyQuote(
+            "O homem é condenado a ser livre.",
+            "Man is condemned to be free.",
+            "Jean-Paul Sartre",
+        ),
+        DailyQuote(
+            "A leitura faz o homem completo; a conversa o torna ágil; e a escrita o torna preciso.",
+            "Reading maketh a full man; conference a ready man; and writing an exact man.",
+            "Francis Bacon",
+        ),
+        DailyQuote(
+            "Saber muito não lhe torna inteligente. A inteligência se traduz na forma que você recolhe, julga, maneja e, sobretudo, onde e como aplica esta informação.",
+            "It is not enough to have a good mind; the main thing is to use it well.",
+            "René Descartes",
+        ),
+        DailyQuote(
+            "Todas as famílias felizes se parecem; cada família infeliz é infeliz à sua maneira.",
+            "All happy families are alike; each unhappy family is unhappy in its own way.",
+            "Liev Tolstói",
+        ),
+        DailyQuote(
+            "Chama-me Ismael.",
+            "Call me Ishmael.",
+            "Herman Melville",
+        ),
+        DailyQuote(
+            "Era o melhor dos tempos, era o pior dos tempos.",
+            "It was the best of times, it was the worst of times.",
+            "Charles Dickens",
+        ),
+        DailyQuote(
+            "Não há nada nobre em ser superior ao seu semelhante; a verdadeira nobreza está em ser superior ao seu antigo eu.",
+            "There is nothing noble in being superior to your fellow man; true nobility is being superior to your former self.",
+            "Ernest Hemingway",
+        ),
+        DailyQuote(
+            "Se você quer saber como um homem é, veja como ele trata seus inferiores, não seus iguais.",
+            "If you want to know what a man's like, take a good look at how he treats his inferiors, not his equals.",
+            "J.K. Rowling",
+        ),
+        DailyQuote(
+            "O medo mata a mente.",
+            "I must not fear. Fear is the mind-killer.",
+            "Frank Herbert",
+        ),
+        DailyQuote(
+            "A violência é o último refúgio do incompetente.",
+            "Violence is the last refuge of the incompetent.",
+            "Isaac Asimov",
+        ),
+        DailyQuote(
+            "Qualquer tecnologia suficientemente avançada é indistinguível de magia.",
+            "Any sufficiently advanced technology is indistinguishable from magic.",
+            "Arthur C. Clarke",
+        ),
+        DailyQuote(
+            "A única maneira de descobrir os limites do possível é aventurar-se um pouco além deles, no impossível.",
+            "The only way of discovering the limits of the possible is to venture a little way past them into the impossible.",
+            "Arthur C. Clarke",
+        ),
+        DailyQuote(
+            "Não entre em pânico.",
+            "Don't Panic.",
+            "Douglas Adams",
+        ),
+        DailyQuote(
+            "O tempo é uma ilusão. A hora do almoço, duplamente.",
+            "Time is an illusion. Lunchtime doubly so.",
+            "Douglas Adams",
+        ),
+        DailyQuote(
+            "Viver é a coisa mais rara do mundo. A maioria das pessoas apenas existe.",
+            "To live is the rarest thing in the world. Most people exist, that is all.",
+            "Oscar Wilde",
+        ),
+        DailyQuote(
+            "Estamos todos na sarjeta, mas alguns de nós estão olhando para as estrelas.",
+            "We are all in the gutter, but some of us are looking at the stars.",
+            "Oscar Wilde",
+        ),
+        DailyQuote(
+            "A verdadeira viagem de descobrimento não consiste em procurar novas paisagens, mas em ter novos olhos.",
+            "The real voyage of discovery consists not in seeking new landscapes, but in having new eyes.",
+            "Marcel Proust",
+        ),
+        DailyQuote(
+            "Cada criança é um artista. O problema é como permanecer artista depois de crescer.",
+            "Every child is an artist. The problem is how to remain an artist once we grow up.",
+            "Pablo Picasso",
+        ),
 
-        // === GAMES (32) ===
+        // === GAMES (66) ===
         DailyQuote(
             "Uma boa ideia é algo que não resolve apenas um problema, mas vários ao mesmo tempo.",
             "A good idea is something that does not solve just one single problem, but rather solves multiple problems at once.",
@@ -608,8 +999,178 @@ object DailyQuotes {
             "When everybody plays, we all win.",
             "Phil Spencer",
         ),
+        DailyQuote(
+            "Um jogo adiado eventualmente fica bom, mas um jogo apressado é ruim para sempre.",
+            "A delayed game is eventually good, but a rushed game is forever bad.",
+            "Shigeru Miyamoto",
+        ),
+        DailyQuote(
+            "O homem certo no lugar errado pode fazer toda a diferença no mundo.",
+            "The right man in the wrong place can make all the difference in the world.",
+            "Marc Laidlaw (Half-Life 2)",
+        ),
+        DailyQuote(
+            "O bolo é uma mentira.",
+            "The cake is a lie.",
+            "Erik Wolpaw (Portal)",
+        ),
+        DailyQuote(
+            "A guerra. A guerra nunca muda.",
+            "War. War never changes.",
+            "Tim Cain (Fallout)",
+        ),
+        DailyQuote(
+            "É perigoso ir sozinho! Leve isto.",
+            "It's dangerous to go alone! Take this.",
+            "Shigeru Miyamoto (The Legend of Zelda)",
+        ),
+        DailyQuote(
+            "O que é melhor: nascer bom ou superar sua natureza maligna com grande esforço?",
+            "What is better — to be born good, or to overcome your evil nature through great effort?",
+            "Emil Pagliarulo (Skyrim)",
+        ),
+        DailyQuote(
+            "Não tenha medo do escuro, meu amigo. E que o banquete comece.",
+            "Fear not the dark, my friend, and let the feast begin.",
+            "Hidetaka Miyazaki (Dark Souls III)",
+        ),
+        DailyQuote(
+            "Louvado seja o Sol!",
+            "Praise the Sun!",
+            "Hidetaka Miyazaki (Dark Souls)",
+        ),
+        DailyQuote(
+            "A esperança é o que nos torna fortes. É por isso que estamos aqui.",
+            "Hope is what makes us strong. It is why we are here.",
+            "Stig Asmussen (God of War III)",
+        ),
+        DailyQuote(
+            "Permaneça determinado.",
+            "Stay determined.",
+            "Toby Fox (Undertale)",
+        ),
+        DailyQuote(
+            "Nada é verdadeiro, tudo é permitido.",
+            "Nothing is true, everything is permitted.",
+            "Corey May (Assassin's Creed)",
+        ),
+        DailyQuote(
+            "Você não precisa de um motivo para ajudar as pessoas.",
+            "You don't need a reason to help people.",
+            "Hiroyuki Ito (Final Fantasy IX)",
+        ),
+        DailyQuote(
+            "Até nos momentos mais sombrios, não podemos desistir das coisas que nos tornam humanos.",
+            "Even in dark times, we cannot relinquish the things that make us human.",
+            "Dmitry Glukhovsky (Metro 2033)",
+        ),
+        DailyQuote(
+            "Um herói não precisa falar. Quando ele se vai, o mundo falará por ele.",
+            "A hero need not speak. When he is gone, the world will speak for him.",
+            "Joseph Staten (Halo)",
+        ),
+        DailyQuote(
+            "Mantenha suas expectativas baixas, garoto, e você nunca ficará desapontado.",
+            "Keep your expectations low, boy, and you will never be disappointed.",
+            "Cory Barlog (God of War)",
+        ),
+        DailyQuote(
+            "O passado é um quebra-cabeça, como um espelho quebrado.",
+            "The past is a puzzle, like a broken mirror.",
+            "Sam Lake (Max Payne)",
+        ),
+        DailyQuote(
+            "Você pode fazer isso.",
+            "You can do this.",
+            "Maddy Thorson (Celeste)",
+        ),
+        DailyQuote(
+            "Respire fundo. Você consegue.",
+            "Just breathe. Why are you so nervous?",
+            "Maddy Thorson (Celeste)",
+        ),
+        DailyQuote(
+            "Nenhuma mente para pensar. Nenhuma vontade para quebrar.",
+            "No mind to think. No will to break.",
+            "Ari Gibson & William Pellen (Hollow Knight)",
+        ),
+        DailyQuote(
+            "O universo é, e nós somos.",
+            "The universe is, and we are.",
+            "Alex Beachum (Outer Wilds)",
+        ),
+        DailyQuote(
+            "A ciência nos obriga a explodir o Sol.",
+            "Science compels us to explode the sun!",
+            "Alex Beachum (Outer Wilds)",
+        ),
+        DailyQuote(
+            "Acorde, samurai. Temos uma cidade para queimar.",
+            "Wake the f*** up, Samurai. We have a city to burn.",
+            "CD Projekt Red (Cyberpunk 2077)",
+        ),
+        DailyQuote(
+            "O mal é o mal. Menor, maior, médio — faz tudo igual.",
+            "Evil is evil. Lesser, greater, middling — makes no difference.",
+            "Andrzej Sapkowski (The Witcher)",
+        ),
+        DailyQuote(
+            "Seja leal ao que importa.",
+            "Be loyal to what matters.",
+            "Dan Houser (Red Dead Redemption 2)",
+        ),
+        DailyQuote(
+            "Nós somos fantasmas em um mundo que não nos quer mais.",
+            "We're more ghosts than people.",
+            "Dan Houser (Red Dead Redemption 2)",
+        ),
+        DailyQuote(
+            "Não importa o quão escura seja a noite, a manhã sempre chega.",
+            "No matter how dark the night, morning always comes.",
+            "Kazushige Nojima (Final Fantasy X)",
+        ),
+        DailyQuote(
+            "Os videogames são ruins para você? Foi o que disseram sobre o rock 'n' roll.",
+            "Video games are bad for you? That's what they said about rock 'n' roll.",
+            "Shigeru Miyamoto",
+        ),
+        DailyQuote(
+            "A diversão é apenas outra palavra para aprendizado.",
+            "Fun is just another word for learning.",
+            "Raph Koster",
+        ),
+        DailyQuote(
+            "Não paramos de jogar porque envelhecemos; envelhecemos porque paramos de jogar.",
+            "We don't stop playing because we grow old; we grow old because we stop playing.",
+            "George Bernard Shaw",
+        ),
+        DailyQuote(
+            "A música nos jogos é o guia emocional do jogador.",
+            "Music in games is the emotional guide for the player.",
+            "Yoko Shimomura",
+        ),
+        DailyQuote(
+            "Um designer sabe que alcançou a perfeição não quando não há mais nada a acrescentar, mas quando não há mais nada a retirar.",
+            "A designer knows he has achieved perfection not when there is nothing left to add, but when there is nothing left to take away.",
+            "Antoine de Saint-Exupéry",
+        ),
+        DailyQuote(
+            "Falhar não significa que o jogo acabou, significa tentar novamente com experiência.",
+            "Failure doesn't mean the game is over, it means try again with experience.",
+            "Hidetaka Miyazaki",
+        ),
+        DailyQuote(
+            "Não conte os dias; faça os dias contarem.",
+            "Don't count the days, make the days count.",
+            "Muhammad Ali",
+        ),
+        DailyQuote(
+            "A tecnologia é a fogueira ao redor da qual contamos nossas histórias.",
+            "Technology is the campfire around which we tell our stories.",
+            "Laurie Anderson",
+        ),
 
-        // === TECNOLOGIA & CIÊNCIA (39) ===
+        // === TECNOLOGIA & CIÊNCIA (77) ===
         DailyQuote(
             "Às vezes são as pessoas de quem ninguém espera nada que fazem as coisas que ninguém consegue imaginar.",
             "Sometimes it is the people no one can imagine anything of who do the things no one can imagine.",
@@ -805,6 +1366,196 @@ object DailyQuotes {
             "Good design is actually a lot harder to notice than poor design, in part because good designs fit our needs so well that the design is invisible.",
             "Don Norman",
         ),
+        DailyQuote(
+            "Se você não consegue explicar algo de forma simples, é porque não entendeu bem o suficiente.",
+            "If you can't explain it simply, you don't understand it well enough.",
+            "Albert Einstein",
+        ),
+        DailyQuote(
+            "No meio da dificuldade encontra-se a oportunidade.",
+            "In the middle of difficulty lies opportunity.",
+            "Albert Einstein",
+        ),
+        DailyQuote(
+            "A ciência não é apenas compatível com a espiritualidade; ela é uma fonte profunda de espiritualidade.",
+            "Science is not only compatible with spirituality; it is a profound source of spirituality.",
+            "Carl Sagan",
+        ),
+        DailyQuote(
+            "Afirmações extraordinárias exigem evidências extraordinárias.",
+            "Extraordinary claims require extraordinary evidence.",
+            "Carl Sagan",
+        ),
+        DailyQuote(
+            "Somos feitos de poeira de estrelas.",
+            "We are made of star-stuff.",
+            "Carl Sagan",
+        ),
+        DailyQuote(
+            "A inteligência é a capacidade de se adaptar à mudança.",
+            "Intelligence is the ability to adapt to change.",
+            "Stephen Hawking",
+        ),
+        DailyQuote(
+            "O maior inimigo do conhecimento não é a ignorância, é a ilusão do conhecimento.",
+            "The greatest enemy of knowledge is not ignorance, it is the illusion of knowledge.",
+            "Daniel J. Boorstin",
+        ),
+        DailyQuote(
+            "O que não consigo criar, eu não entendo.",
+            "What I cannot create, I do not understand.",
+            "Richard Feynman",
+        ),
+        DailyQuote(
+            "Prefiro ter perguntas que não podem ser respondidas do que respostas que não podem ser questionadas.",
+            "I would rather have questions that can't be answered than answers that can't be questioned.",
+            "Richard Feynman",
+        ),
+        DailyQuote(
+            "A ciência é a crença na ignorância dos especialistas.",
+            "Science is the belief in the ignorance of experts.",
+            "Richard Feynman",
+        ),
+        DailyQuote(
+            "Se você quiser encontrar os segredos do universo, pense em termos de energia, frequência e vibração.",
+            "If you want to find the secrets of the universe, think in terms of energy, frequency and vibration.",
+            "Nikola Tesla",
+        ),
+        DailyQuote(
+            "A ciência nada mais é do que o refinamento do pensamento cotidiano.",
+            "The whole of science is nothing more than a refinement of everyday thinking.",
+            "Albert Einstein",
+        ),
+        DailyQuote(
+            "A mente que se abre a uma nova ideia jamais voltará ao seu tamanho original.",
+            "The mind that opens to a new idea never returns to its original size.",
+            "Oliver Wendell Holmes",
+        ),
+        DailyQuote(
+            "Seja menos curioso sobre pessoas e mais curioso sobre ideias.",
+            "Be less curious about people and more curious about ideas.",
+            "Marie Curie",
+        ),
+        DailyQuote(
+            "Nunca se nota o que já foi feito; só se vê o que ainda falta fazer.",
+            "One never notices what has been done; one can only see what remains to be done.",
+            "Marie Curie",
+        ),
+        DailyQuote(
+            "A matemática é a rainha das ciências.",
+            "Mathematics is the queen of the sciences.",
+            "Carl Friedrich Gauss",
+        ),
+        DailyQuote(
+            "Os números governam o universo.",
+            "Number rules the universe.",
+            "Pitágoras",
+        ),
+        DailyQuote(
+            "Dê-me um ponto de apoio e eu moverei o mundo.",
+            "Give me a lever long enough and a fulcrum on which to place it, and I shall move the world.",
+            "Arquimedes",
+        ),
+        DailyQuote(
+            "E no entanto ela se move.",
+            "And yet it moves.",
+            "Galileu Galilei",
+        ),
+        DailyQuote(
+            "Meça o que é mensurável e torne mensurável o que não o é.",
+            "Measure what is measurable, and make measurable what is not so.",
+            "Galileu Galilei",
+        ),
+        DailyQuote(
+            "O bom código é sua própria melhor documentação.",
+            "Good code is its own best documentation.",
+            "Steve McConnell",
+        ),
+        DailyQuote(
+            "Qualquer tolo pode escrever código que um computador entenda. Bons programadores escrevem código que humanos entendam.",
+            "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.",
+            "Martin Fowler",
+        ),
+        DailyQuote(
+            "Faça funcionar, faça certo, faça rápido.",
+            "Make it work, make it right, make it fast.",
+            "Kent Beck",
+        ),
+        DailyQuote(
+            "Primeiro, resolva o problema. Depois, escreva o código.",
+            "First, solve the problem. Then, write the code.",
+            "John Johnson",
+        ),
+        DailyQuote(
+            "A simplicidade é a alma da eficiência.",
+            "Simplicity is the soul of efficiency.",
+            "Austin Freeman",
+        ),
+        DailyQuote(
+            "Programas devem ser escritos para pessoas lerem, e apenas incidentalmente para máquinas executarem.",
+            "Programs must be written for people to read, and only incidentally for machines to execute.",
+            "Harold Abelson",
+        ),
+        DailyQuote(
+            "A ciência da computação não é mais sobre computadores do que a astronomia é sobre telescópios.",
+            "Computer science is no more about computers than astronomy is about telescopes.",
+            "Edsger W. Dijkstra",
+        ),
+        DailyQuote(
+            "Testar mostra a presença de bugs, não a ausência deles.",
+            "Program testing can be used to show the presence of bugs, but never to show their absence.",
+            "Edsger W. Dijkstra",
+        ),
+        DailyQuote(
+            "Design não é apenas o que parece e o que se sente. Design é como funciona.",
+            "Design is not just what it looks like and feels like. Design is how it works.",
+            "Steve Jobs",
+        ),
+        DailyQuote(
+            "Inovação distingue um líder de um seguidor.",
+            "Innovation distinguishes between a leader and a follower.",
+            "Steve Jobs",
+        ),
+        DailyQuote(
+            "A tecnologia é melhor quando aproxima as pessoas.",
+            "Technology is best when it brings people together.",
+            "Matt Mullenweg",
+        ),
+        DailyQuote(
+            "O verdadeiro perigo não é que os computadores comecem a pensar como humanos, mas que os humanos comecem a pensar como computadores.",
+            "The real danger is not that computers will begin to think like men, but that men will begin to think like computers.",
+            "Sydney J. Harris",
+        ),
+        DailyQuote(
+            "A melhor mensagem de erro é aquela que nunca aparece.",
+            "The best error message is the one that never shows up.",
+            "Thomas Fuchs",
+        ),
+        DailyQuote(
+            "Um navio no porto está seguro, mas não é para isso que os navios são construídos.",
+            "A ship in port is safe, but that is not what ships are built for.",
+            "Grace Hopper",
+        ),
+        DailyQuote(
+            "É mais fácil pedir perdão do que pedir permissão.",
+            "It is easier to ask forgiveness than it is to get permission.",
+            "Grace Hopper",
+        ),
+        DailyQuote(
+            "Podemos ver apenas um pouco à frente, mas o suficiente para perceber que há muito a ser feito.",
+            "We can only see a short distance ahead, but we can see plenty there that needs to be done.",
+            "Alan Turing",
+        ),
+        DailyQuote(
+            "Os cientistas estudam o mundo como ele é; os engenheiros criam o mundo que nunca existiu.",
+            "Scientists study the world as it is; engineers create the world that has never been.",
+            "Theodore von Kármán",
+        ),
+        DailyQuote(
+            "A perfeição é alcançada não quando não há mais nada a acrescentar, mas quando não há mais nada a retirar.",
+            "Perfection is achieved, not when there is nothing more to add, but when there is nothing left to take away.",
+            "Antoine de Saint-Exupéry",
+        ),
     )
 
     private fun gcd(a: Int, b: Int): Int {
@@ -818,18 +1569,32 @@ object DailyQuotes {
         return x
     }
 
-    private val dailyStep: Int by lazy {
+    /**
+     * Coprime step near all.size / 4 so each 8-hour rotation automatically jumps
+     * into a different theme block and visits every quote before repeating.
+     */
+    private val slotStep: Int by lazy {
         val size = all.size
-        var step = 37
+        var step = (size / 4).coerceAtLeast(1) + 2
         while (step < size && gcd(step, size) != 1) {
             step++
         }
         step
     }
 
-    fun quoteOfTheDay(epochDay: Long = LocalDate.now().toEpochDay()): DailyQuote {
+    /**
+     * Rotates every 12 hours (00:00 and 12:00 local time): 2 distinct slots per day.
+     */
+    fun currentSlot(
+        date: LocalDate = LocalDate.now(),
+        time: LocalTime = LocalTime.now(),
+    ): Long {
+        return date.toEpochDay() * 2L + (time.hour / 12L)
+    }
+
+    fun quoteOfTheDay(slot: Long = currentSlot()): DailyQuote {
         val size = all.size.toLong()
-        val raw = (epochDay * dailyStep) % size
+        val raw = (slot * slotStep) % size
         val index = ((raw + size) % size).toInt()
         return all[index]
     }

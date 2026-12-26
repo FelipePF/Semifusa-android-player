@@ -255,9 +255,10 @@ fun HomeUI(
             }
         }
 
-        // 1.5. Daily Quote Card (rotates automatically every calendar day)
+        // 1.5. Daily Quote Card (rotates automatically every 12 hours: 00:00 and 12:00)
         item(key = "home_daily_quote") {
-            val quote = remember(todayEpoch) { DailyQuotes.quoteOfTheDay(todayEpoch) }
+            val quoteSlot = todayEpoch * 2L + (currentHour / 12L)
+            val quote = remember(quoteSlot) { DailyQuotes.quoteOfTheDay(quoteSlot) }
             val quoteText = quote.localizedText(quoteLocale)
             Surface(
                 shape = RoundedCornerShape(18.dp),
