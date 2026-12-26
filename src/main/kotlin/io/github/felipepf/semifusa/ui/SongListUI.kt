@@ -119,6 +119,7 @@ fun SongListUI(
                     }
 
                     is SongListItem.AlbumListItem -> {
+                        val isSingleAlbumView = items.size == 1
                         AlbumRow(
                             maxTrackNumber,
                             item.album,
@@ -127,6 +128,7 @@ fun SongListUI(
                             controller,
                             showTrackNumberPref = showTrackNumberPref,
                             showTrackDurationPref = showTrackDurationPref,
+                            showEditorialInfo = isSingleAlbumView,
                         )
                     }
 

@@ -690,4 +690,8 @@
     <string name="playlist_remove_song">Aus Playlist entfernen</string>
     <string name="playlist_name_exists">Eine Playlist mit diesem Namen existiert bereits</string>
     <string name="playlist_save">Speichern</string>
+    <string name="settings_online_album_info">Albenbewertungen &amp; Beschreibungen</string>
+    <string name="settings_online_album_info_desc">Lädt Bewertungen (MusicBrainz / TheAudioDB) und kurze Wikipedia-Infos mit Offline-Cache</string>
+    <string name="album_info_read_more">Mehr lesen</string>
+    <string name="album_info_source">Quelle</string>
 </resources>

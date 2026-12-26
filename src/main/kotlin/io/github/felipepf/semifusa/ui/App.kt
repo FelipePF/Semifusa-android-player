@@ -1009,6 +1009,20 @@ private fun PanelContent(
                             isLandscape = isLandscape,
                             selectedPanel = selectedPanel,
                             selectPanel = selectPanel,
+                            onOpenAlbum = { album ->
+                                setShowPlaylistsInLibrary(false)
+                                onSelectFolderPath(null)
+                                selectLibraryTab(null)
+                                setListOptions(
+                                    listOptions.copy(
+                                        artistFilter = null,
+                                        albumFilter = album.uniqueKey,
+                                        playlistFilter = null,
+                                        queryFilter = "",
+                                    )
+                                )
+                                selectPanel(LIBRARY)
+                            },
                         )
                     }
                     if (large) {

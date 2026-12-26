@@ -124,6 +124,7 @@ fun AppSettingsWindow(close: () -> Unit) {
     val trackTransitionEnabled by Preferences.trackTransitionEnabled.state
     val trackTransitionSeconds by Preferences.trackTransitionSeconds.state
     val onlineLyricsEnabled by Preferences.onlineLyricsEnabled.state
+    val onlineAlbumInfoEnabled by Preferences.onlineAlbumInfoEnabled.state
     val lyricsFocusMode by Preferences.lyricsFocusMode.state
     val coverMusicReaction by Preferences.coverMusicReaction.state
     val showTotalDurationInPlayer by Preferences.showTotalDurationInPlayer.state
@@ -2877,6 +2878,20 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         Switch(
                                             checked = onlineLyricsEnabled,
                                             onCheckedChange = { Preferences.onlineLyricsEnabled.set(it) }
+                                        )
+                                    }
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_online_album_info),
+                                    value = stringResource(if (onlineAlbumInfoEnabled) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_online_album_info_desc),
+                                    modifier = Modifier.clickable { Preferences.onlineAlbumInfoEnabled.set(!onlineAlbumInfoEnabled) },
+                                    leadingContent = { Icon(Icons.Default.AutoStories, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = onlineAlbumInfoEnabled,
+                                            onCheckedChange = { Preferences.onlineAlbumInfoEnabled.set(it) }
                                         )
                                     }
                                 )

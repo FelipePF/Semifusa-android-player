@@ -289,6 +289,13 @@ object Preferences {
         }
     )
 
+    val onlineAlbumInfoEnabled = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("online_album_info_enabled", true) ?: true },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("online_album_info_enabled", value)?.apply()
+        }
+    )
+
     val lyricsFocusMode = PreferenceContainer(
         read = { sharedPrefs?.getBoolean("lyrics_focus_mode", false) ?: false },
         write = { value ->

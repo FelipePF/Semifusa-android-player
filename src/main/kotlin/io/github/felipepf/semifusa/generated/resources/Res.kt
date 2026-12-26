@@ -703,6 +703,10 @@ val Res.string.playlist_cover_empty_hint get() = R.string.playlist_cover_empty_h
 val Res.string.playlist_remove_song get() = R.string.playlist_remove_song
 val Res.string.playlist_name_exists get() = R.string.playlist_name_exists
 val Res.string.playlist_save get() = R.string.playlist_save
+val Res.string.settings_online_album_info get() = R.string.settings_online_album_info
+val Res.string.settings_online_album_info_desc get() = R.string.settings_online_album_info_desc
+val Res.string.album_info_read_more get() = R.string.album_info_read_more
+val Res.string.album_info_source get() = R.string.album_info_source
 
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue

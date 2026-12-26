@@ -833,6 +833,7 @@ private fun LibraryStepPage() {
     val selectedMode by Preferences.libraryViewMode.state
     val vinylEnabled by Preferences.libraryPlayingVinylDisc.state
     val titleHighlightEnabled by Preferences.libraryPlayingTitleHighlight.state
+    val albumInfoEnabled by Preferences.onlineAlbumInfoEnabled.state
 
     val modeOrder = remember {
         listOf(
@@ -965,6 +966,14 @@ private fun LibraryStepPage() {
             description = stringResource(Res.string.settings_library_playing_title_highlight_desc),
             checked = titleHighlightEnabled,
             onCheckedChange = { Preferences.libraryPlayingTitleHighlight.set(it) },
+        )
+        Spacer(Modifier.height(8.dp))
+        OnboardingToggleCard(
+            icon = Icons.Default.AutoStories,
+            title = stringResource(Res.string.settings_online_album_info),
+            description = stringResource(Res.string.settings_online_album_info_desc),
+            checked = albumInfoEnabled,
+            onCheckedChange = { Preferences.onlineAlbumInfoEnabled.set(it) },
         )
         Spacer(Modifier.height(12.dp))
     }

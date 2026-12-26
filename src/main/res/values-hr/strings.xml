@@ -693,4 +693,8 @@
     <string name="playlist_remove_song">Ukloni s popisa</string>
     <string name="playlist_name_exists">Popis s tim imenom već postoji</string>
     <string name="playlist_save">Spremi</string>
+    <string name="settings_online_album_info">Ocjene i opisi albuma</string>
+    <string name="settings_online_album_info_desc">Dohvaća ocjene (MusicBrainz / TheAudioDB) i kratki opis s Wikipedije uz izvanmrežnu predmemoriju</string>
+    <string name="album_info_read_more">Pročitaj više</string>
+    <string name="album_info_source">Izvor</string>
 </resources>

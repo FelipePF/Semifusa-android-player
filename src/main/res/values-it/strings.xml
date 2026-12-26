@@ -703,4 +703,8 @@
     <string name="playlist_remove_song">Rimuovi dalla playlist</string>
     <string name="playlist_name_exists">Esiste già una playlist con questo nome</string>
     <string name="playlist_save">Salva</string>
+    <string name="settings_online_album_info">Valutazioni e descrizioni album</string>
+    <string name="settings_online_album_info_desc">Recupera valutazioni (MusicBrainz / TheAudioDB) e breve descrizione da Wikipedia con cache offline</string>
+    <string name="album_info_read_more">Leggi di più</string>
+    <string name="album_info_source">Fonte</string>
 </resources>

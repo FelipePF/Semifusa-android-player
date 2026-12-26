@@ -690,4 +690,8 @@
     <string name="playlist_remove_song">Retirer de la playlist</string>
     <string name="playlist_name_exists">Une playlist portant ce nom existe déjà</string>
     <string name="playlist_save">Enregistrer</string>
+    <string name="settings_online_album_info">Notes et descriptions d\'albums</string>
+    <string name="settings_online_album_info_desc">Récupère les notes (MusicBrainz / TheAudioDB) et un résumé Wikipédia avec cache hors ligne</string>
+    <string name="album_info_read_more">Lire plus</string>
+    <string name="album_info_source">Source</string>
 </resources>

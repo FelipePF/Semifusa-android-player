@@ -126,6 +126,7 @@ fun PlayerUI(
     isLandscape: Boolean = false,
     selectedPanel: Panel? = null,
     selectPanel: ((Panel) -> Unit)? = null,
+    onOpenAlbum: ((io.github.felipepf.semifusa.data.Album) -> Unit)? = null,
 ) {
     val cs = rememberCoroutineScope()
     val player = playerController.current
@@ -286,7 +287,13 @@ fun PlayerUI(
                                         text = song.title,
                                         style = MaterialTheme.typography.titleMedium,
                                         maxLines = 1,
-                                        modifier = Modifier.basicMarquee(),
+                                        modifier = Modifier
+                                            .then(
+                                                if (onOpenAlbum != null) {
+                                                    Modifier.clickable { onOpenAlbum(song.album) }
+                                                } else Modifier
+                                            )
+                                            .basicMarquee(),
                                     )
                                 }
                                 Spacer(Modifier.height(2.dp))
@@ -337,7 +344,13 @@ fun PlayerUI(
                                     style = MaterialTheme.typography.titleLarge,
                                     textAlign = TextAlign.Center,
                                     maxLines = 1,
-                                    modifier = Modifier.basicMarquee()
+                                    modifier = Modifier
+                                        .then(
+                                            if (onOpenAlbum != null) {
+                                                Modifier.clickable { onOpenAlbum(song.album) }
+                                            } else Modifier
+                                        )
+                                        .basicMarquee()
                                 )
                             }
                             Spacer(Modifier.height(4.dp))

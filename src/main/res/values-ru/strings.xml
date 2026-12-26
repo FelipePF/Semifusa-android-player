@@ -693,4 +693,8 @@
     <string name="playlist_remove_song">Удалить из плейлиста</string>
     <string name="playlist_name_exists">Плейлист с таким названием уже существует</string>
     <string name="playlist_save">Сохранить</string>
+    <string name="settings_online_album_info">Оценки и описания альбомов</string>
+    <string name="settings_online_album_info_desc">Загружает оценки (MusicBrainz / TheAudioDB) и краткое описание из Википедии с офлайн-кэшем</string>
+    <string name="album_info_read_more">Читать далее</string>
+    <string name="album_info_source">Источник</string>
 </resources>

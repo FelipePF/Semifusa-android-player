@@ -210,16 +210,12 @@ fun CameraCutoutStatusBar(
                             .padding(start = 16.dp, end = 4.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        Text(
-                            text = clockText,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                shadow = textShadow,
-                            ),
-                            color = contentColor.copy(alpha = 0.90f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip,
+                        TerminalClockText(
+                            clockText = clockText,
+                            uiActive = uiActive,
+                            textColor = contentColor.copy(alpha = 0.90f),
+                            cursorColor = accentColor,
+                            shadow = textShadow,
                         )
                     }
 
@@ -254,15 +250,12 @@ fun CameraCutoutStatusBar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(
-                            text = clockText,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                shadow = textShadow,
-                            ),
-                            color = contentColor.copy(alpha = 0.90f),
-                            maxLines = 1,
+                        TerminalClockText(
+                            clockText = clockText,
+                            uiActive = uiActive,
+                            textColor = contentColor.copy(alpha = 0.90f),
+                            cursorColor = accentColor,
+                            shadow = textShadow,
                         )
                         if (terminalItems.isNotEmpty()) {
                             Spacer(Modifier.width(10.dp))
@@ -290,15 +283,12 @@ fun CameraCutoutStatusBar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(
-                            text = clockText,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                shadow = textShadow,
-                            ),
-                            color = contentColor.copy(alpha = 0.90f),
-                            maxLines = 1,
+                        TerminalClockText(
+                            clockText = clockText,
+                            uiActive = uiActive,
+                            textColor = contentColor.copy(alpha = 0.90f),
+                            cursorColor = accentColor,
+                            shadow = textShadow,
                         )
                         if (terminalItems.isNotEmpty()) {
                             Spacer(Modifier.width(10.dp))
@@ -394,5 +384,79 @@ private fun TerminalCutoutTicker(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = textAlign,
+    )
+}
+
+/**
+ * Terminal-style clock that stays 100% idle between minute ticks (0% CPU) and only
+ * erases & retypes with a cursor when the displayed time actually changes.
+ */
+@Composable
+private fun TerminalClockText(
+    clockText: String,
+    uiActive: Boolean,
+    textColor: Color,
+    cursorColor: Color,
+    shadow: Shadow,
+) {
+    var displayedText by remember { mutableStateOf(clockText) }
+    var lastSettledText by remember { mutableStateOf(clockText) }
+    var showCursor by remember { mutableStateOf(false) }
+
+    LaunchedEffect(clockText, uiActive) {
+        if (clockText == lastSettledText) {
+            displayedText = clockText
+            showCursor = false
+            return@LaunchedEffect
+        }
+        if (!uiActive) {
+            displayedText = clockText
+            lastSettledText = clockText
+            showCursor = false
+            return@LaunchedEffect
+        }
+
+        // Erase old time character by character, then type new time
+        showCursor = true
+        val oldText = displayedText
+        for (i in oldText.length - 1 downTo 0) {
+            displayedText = oldText.substring(0, i)
+            delay(38L)
+        }
+        delay(100L)
+        for (i in 1..clockText.length) {
+            displayedText = clockText.substring(0, i)
+            delay(65L)
+        }
+        lastSettledText = clockText
+        delay(450L)
+        showCursor = false
+    }
+
+    val annotated = buildAnnotatedString {
+        withStyle(SpanStyle(color = textColor, shadow = shadow)) {
+            append(displayedText)
+        }
+        if (showCursor) {
+            withStyle(
+                SpanStyle(
+                    color = cursorColor,
+                    fontWeight = FontWeight.Bold,
+                    shadow = shadow,
+                )
+            ) {
+                append("_")
+            }
+        }
+    }
+
+    Text(
+        text = annotated,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+        ),
+        maxLines = 1,
+        overflow = TextOverflow.Clip,
     )
 }
