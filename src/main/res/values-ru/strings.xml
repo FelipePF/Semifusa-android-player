@@ -697,4 +697,13 @@
     <string name="settings_online_album_info_desc">Загружает оценки (MusicBrainz / TheAudioDB) и краткое описание из Википедии с офлайн-кэшем</string>
     <string name="album_info_read_more">Читать далее</string>
     <string name="album_info_source">Источник</string>
+    <string name="cast_title">Трансляция</string>
+    <string name="cast_status_connected">Подключено по Wi-Fi</string>
+    <string name="cast_status_connecting">Подключение...</string>
+    <string name="cast_status_searching">Поиск в локальной сети...</string>
+    <string name="cast_unavailable">Google Cast недоступен на этом устройстве.</string>
+    <string name="cast_idle_title">Выберите трек для трансляции</string>
+    <string name="cast_disconnect">Отключить</string>
+    <string name="cast_no_devices">Устройства Cast не найдены</string>
+    <string name="cast_same_wifi_hint">Убедитесь, что телефон и Chromecast / Google Home подключены к одной сети Wi-Fi.</string>
 </resources>

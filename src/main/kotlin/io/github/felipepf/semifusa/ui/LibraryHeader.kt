@@ -433,6 +433,11 @@ fun LibraryHeader(
                                     artistRenderer.Tag(if (showPlaylistsMode) null else tab, selectSortTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
                                     albumRenderer.Tag(if (showPlaylistsMode) null else tab, selectSortTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
                                     songRenderer.Tag(if (showPlaylistsMode) null else tab, selectSortTab, Modifier.weight(1f, fill = false), compactIconOnTop = true)
+                                    val castState by io.github.felipepf.semifusa.audio.CastPlaybackManager.state.collectAsState()
+                                    var showCastDialog by remember { mutableStateOf(false) }
+                                    if (showCastDialog) {
+                                        CastDialog(onDismiss = { showCastDialog = false })
+                                    }
                                     Tag(
                                         active = showPlaylistsMode,
                                         enabled = true,
@@ -446,6 +451,19 @@ fun LibraryHeader(
                                             setTab(null)
                                             onTogglePlaylistsMode()
                                         },
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        compactIconOnTop = true,
+                                    )
+                                    Tag(
+                                        active = castState.isConnected,
+                                        enabled = true,
+                                        showAsSubtitle = false,
+                                        icon = if (castState.isConnected) Icons.Default.CastConnected else Icons.Default.Cast,
+                                        description = stringResource(Res.string.cast_title),
+                                        selectedLabel = null,
+                                        selectedIcon = null,
+                                        reset = null,
+                                        onClick = { showCastDialog = true },
                                         modifier = Modifier.weight(1f, fill = false),
                                         compactIconOnTop = true,
                                     )

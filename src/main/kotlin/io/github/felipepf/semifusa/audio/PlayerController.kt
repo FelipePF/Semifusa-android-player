@@ -75,6 +75,8 @@ private sealed interface PlayerCommand {
     data class HeadsetDisconnected(val wasBluetooth: Boolean) : PlayerCommand
     data class HeadsetConnected(val isBluetooth: Boolean) : PlayerCommand
     data class HeadsetAutoResume(val fadeIn: Boolean) : PlayerCommand
+    data class CastModeChanged(val connected: Boolean, val positionMs: Long) : PlayerCommand
+    data class SyncFromCast(val isPlaying: Boolean, val positionMs: Long) : PlayerCommand
 }
 
 class PlayerController(
@@ -575,6 +577,14 @@ class PlayerController(
         commandChannel.send(PlayerCommand.WarmUp(randomSong))
     }
 
+    fun notifyCastModeChanged(connected: Boolean, positionMs: Long) {
+        commandChannel.trySend(PlayerCommand.CastModeChanged(connected, positionMs))
+    }
+
+    fun syncFromCast(isPlaying: Boolean, positionMs: Long) {
+        commandChannel.trySend(PlayerCommand.SyncFromCast(isPlaying, positionMs))
+    }
+
     private fun updateMediaSessionAndService(state: State) {
         val session = mediaSession
         val cp = state.currentlyPlaying
@@ -851,13 +861,14 @@ class PlayerController(
 
         val newSong = newQueue.currentSong
         val currentCp = currentState.currentlyPlaying
+        val isCasting = CastPlaybackManager.isConnected
         if (currentCp?.queue?.currentSongKey != newSong.uniqueKey) {
             releaseCurrent(currentCp)
             val targetPos = when (position) {
                 Position.Beginning, Position.Current -> ZERO
                 is Position.Specific -> position.time
             }
-            val shouldFadeIn = fadeIn && !currentState.pause && Preferences.trackTransitionEnabled.get()
+            val shouldFadeIn = !isCasting && fadeIn && !currentState.pause && Preferences.trackTransitionEnabled.get()
             if (shouldFadeIn) {
                 fadeInJob?.cancel()
                 fadeFactor = 0f
@@ -868,12 +879,29 @@ class PlayerController(
             } else {
                 cancelFadesAndRestoreVolume(currentState.level)
             }
-            val prepared = playSong(newSong, targetPos, !currentState.pause)
+            val prepared = playSong(newSong, targetPos, !currentState.pause && !isCasting)
                 ?: return currentState.copy(
                     currentlyPlaying = null,
                     position = PositionState(ZERO),
                     pause = true,
                 )
+            if (isCasting) {
+                try {
+                    exoPlayer.pause()
+                } catch (_: Exception) {
+                }
+                CastPlaybackManager.castSong(
+                    song = newSong,
+                    startPositionMs = targetPos.inWholeMilliseconds.coerceAtLeast(0L),
+                    autoPlay = true,
+                )
+                val withQueue = prepared.copy(queue = newQueue)
+                return currentState.copy(
+                    currentlyPlaying = withQueue,
+                    position = PositionState(targetPos),
+                    pause = false,
+                )
+            }
             if (shouldFadeIn) {
                 val fadeMs = (Preferences.trackTransitionSeconds.get().coerceIn(1, 5) * 1000L)
                     .coerceAtMost((newSong.length.inWholeMilliseconds / 2L).coerceAtLeast(200L))
@@ -886,6 +914,30 @@ class PlayerController(
             )
         } else {
             val updatedCp = currentCp.copy(queue = newQueue)
+            if (isCasting) {
+                try {
+                    exoPlayer.pause()
+                } catch (_: Exception) {
+                }
+                val newPosDuration = when (position) {
+                    Position.Beginning -> {
+                        CastPlaybackManager.seekTo(0L)
+                        ZERO
+                    }
+                    is Position.Specific -> {
+                        val ms = position.time.inWholeMilliseconds.coerceAtLeast(0L)
+                        CastPlaybackManager.seekTo(ms)
+                        position.time
+                    }
+                    Position.Current -> {
+                        currentState.calculateCurrentPosition(Clock.System.now())
+                    }
+                }
+                return currentState.copy(
+                    currentlyPlaying = updatedCp,
+                    position = PositionState(newPosDuration),
+                )
+            }
             val newPosDuration = when (position) {
                 Position.Beginning -> {
                     try {
@@ -1030,48 +1082,104 @@ class PlayerController(
                         pausedByHeadsetDisconnect = false
                         headsetReconnectJob?.cancel()
                         headsetReconnectJob = null
-                        try {
-                            if (state.currentlyPlaying != null) {
-                                exoPlayer.play()
+                        if (CastPlaybackManager.isConnected) {
+                            try {
+                                exoPlayer.pause()
+                            } catch (_: Exception) {
                             }
-                        } catch (_: Exception) {
-                            logger.warn { "ExoPlayer failed to play" }
+                            CastPlaybackManager.play()
+                            val castPos = CastPlaybackManager.state.value.remotePositionMs.milliseconds
+                            state.copy(pause = false, position = PositionState(castPos))
+                        } else {
+                            try {
+                                if (state.currentlyPlaying != null) {
+                                    exoPlayer.play()
+                                }
+                            } catch (_: Exception) {
+                                logger.warn { "ExoPlayer failed to play" }
+                            }
+                            val pos = state.queryPosition(exoPlayer, Clock.System.now())
+                            state.copy(pause = false, position = PositionState(pos))
                         }
-                        val pos = state.queryPosition(exoPlayer, Clock.System.now())
-                        state.copy(pause = false, position = PositionState(pos))
                     }
                     is PlayerCommand.Pause -> {
                         pausedByHeadsetDisconnect = false
                         headsetReconnectJob?.cancel()
                         headsetReconnectJob = null
                         cancelFadesAndRestoreVolume(state.level)
-                        val pos = state.queryPosition(exoPlayer, Clock.System.now())
-                        try {
-                            exoPlayer.pause()
-                        } catch (_: Exception) {
-                            logger.warn { "ExoPlayer failed to pause" }
+                        if (CastPlaybackManager.isConnected) {
+                            try {
+                                exoPlayer.pause()
+                            } catch (_: Exception) {
+                            }
+                            CastPlaybackManager.pause()
+                            val castPos = CastPlaybackManager.state.value.remotePositionMs.milliseconds
+                            state.copy(pause = true, position = PositionState(castPos))
+                        } else {
+                            val pos = state.queryPosition(exoPlayer, Clock.System.now())
+                            try {
+                                exoPlayer.pause()
+                            } catch (_: Exception) {
+                                logger.warn { "ExoPlayer failed to pause" }
+                            }
+                            state.copy(pause = true, position = PositionState(pos))
                         }
-                        state.copy(pause = true, position = PositionState(pos))
                     }
                     is PlayerCommand.SeekingStart -> {
                         cancelFadesAndRestoreVolume(state.level)
                         state.copy(seeking = true)
                     }
                     is PlayerCommand.SeekDone -> {
-                        val pos = state.queryPosition(exoPlayer, Clock.System.now())
-                        state.copy(seeking = false, position = PositionState(pos))
+                        if (CastPlaybackManager.isConnected) {
+                            state.copy(seeking = false)
+                        } else {
+                            val pos = state.queryPosition(exoPlayer, Clock.System.now())
+                            state.copy(seeking = false, position = PositionState(pos))
+                        }
                     }
                     is PlayerCommand.EnterLowLatencyMode -> state.copy(lowLatencyMode = true)
                     is PlayerCommand.ExitLowLatencyMode -> state.copy(lowLatencyMode = false)
                     is PlayerCommand.SetLevel -> {
                         savedLevelBeforeDisconnectDrop = null
                         val lvl = cmd.level.coerceIn(0f, 1f)
-                        try {
-                            exoPlayer.volume = (lvl * fadeFactor).coerceIn(0f, 1f)
-                        } catch (_: Exception) {
-                            logger.warn { "ExoPlayer failed to set volume" }
+                        if (CastPlaybackManager.isConnected) {
+                            CastPlaybackManager.setVolume(lvl)
+                        } else {
+                            try {
+                                exoPlayer.volume = (lvl * fadeFactor).coerceIn(0f, 1f)
+                            } catch (_: Exception) {
+                                logger.warn { "ExoPlayer failed to set volume" }
+                            }
                         }
                         state.copy(level = lvl)
+                    }
+                    is PlayerCommand.CastModeChanged -> {
+                        cancelFadesAndRestoreVolume(state.level)
+                        try {
+                            exoPlayer.pause()
+                            if (!cmd.connected && cmd.positionMs > 0L) {
+                                exoPlayer.seekTo(cmd.positionMs)
+                            }
+                        } catch (_: Exception) {
+                        }
+                        state.copy(
+                            pause = !cmd.connected,
+                            position = PositionState(cmd.positionMs.coerceAtLeast(0L).milliseconds),
+                        )
+                    }
+                    is PlayerCommand.SyncFromCast -> {
+                        if (!CastPlaybackManager.isConnected || state.seeking) {
+                            state
+                        } else {
+                            try {
+                                if (exoPlayer.isPlaying) exoPlayer.pause()
+                            } catch (_: Exception) {
+                            }
+                            state.copy(
+                                pause = !cmd.isPlaying,
+                                position = PositionState(cmd.positionMs.coerceAtLeast(0L).milliseconds),
+                            )
+                        }
                     }
                     is PlayerCommand.WarmUp -> state
                     is PlayerCommand.HeadsetDisconnected -> {

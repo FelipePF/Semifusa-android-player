@@ -694,4 +694,13 @@
     <string name="settings_online_album_info_desc">Lädt Bewertungen (MusicBrainz / TheAudioDB) und kurze Wikipedia-Infos mit Offline-Cache</string>
     <string name="album_info_read_more">Mehr lesen</string>
     <string name="album_info_source">Quelle</string>
+    <string name="cast_title">Streamen</string>
+    <string name="cast_status_connected">Über WLAN verbunden</string>
+    <string name="cast_status_connecting">Verbinde...</string>
+    <string name="cast_status_searching">Suche im lokalen Netzwerk...</string>
+    <string name="cast_unavailable">Google Cast ist auf diesem Gerät nicht verfügbar.</string>
+    <string name="cast_idle_title">Wähle einen Titel zum Streamen</string>
+    <string name="cast_disconnect">Trennen</string>
+    <string name="cast_no_devices">Noch keine Cast-Geräte gefunden</string>
+    <string name="cast_same_wifi_hint">Stelle sicher, dass Smartphone und Chromecast / Google Home im selben WLAN sind.</string>
 </resources>

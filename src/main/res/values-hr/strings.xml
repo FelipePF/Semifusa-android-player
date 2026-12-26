@@ -697,4 +697,13 @@
     <string name="settings_online_album_info_desc">Dohvaća ocjene (MusicBrainz / TheAudioDB) i kratki opis s Wikipedije uz izvanmrežnu predmemoriju</string>
     <string name="album_info_read_more">Pročitaj više</string>
     <string name="album_info_source">Izvor</string>
+    <string name="cast_title">Emitiraj</string>
+    <string name="cast_status_connected">Povezano putem Wi-Fi mreže</string>
+    <string name="cast_status_connecting">Povezivanje...</string>
+    <string name="cast_status_searching">Pretraživanje lokalne mreže...</string>
+    <string name="cast_unavailable">Google Cast nije dostupan na ovom uređaju.</string>
+    <string name="cast_idle_title">Odaberite pjesmu za emitiranje</string>
+    <string name="cast_disconnect">Odspoji</string>
+    <string name="cast_no_devices">Nema pronađenih Cast uređaja</string>
+    <string name="cast_same_wifi_hint">Provjerite jesu li telefon i Chromecast / Google Home na istoj Wi-Fi mreži.</string>
 </resources>

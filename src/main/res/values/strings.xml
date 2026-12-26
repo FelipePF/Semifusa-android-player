@@ -713,4 +713,13 @@
     <string name="settings_online_album_info_desc">Fetch community ratings (MusicBrainz / TheAudioDB) and short Wikipedia descriptions with offline cache</string>
     <string name="album_info_read_more">Read more</string>
     <string name="album_info_source">Source</string>
+    <string name="cast_title">Cast</string>
+    <string name="cast_status_connected">Connected on Wi-Fi</string>
+    <string name="cast_status_connecting">Connecting...</string>
+    <string name="cast_status_searching">Searching local network...</string>
+    <string name="cast_unavailable">Google Cast is not available on this device.</string>
+    <string name="cast_idle_title">Pick a song to cast</string>
+    <string name="cast_disconnect">Disconnect</string>
+    <string name="cast_no_devices">No Cast devices found yet</string>
+    <string name="cast_same_wifi_hint">Make sure your phone and Chromecast / Google Home are on the same Wi-Fi network.</string>
 </resources>

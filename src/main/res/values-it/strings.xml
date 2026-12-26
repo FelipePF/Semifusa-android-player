@@ -707,4 +707,13 @@
     <string name="settings_online_album_info_desc">Recupera valutazioni (MusicBrainz / TheAudioDB) e breve descrizione da Wikipedia con cache offline</string>
     <string name="album_info_read_more">Leggi di più</string>
     <string name="album_info_source">Fonte</string>
+    <string name="cast_title">Trasmetti</string>
+    <string name="cast_status_connected">Connesso tramite Wi-Fi</string>
+    <string name="cast_status_connecting">Connessione...</string>
+    <string name="cast_status_searching">Ricerca nella rete locale...</string>
+    <string name="cast_unavailable">Google Cast non è disponibile su questo dispositivo.</string>
+    <string name="cast_idle_title">Scegli un brano da trasmettere</string>
+    <string name="cast_disconnect">Disconnetti</string>
+    <string name="cast_no_devices">Nessun dispositivo Cast trovato</string>
+    <string name="cast_same_wifi_hint">Assicurati che telefono e Chromecast / Google Home siano sulla stessa rete Wi-Fi.</string>
 </resources>

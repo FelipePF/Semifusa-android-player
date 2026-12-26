@@ -19,6 +19,7 @@ val appVersionCode = appProp("APP_VERSION_CODE").toIntOrNull()
     ?: error("APP_VERSION_CODE em app.properties precisa ser um número inteiro.")
 val githubOwner = appProp("GITHUB_OWNER")
 val githubRepo = appProp("GITHUB_REPO")
+val castReceiverAppId = appProps.getProperty("CAST_RECEIVER_APP_ID")?.trim().orEmpty()
 
 val releaseKeystorePropsFile = rootProject.file("keystore/keystore.properties")
 val releaseKeystoreProps = Properties().apply {
@@ -48,6 +49,7 @@ android {
 
         buildConfigField("String", "GITHUB_OWNER", "\"$githubOwner\"")
         buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
+        buildConfigField("String", "CAST_RECEIVER_APP_ID", "\"$castReceiverAppId\"")
     }
 
     signingConfigs {
@@ -160,6 +162,10 @@ dependencies {
     // Music metadata & playlist readers
     implementation("net.jthink:jaudiotagger:3.0.1")
     implementation("com.github.bjoernpetersen:m3u-parser:1.4.0")
+
+    // Google Cast (Chromecast, Google Home, Nest, Google TV)
+    implementation("androidx.mediarouter:mediarouter:1.7.0")
+    implementation("com.google.android.gms:play-services-cast-framework:21.5.0")
 }
 
 val fetchDevAvatars by tasks.registering {

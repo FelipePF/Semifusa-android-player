@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semifusa Cast Receiver</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+  <style>
+    :root {
+      --accent: #e14b6a;
+      --bg: #090a0f;
+      --text: #f6f7fb;
+      --muted: rgba(246, 247, 251, 0.62);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+
+    /* Hidden CAF media player element (audio playback handled by CAF) */
+    cast-media-player {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Rotating vinyl-blur ambient backdrop */
+    .backdrop-wrap {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .backdrop-img {
+      position: absolute;
+      inset: -35%;
+      width: 170%;
+      height: 170%;
+      object-fit: cover;
+      filter: blur(72px) saturate(1.35) brightness(0.42);
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      animation: vinylDrift 75s linear infinite;
+      transform-origin: center center;
+    }
+
+    .backdrop-img.visible { opacity: 1; }
+
+    .backdrop-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 24% 48%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 58%),
+        linear-gradient(135deg, rgba(8, 9, 14, 0.52), rgba(8, 9, 14, 0.82));
+    }
+
+    @keyframes vinylDrift {
+      from { transform: rotate(0deg) scale(1.1); }
+      to   { transform: rotate(360deg) scale(1.1); }
+    }
+
+    /* Main 2-column stage */
+    .stage {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 44% 56%;
+      width: 100vw;
+      height: 100vh;
+      padding: 5.5vh 5.5vw;
+      gap: 4.5vw;
+      align-items: center;
+    }
+
+    /* LEFT COLUMN: Cover + Codec/Format + Progress */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2.4vh;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .cover-stage {
+      position: relative;
+      width: min(31vw, 46vh);
+      height: min(31vw, 46vh);
+    }
+
+    .cover-glow {
+      position: absolute;
+      inset: 6%;
+      border-radius: 26px;
+      background: var(--accent);
+      filter: blur(42px);
+      opacity: 0.36;
+      transition: transform 0.6s ease, opacity 0.6s ease;
+    }
+
+    .playing .cover-glow {
+      opacity: 0.52;
+      animation: glowPulse 4.5s ease-in-out infinite;
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { transform: scale(0.96); }
+      50%      { transform: scale(1.06); }
+    }
+
+    .cover-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 24px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.58);
+      transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+
+    .paused .cover-frame { transform: scale(0.94); opacity: 0.85; }
+
+    .cover-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .meta-block {
+      width: 100%;
+      max-width: min(34vw, 540px);
+    }
+
+    .track-title {
+      font-size: clamp(1.7rem, 2.7vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .track-artist {
+      margin-top: 6px;
+      font-size: clamp(1.05rem, 1.5vw, 1.55rem);
+      font-weight: 500;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .codec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      color: #fff;
+    }
+
+    .codec-badge.lossless {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+
+    .codec-badge.hires {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: rgba(251, 191, 36, 0.6);
+      color: #fde68a;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      max-width: min(34vw, 540px);
+      margin-top: 6px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #ffffff);
+      transition: width 0.25s linear;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* RIGHT COLUMN: Synced Lyrics or Ambient Visualizer */
+    .right-col {
+      position: relative;
+      height: 82vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+    }
+
+    .lyrics-scroller {
+      position: relative;
+      width: 100%;
+      padding: 36vh 0;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .lyric-line {
+      font-size: clamp(1.5rem, 2.35vw, 2.55rem);
+      font-weight: 600;
+      line-height: 1.38;
+      padding: 14px 8px;
+      color: rgba(255, 255, 255, 0.28);
+      transform-origin: left center;
+      transform: scale(0.95);
+      transition: color 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1), text-shadow 0.35s ease;
+    }
+
+    .lyric-line.past {
+      color: rgba(255, 255, 255, 0.40);
+    }
+
+    .lyric-line.active {
+      color: #ffffff;
+      font-weight: 700;
+      transform: scale(1.03);
+      text-shadow: 0 4px 28px color-mix(in srgb, var(--accent) 55%, rgba(0, 0, 0, 0.6));
+    }
+
+    .lyric-line.plain {
+      font-size: clamp(1.25rem, 1.8vw, 1.9rem);
+      color: rgba(255, 255, 255, 0.80);
+      transform: none;
+    }
+
+    /* Fallback ambient soundwave when track has no lyrics */
+    .no-lyrics-stage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      height: 100%;
+      text-align: center;
+    }
+
+    .no-lyrics-stage.visible { display: flex; }
+
+    .eq-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      height: 110px;
+    }
+
+    .eq-bar {
+      width: 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff, var(--accent));
+      height: 22px;
+      opacity: 0.85;
+      animation: eqBounce 1.15s ease-in-out infinite alternate;
+    }
+
+    .paused .eq-bar { animation-play-state: paused; height: 18px !important; opacity: 0.35; }
+
+    @keyframes eqBounce {
+      0%   { height: 18px; opacity: 0.45; }
+      100% { height: 104px; opacity: 0.95; }
+    }
+
+    .idle-subtitle {
+      font-size: 1.25rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+  </style>
+</head>
+<body class="paused">
+  <cast-media-player></cast-media-player>
+
+  <div class="backdrop-wrap">
+    <img id="backdropImg" class="backdrop-img" alt="" />
+    <div class="backdrop-scrim"></div>
+  </div>
+
+  <main class="stage">
+    <section class="left-col">
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <span>SEMIFUSA • WI-FI CAST</span>
+      </div>
+
+      <div class="cover-stage">
+        <div class="cover-glow"></div>
+        <div class="cover-frame">
+          <img id="coverImg" alt="Album Cover" />
+        </div>
+      </div>
+
+      <div class="meta-block">
+        <div id="trackTitle" class="track-title">Semifusa</div>
+        <div id="trackArtist" class="track-artist">Aguardando reprodução...</div>
+        <div class="badges-row">
+          <span id="codecBadge" class="codec-badge">AUDIO</span>
+          <span id="albumBadge" class="codec-badge" style="display:none; font-weight:500;"></span>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div class="time-row">
+          <span id="elapsedTime">0:00</span>
+          <span id="totalTime">0:00</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="right-col">
+      <div id="lyricsScroller" class="lyrics-scroller"></div>
+      <div id="noLyricsStage" class="no-lyrics-stage visible">
+        <div class="eq-bars" id="eqBars"></div>
+        <div id="idleSubtitle" class="idle-subtitle">Cada nota, otimizada.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const context = cast.framework.CastReceiverContext.getInstance();
+    const playerManager = context.getPlayerManager();
+
+    const backdropImg = document.getElementById('backdropImg');
+    const coverImg = document.getElementById('coverImg');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackArtist = document.getElementById('trackArtist');
+    const codecBadge = document.getElementById('codecBadge');
+    const albumBadge = document.getElementById('albumBadge');
+    const progressFill = document.getElementById('progressFill');
+    const elapsedTime = document.getElementById('elapsedTime');
+    const totalTime = document.getElementById('totalTime');
+    const lyricsScroller = document.getElementById('lyricsScroller');
+    const noLyricsStage = document.getElementById('noLyricsStage');
+    const idleSubtitle = document.getElementById('idleSubtitle');
+
+    // Populate ambient visualizer bars
+    const eqBars = document.getElementById('eqBars');
+    for (let i = 0; i < 14; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'eq-bar';
+      bar.style.animationDelay = `${(i * 0.11) % 1.1}s`;
+      bar.style.animationDuration = `${0.85 + (i % 5) * 0.18}s`;
+      eqBars.appendChild(bar);
+    }
+
+    let syncedLyrics = [];
+    let activeLyricIndex = -1;
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${r < 10 ? '0' : ''}${r}`;
+    }
+
+    function renderMediaInfo(media) {
+      if (!media) return;
+      const meta = media.metadata || {};
+      const custom = media.customData || {};
+
+      trackTitle.textContent = meta.title || 'Semifusa';
+      trackArtist.textContent = meta.artist || '';
+
+      if (meta.albumName) {
+        albumBadge.textContent = meta.albumName;
+        albumBadge.style.display = 'inline-flex';
+      } else {
+        albumBadge.style.display = 'none';
+      }
+
+      const coverUrl = (meta.images && meta.images.length > 0) ? meta.images[0].url : '';
+      if (coverUrl) {
+        coverImg.src = coverUrl;
+        backdropImg.src = coverUrl;
+        backdropImg.classList.add('visible');
+      } else {
+        backdropImg.classList.remove('visible');
+      }
+
+      if (custom.accentColor) {
+        document.documentElement.style.setProperty('--accent', custom.accentColor);
+      }
+
+      codecBadge.textContent = custom.audioSpecs || custom.codec || 'AUDIO';
+      codecBadge.className = 'codec-badge';
+      if (custom.qualityTier === 'HIRES') codecBadge.classList.add('hires');
+      else if (custom.qualityTier === 'LOSSLESS') codecBadge.classList.add('lossless');
+
+      // Render lyrics
+      lyricsScroller.innerHTML = '';
+      lyricsScroller.style.transform = 'translateY(0px)';
+      syncedLyrics = [];
+      activeLyricIndex = -1;
+
+      if (custom.lyricsType === 'synced' && Array.isArray(custom.lyrics) && custom.lyrics.length > 0) {
+        noLyricsStage.classList.remove('visible');
+        syncedLyrics = custom.lyrics;
+        syncedLyrics.forEach((item, idx) => {
+          const el = document.createElement('div');
+          el.className = 'lyric-line';
+          el.dataset.idx = idx;
+          el.textContent = item.l;
+          lyricsScroller.appendChild(el);
+        });
+      } else if (custom.lyricsType === 'plain' && Array.isArray(custom.lyrics) && custom.lyrics.length > 0) {
+        noLyricsStage.classList.remove('visible');
+        custom.lyrics.forEach((line) => {
+          const el = document.createElement('div');
+          el.className = 'lyric-line plain';
+          el.textContent = line;
+          lyricsScroller.appendChild(el);
+        });
+      } else {
+        noLyricsStage.classList.add('visible');
+        idleSubtitle.textContent = meta.albumName
+          ? `${meta.artist || ''} — ${meta.albumName}`
+          : 'Cada nota, otimizada.';
+      }
+    }
+
+    function updateProgressAndLyrics() {
+      const curSec = playerManager.getCurrentTimeSec() || 0;
+      const durSec = playerManager.getDurationSec() || 0;
+      elapsedTime.textContent = fmtTime(curSec);
+      totalTime.textContent = fmtTime(durSec);
+      progressFill.style.width = durSec > 0 ? `${Math.min(100, (curSec / durSec) * 100)}%` : '0%';
+
+      if (syncedLyrics.length > 0) {
+        const curMs = curSec * 1000;
+        let nextIdx = -1;
+        for (let i = 0; i < syncedLyrics.length; i++) {
+          if (syncedLyrics[i].t <= curMs + 120) nextIdx = i;
+          else break;
+        }
+        if (nextIdx !== activeLyricIndex) {
+          activeLyricIndex = nextIdx;
+          const nodes = lyricsScroller.children;
+          for (let i = 0; i < nodes.length; i++) {
+            nodes[i].classList.toggle('active', i === activeLyricIndex);
+            nodes[i].classList.toggle('past', i < activeLyricIndex);
+          }
+          if (activeLyricIndex >= 0 && nodes[activeLyricIndex]) {
+            const targetEl = nodes[activeLyricIndex];
+            const containerHeight = lyricsScroller.parentElement.clientHeight;
+            const offset = targetEl.offsetTop - (containerHeight * 0.42) + (targetEl.clientHeight * 0.5);
+            lyricsScroller.style.transform = `translateY(${-Math.max(0, offset)}px)`;
+          }
+        }
+      }
+    }
+
+    playerManager.addEventListener(cast.framework.events.EventType.MEDIA_STATUS, () => {
+      const state = playerManager.getPlayerState();
+      const playing = state === cast.framework.messages.PlayerState.PLAYING;
+      document.body.classList.toggle('playing', playing);
+      document.body.classList.toggle('paused', !playing);
+      renderMediaInfo(playerManager.getMediaInformation());
+    });
+
+    playerManager.addEventListener(cast.framework.events.EventType.LOAD, (evt) => {
+      if (evt && evt.media) renderMediaInfo(evt.media);
+    });
+
+    setInterval(updateProgressAndLyrics, 150);
+
+    const options = new cast.framework.CastReceiverOptions();
+    options.disableIdleTimeout = false;
+    context.start(options);
+  </script>
+</body>
+</html>

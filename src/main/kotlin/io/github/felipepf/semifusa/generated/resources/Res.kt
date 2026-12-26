@@ -707,6 +707,15 @@ val Res.string.settings_online_album_info get() = R.string.settings_online_album
 val Res.string.settings_online_album_info_desc get() = R.string.settings_online_album_info_desc
 val Res.string.album_info_read_more get() = R.string.album_info_read_more
 val Res.string.album_info_source get() = R.string.album_info_source
+val Res.string.cast_title get() = R.string.cast_title
+val Res.string.cast_status_connected get() = R.string.cast_status_connected
+val Res.string.cast_status_connecting get() = R.string.cast_status_connecting
+val Res.string.cast_status_searching get() = R.string.cast_status_searching
+val Res.string.cast_unavailable get() = R.string.cast_unavailable
+val Res.string.cast_idle_title get() = R.string.cast_idle_title
+val Res.string.cast_disconnect get() = R.string.cast_disconnect
+val Res.string.cast_no_devices get() = R.string.cast_no_devices
+val Res.string.cast_same_wifi_hint get() = R.string.cast_same_wifi_hint
 
 val Res.plurals.n_songs get() = R.plurals.n_songs
 val Res.plurals.n_songs_in_queue get() = R.plurals.n_songs_in_queue

@@ -32,6 +32,8 @@
 -keep class io.github.felipepf.semifusa.audio.PlaybackService { *; }
 -keep class io.github.felipepf.semifusa.utils.UpdateCheckJobService { *; }
 -keep class io.github.felipepf.semifusa.widget.CompactPlayerWidgetProvider { *; }
+-keep class io.github.felipepf.semifusa.widget.DailyQuoteWidgetProvider { *; }
+-keep class io.github.felipepf.semifusa.audio.SemifusaCastOptionsProvider { *; }
 
 # Protect Jetpack WindowManager & OEM foldable extensions from -repackageclasses / R8 reflection breakage
 -keep class androidx.window.** { *; }
