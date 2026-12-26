@@ -310,6 +310,22 @@ fun CastDialog(
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
 
+                    if (castState.isConnecting) {
+                        OutlinedButton(
+                            onClick = { CastPlaybackManager.cancelConnecting() },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(Res.string.cancel))
+                        }
+                    }
+
                     if (!castState.errorMessage.isNullOrBlank()) {
                         Text(
                             text = castState.errorMessage ?: "",
@@ -352,7 +368,12 @@ fun CastDialog(
                         ) {
                             items(castState.discoveredDevices, key = { it.id }) { device ->
                                 Surface(
-                                    onClick = { CastPlaybackManager.connectToDevice(device.id) },
+                                    onClick = {
+                                        if (!castState.isConnecting) {
+                                            CastPlaybackManager.connectToDevice(device.id)
+                                        }
+                                    },
+                                    enabled = !castState.isConnecting,
                                     shape = RoundedCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.48f),
                                     modifier = Modifier.fillMaxWidth(),

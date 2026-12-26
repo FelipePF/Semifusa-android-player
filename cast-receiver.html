@@ -29,8 +29,8 @@
       user-select: none;
     }
 
-    /* Hidden CAF media player element (audio playback handled by CAF) */
-    cast-media-player {
+    /* Hidden HTML5 audio element managed directly by CAF v3 (works on TV & Google Home) */
+    #castAudioElement {
       position: fixed;
       width: 1px;
       height: 1px;
@@ -349,7 +349,7 @@
   </style>
 </head>
 <body class="paused">
-  <cast-media-player></cast-media-player>
+  <audio id="castAudioElement"></audio>
 
   <div class="backdrop-wrap">
     <img id="backdropImg" class="backdrop-img" alt="" />
@@ -428,6 +428,7 @@
 
     let syncedLyrics = [];
     let activeLyricIndex = -1;
+    let lastRenderedContentId = null;
 
     function fmtTime(sec) {
       const s = Math.max(0, Math.floor(sec || 0));
@@ -438,6 +439,10 @@
 
     function renderMediaInfo(media) {
       if (!media) return;
+      const contentKey = media.contentId || (media.metadata && media.metadata.title) || '';
+      if (contentKey && contentKey === lastRenderedContentId) return;
+      lastRenderedContentId = contentKey;
+
       const meta = media.metadata || {};
       const custom = media.customData || {};
 
@@ -502,53 +507,96 @@
     }
 
     function updateProgressAndLyrics() {
-      const curSec = playerManager.getCurrentTimeSec() || 0;
-      const durSec = playerManager.getDurationSec() || 0;
-      elapsedTime.textContent = fmtTime(curSec);
-      totalTime.textContent = fmtTime(durSec);
-      progressFill.style.width = durSec > 0 ? `${Math.min(100, (curSec / durSec) * 100)}%` : '0%';
+      try {
+        const curSec = playerManager.getCurrentTimeSec() || 0;
+        const durSec = playerManager.getDurationSec() || 0;
+        elapsedTime.textContent = fmtTime(curSec);
+        totalTime.textContent = fmtTime(durSec);
+        progressFill.style.width = durSec > 0 ? `${Math.min(100, (curSec / durSec) * 100)}%` : '0%';
 
-      if (syncedLyrics.length > 0) {
-        const curMs = curSec * 1000;
-        let nextIdx = -1;
-        for (let i = 0; i < syncedLyrics.length; i++) {
-          if (syncedLyrics[i].t <= curMs + 120) nextIdx = i;
-          else break;
-        }
-        if (nextIdx !== activeLyricIndex) {
-          activeLyricIndex = nextIdx;
-          const nodes = lyricsScroller.children;
-          for (let i = 0; i < nodes.length; i++) {
-            nodes[i].classList.toggle('active', i === activeLyricIndex);
-            nodes[i].classList.toggle('past', i < activeLyricIndex);
+        if (syncedLyrics.length > 0) {
+          const curMs = curSec * 1000;
+          let nextIdx = -1;
+          for (let i = 0; i < syncedLyrics.length; i++) {
+            if (syncedLyrics[i].t <= curMs + 120) nextIdx = i;
+            else break;
           }
-          if (activeLyricIndex >= 0 && nodes[activeLyricIndex]) {
-            const targetEl = nodes[activeLyricIndex];
-            const containerHeight = lyricsScroller.parentElement.clientHeight;
-            const offset = targetEl.offsetTop - (containerHeight * 0.42) + (targetEl.clientHeight * 0.5);
-            lyricsScroller.style.transform = `translateY(${-Math.max(0, offset)}px)`;
+          if (nextIdx !== activeLyricIndex) {
+            activeLyricIndex = nextIdx;
+            const nodes = lyricsScroller.children;
+            for (let i = 0; i < nodes.length; i++) {
+              nodes[i].classList.toggle('active', i === activeLyricIndex);
+              nodes[i].classList.toggle('past', i < activeLyricIndex);
+            }
+            if (activeLyricIndex >= 0 && nodes[activeLyricIndex]) {
+              const targetEl = nodes[activeLyricIndex];
+              const containerHeight = lyricsScroller.parentElement.clientHeight;
+              const offset = targetEl.offsetTop - (containerHeight * 0.42) + (targetEl.clientHeight * 0.5);
+              lyricsScroller.style.transform = `translateY(${-Math.max(0, offset)}px)`;
+            }
           }
         }
+      } catch (e) {
+        // Ignore transient CAF player state errors before first media load
       }
     }
 
-    playerManager.addEventListener(cast.framework.events.EventType.MEDIA_STATUS, () => {
-      const state = playerManager.getPlayerState();
-      const playing = state === cast.framework.messages.PlayerState.PLAYING;
-      document.body.classList.toggle('playing', playing);
-      document.body.classList.toggle('paused', !playing);
-      renderMediaInfo(playerManager.getMediaInformation());
-    });
+    // Intercept incoming LOAD request immediately so cover & lyrics appear without delay
+    playerManager.setMessageInterceptor(
+      cast.framework.messages.MessageType.LOAD,
+      (loadRequestData) => {
+        try {
+          if (loadRequestData && loadRequestData.media) {
+            lastRenderedContentId = null;
+            renderMediaInfo(loadRequestData.media);
+          }
+        } catch (e) {
+          console.error('Semifusa LOAD render error:', e);
+        }
+        return loadRequestData;
+      }
+    );
 
-    playerManager.addEventListener(cast.framework.events.EventType.LOAD, (evt) => {
-      if (evt && evt.media) renderMediaInfo(evt.media);
-    });
+    playerManager.addEventListener(
+      cast.framework.events.EventType.PLAYER_LOAD_COMPLETE,
+      () => {
+        try {
+          renderMediaInfo(playerManager.getMediaInformation());
+        } catch (e) {}
+      }
+    );
 
-    setInterval(updateProgressAndLyrics, 150);
+    playerManager.addEventListener(
+      cast.framework.events.EventType.MEDIA_STATUS,
+      () => {
+        try {
+          const state = playerManager.getPlayerState();
+          const playing = state === cast.framework.messages.PlayerState.PLAYING;
+          document.body.classList.toggle('playing', playing);
+          document.body.classList.toggle('paused', !playing);
+          renderMediaInfo(playerManager.getMediaInformation());
+        } catch (e) {}
+      }
+    );
+
+    playerManager.addEventListener(
+      cast.framework.events.EventType.ERROR,
+      (evt) => {
+        try {
+          console.error('Semifusa Cast media error:', evt);
+          const code = evt && evt.detailedErrorCode ? ` (${evt.detailedErrorCode})` : '';
+          idleSubtitle.textContent = `Erro ao reproduzir faixa${code}`;
+        } catch (e) {}
+      }
+    );
 
     const options = new cast.framework.CastReceiverOptions();
+    options.mediaElement = document.getElementById('castAudioElement');
     options.disableIdleTimeout = false;
+    options.maxInactivity = 30;
     context.start(options);
+
+    setInterval(updateProgressAndLyrics, 150);
   </script>
 </body>
 </html>

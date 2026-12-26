@@ -13,6 +13,7 @@ import com.google.android.gms.cast.MediaMetadata
 import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.MediaTrack
 import com.google.android.gms.cast.framework.CastContext
+import com.google.android.gms.cast.framework.CastReasonCodes
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
@@ -84,9 +85,12 @@ object CastPlaybackManager {
     private var activeSession: CastSession? = null
     private var isInitialized = false
     private var isDiscoveryActive = false
+    private var isReconnectingRoute = false
+    private var pendingRouteId: String? = null
     private var lastCastSongKey: Any? = null
     private var handledFinishedContentId: String? = null
     private var syncJob: Job? = null
+    private var connectTimeoutJob: Job? = null
 
     val isConnected: Boolean
         get() = activeSession?.isConnected == true
@@ -109,6 +113,11 @@ object CastPlaybackManager {
         }
 
         override fun onRouteUnselected(router: MediaRouter, route: MediaRouter.RouteInfo, reason: Int) {
+            if (!isConnected && !isReconnectingRoute && _state.value.isConnecting) {
+                connectTimeoutJob?.cancel()
+                connectTimeoutJob = null
+                _state.update { it.copy(isConnecting = false) }
+            }
             refreshDiscoveredRoutes()
         }
     }
@@ -138,13 +147,18 @@ object CastPlaybackManager {
         }
 
         override fun onSessionStartFailed(session: CastSession, error: Int) {
+            connectTimeoutJob?.cancel()
+            connectTimeoutJob = null
+            unselectStaleCastRoute()
+            val detail = describeCastError(error)
             _state.update {
                 it.copy(
                     isConnecting = false,
                     isConnected = false,
-                    errorMessage = "Cast error ($error)",
+                    errorMessage = detail,
                 )
             }
+            refreshDiscoveredRoutes()
         }
 
         override fun onSessionEnding(session: CastSession) {
@@ -173,6 +187,10 @@ object CastPlaybackManager {
     }
 
     fun ensureInitialized(context: Context? = AppContextHolder.appContext) {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            scope.launch(Dispatchers.Main) { ensureInitialized(context) }
+            return
+        }
         if (isInitialized) return
         val appCtx = context?.applicationContext ?: return
         isInitialized = true
@@ -195,21 +213,43 @@ object CastPlaybackManager {
             CastContext.getSharedInstance(appCtx, castInitExecutor)
                 .addOnSuccessListener { ctx ->
                     castContext = ctx
+                    ctx.mergedSelector?.let { merged ->
+                        routeSelector = merged
+                        if (isDiscoveryActive) {
+                            try {
+                                mediaRouter?.removeCallback(routeCallback)
+                                mediaRouter?.addCallback(
+                                    merged,
+                                    routeCallback,
+                                    MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN,
+                                )
+                            } catch (_: Throwable) {
+                            }
+                        }
+                    }
                     ctx.sessionManager.addSessionManagerListener(sessionListener, CastSession::class.java)
                     val existing = ctx.sessionManager.currentCastSession
                     if (existing != null && existing.isConnected) {
                         onCastSessionReady(existing)
                     } else {
                         _state.update { it.copy(isAvailable = true) }
+                        refreshDiscoveredRoutes()
+                        val pending = pendingRouteId
+                        if (pending != null) {
+                            pendingRouteId = null
+                            connectToDevice(pending)
+                        }
                     }
                 }
                 .addOnFailureListener { err ->
                     Log.w(TAG, "Google Cast SDK unavailable on this device", err)
-                    _state.update { it.copy(isAvailable = false, isScanning = false) }
+                    pendingRouteId = null
+                    _state.update { it.copy(isAvailable = false, isScanning = false, isConnecting = false) }
                 }
         } catch (e: Throwable) {
             Log.w(TAG, "Failed to init CastContext", e)
-            _state.update { it.copy(isAvailable = false, isScanning = false) }
+            pendingRouteId = null
+            _state.update { it.copy(isAvailable = false, isScanning = false, isConnecting = false) }
         }
     }
 
@@ -245,14 +285,113 @@ object CastPlaybackManager {
 
     fun connectToDevice(routeId: String) {
         val router = mediaRouter ?: return
+        // Wait for CastContext to finish attaching its internal MediaRouter listener first
+        if (castContext == null) {
+            pendingRouteId = routeId
+            _state.update { it.copy(isConnecting = true, errorMessage = null) }
+            ensureInitialized()
+            startConnectTimeout()
+            return
+        }
+
         val route = router.routes.firstOrNull { it.id == routeId } ?: return
         _state.update { it.copy(isConnecting = true, errorMessage = null) }
+        startConnectTimeout()
+
+        if (route.isSelected) {
+            // Stale selected route from a previous failed handshake: unselect first so MediaRouter
+            // actually triggers a fresh CastSession launch instead of silently doing a no-op.
+            scope.launch {
+                isReconnectingRoute = true
+                try {
+                    router.unselect(MediaRouter.UNSELECT_REASON_UNKNOWN)
+                    delay(260L)
+                    val freshRoute = router.routes.firstOrNull { it.id == routeId } ?: route
+                    router.selectRoute(freshRoute)
+                } catch (e: Throwable) {
+                    Log.w(TAG, "Failed to re-select Cast route", e)
+                    connectTimeoutJob?.cancel()
+                    _state.update { it.copy(isConnecting = false, errorMessage = e.localizedMessage) }
+                } finally {
+                    isReconnectingRoute = false
+                }
+            }
+            return
+        }
+
         try {
             router.selectRoute(route)
         } catch (e: Throwable) {
             Log.w(TAG, "Failed to select Cast route", e)
+            connectTimeoutJob?.cancel()
             _state.update { it.copy(isConnecting = false, errorMessage = e.localizedMessage) }
         }
+    }
+
+    fun cancelConnecting() {
+        connectTimeoutJob?.cancel()
+        connectTimeoutJob = null
+        pendingRouteId = null
+        isReconnectingRoute = false
+        try {
+            castContext?.sessionManager?.endCurrentSession(true)
+        } catch (_: Throwable) {
+        }
+        unselectStaleCastRoute()
+        _state.update { it.copy(isConnecting = false, errorMessage = null) }
+        refreshDiscoveredRoutes()
+    }
+
+    private fun startConnectTimeout() {
+        connectTimeoutJob?.cancel()
+        connectTimeoutJob = scope.launch {
+            delay(20_000L)
+            if (!isConnected && _state.value.isConnecting) {
+                pendingRouteId = null
+                isReconnectingRoute = false
+                try {
+                    castContext?.sessionManager?.endCurrentSession(true)
+                } catch (_: Throwable) {
+                }
+                unselectStaleCastRoute()
+                _state.update {
+                    it.copy(
+                        isConnecting = false,
+                        errorMessage = "Cast timeout (receiver did not respond in 20s)",
+                    )
+                }
+                refreshDiscoveredRoutes()
+            }
+        }
+    }
+
+    private fun unselectStaleCastRoute() {
+        try {
+            val router = mediaRouter ?: return
+            if (!router.selectedRoute.isDefault) {
+                router.unselect(MediaRouter.UNSELECT_REASON_UNKNOWN)
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun describeCastError(error: Int): String {
+        val reason = try {
+            castContext?.getCastReasonCodeForCastStatusCode(error)
+        } catch (_: Throwable) {
+            null
+        }
+        val label = when (reason) {
+            CastReasonCodes.CAST_TIMEOUT -> "Timeout"
+            CastReasonCodes.APPLICATION_LAUNCH_ERROR -> "Receiver launch error"
+            CastReasonCodes.RECEIVER_APP_NOT_RUNNING -> "Receiver not running"
+            CastReasonCodes.NETWORK_ERROR -> "Network error"
+            CastReasonCodes.CAST_SOCKET_ERROR -> "Socket error"
+            CastReasonCodes.CAST_CANCELLED -> "Cancelled"
+            CastReasonCodes.SESSION_START_FAILED -> "Session start failed"
+            else -> "Cast error"
+        }
+        return "$label ($error)"
     }
 
     fun disconnect() {
@@ -506,6 +645,9 @@ object CastPlaybackManager {
     }
 
     private fun onCastSessionReady(session: CastSession) {
+        connectTimeoutJob?.cancel()
+        connectTimeoutJob = null
+        pendingRouteId = null
         activeSession = session
         session.remoteMediaClient?.registerCallback(remoteMediaCallback)
 
@@ -562,6 +704,9 @@ object CastPlaybackManager {
 
     private fun onCastSessionEnded() {
         val lastPosMs = _state.value.remotePositionMs
+        connectTimeoutJob?.cancel()
+        connectTimeoutJob = null
+        pendingRouteId = null
         syncJob?.cancel()
         syncJob = null
         activeSession?.let { detachRemoteCallbacks(it) }

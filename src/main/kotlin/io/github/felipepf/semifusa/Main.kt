@@ -170,7 +170,11 @@ class MainActivity : ComponentActivity() {
             io.github.felipepf.semifusa.data.PlaylistManager.loadPlaylists()
             AppUpdateManager.schedulePeriodicChecks(applicationContext)
             AppUpdateManager.cleanupOldUpdateApks(applicationContext)
-            delay(2500L)
+            delay(800L)
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                io.github.felipepf.semifusa.audio.CastPlaybackManager.ensureInitialized(applicationContext)
+            }
+            delay(1700L)
             AppUpdateManager.checkAutomaticallyIfDue(applicationContext)
         }
         super.onCreate(savedInstanceState)
