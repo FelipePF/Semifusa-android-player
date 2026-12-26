@@ -5,16 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Semifusa Cast Receiver</title>
   <link rel="icon" type="image/png" href="assets/logo.png" />
+  <!-- Load Google CAF v3 Receiver SDK FIRST without any render-blocking font stylesheets -->
+  <script type="text/javascript" src="//www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
   <style>
     :root {
       --accent: #e14b6a;
       --bg: #090a0f;
       --text: #f6f7fb;
-      --muted: rgba(246, 247, 251, 0.62);
+      --muted: rgba(246, 247, 251, 0.64);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,7 +35,7 @@
       user-select: none;
     }
 
-    /* Hidden HTML5 media element managed directly by CAF v3 (works on TV & Google Home) */
+    /* Hidden HTML5 media element managed by CAF v3 (works on Chromecast TV & Google Home) */
     #castMediaElement {
       position: fixed;
       width: 1px;
@@ -38,40 +44,39 @@
       pointer-events: none;
     }
 
-    /* Rotating vinyl-blur ambient backdrop */
+    /*
+     * Lightweight ambient backdrop:
+     * Uses the tiny pre-blurred 96x96 JPEG generated on the phone (~3 KB) with ZERO CSS
+     * filter:blur() or backdrop-filter so low-power Chromecast GPUs stay at 60 FPS with
+     * zero compositor hangs, socket drops, or VRAM spikes.
+     */
     .backdrop-wrap {
       position: fixed;
       inset: 0;
       overflow: hidden;
       z-index: 0;
+      background: var(--bg);
     }
 
     .backdrop-img {
       position: absolute;
-      inset: -35%;
-      width: 170%;
-      height: 170%;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       object-fit: cover;
-      filter: blur(72px) saturate(1.35) brightness(0.42);
       opacity: 0;
-      transition: opacity 0.9s ease;
-      animation: vinylDrift 75s linear infinite;
-      transform-origin: center center;
+      transition: opacity 0.8s ease;
+      transform: translate3d(0, 0, 0) scale(1.06);
     }
 
-    .backdrop-img.visible { opacity: 1; }
+    .backdrop-img.visible { opacity: 0.48; }
 
     .backdrop-scrim {
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(circle at 24% 48%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 58%),
-        linear-gradient(135deg, rgba(8, 9, 14, 0.52), rgba(8, 9, 14, 0.82));
-    }
-
-    @keyframes vinylDrift {
-      from { transform: rotate(0deg) scale(1.1); }
-      to   { transform: rotate(360deg) scale(1.1); }
+        radial-gradient(circle at 24% 48%, rgba(255, 255, 255, 0.05), transparent 56%),
+        linear-gradient(135deg, rgba(8, 9, 14, 0.45), rgba(8, 9, 14, 0.84));
     }
 
     /* Main 2-column stage */
@@ -87,13 +92,13 @@
       align-items: center;
     }
 
-    /* LEFT COLUMN: Cover + Codec/Format + Progress */
+    /* LEFT COLUMN: High-Res Cover + Codec/Format + Smooth Progress */
     .left-col {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
       justify-content: center;
-      gap: 2.4vh;
+      gap: 2.3vh;
     }
 
     .brand-pill {
@@ -108,7 +113,7 @@
       font-weight: 600;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.85);
+      color: rgba(255, 255, 255, 0.86);
     }
 
     .brand-dot {
@@ -116,7 +121,7 @@
       height: 8px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 12px var(--accent);
+      box-shadow: 0 0 10px var(--accent);
     }
 
     .cover-stage {
@@ -125,25 +130,18 @@
       height: min(31vw, 46vh);
     }
 
+    /* Pure radial-gradient halo (ZERO CSS filter:blur GPU cost) */
     .cover-glow {
       position: absolute;
-      inset: 6%;
-      border-radius: 26px;
-      background: var(--accent);
-      filter: blur(42px);
-      opacity: 0.36;
-      transition: transform 0.6s ease, opacity 0.6s ease;
+      inset: -16%;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent) 0%, transparent 66%);
+      opacity: 0.28;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
     }
 
-    .playing .cover-glow {
-      opacity: 0.52;
-      animation: glowPulse 4.5s ease-in-out infinite;
-    }
-
-    @keyframes glowPulse {
-      0%, 100% { transform: scale(0.96); }
-      50%      { transform: scale(1.06); }
-    }
+    .playing .cover-glow { opacity: 0.42; }
 
     .cover-frame {
       position: relative;
@@ -153,11 +151,11 @@
       overflow: hidden;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.58);
-      transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
+      box-shadow: 0 24px 52px rgba(0, 0, 0, 0.56);
+      transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.45s ease;
     }
 
-    .paused .cover-frame { transform: scale(0.94); opacity: 0.85; }
+    .paused .cover-frame { transform: scale(0.95); opacity: 0.86; }
 
     .cover-frame img {
       width: 100%;
@@ -235,16 +233,19 @@
       width: 100%;
       height: 6px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.18);
       overflow: hidden;
     }
 
+    /* GPU-composited scaleX progress bar (zero layout reflow) */
     .progress-fill {
       height: 100%;
-      width: 0%;
+      width: 100%;
       border-radius: 999px;
       background: linear-gradient(90deg, var(--accent), #ffffff);
-      transition: width 0.25s linear;
+      transform-origin: left center;
+      transform: scaleX(0);
+      will-change: transform;
     }
 
     .time-row {
@@ -257,7 +258,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* RIGHT COLUMN: Synced Lyrics or Ambient Visualizer */
+    /* RIGHT COLUMN: Synced Lyrics or GPU-light Visualizer */
     .right-col {
       position: relative;
       height: 82vh;
@@ -273,7 +274,7 @@
       position: relative;
       width: 100%;
       padding: 36vh 0;
-      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
 
@@ -285,18 +286,15 @@
       color: rgba(255, 255, 255, 0.28);
       transform-origin: left center;
       transform: scale(0.95);
-      transition: color 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1), text-shadow 0.35s ease;
+      transition: color 0.3s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.2, 1);
     }
 
-    .lyric-line.past {
-      color: rgba(255, 255, 255, 0.40);
-    }
+    .lyric-line.past { color: rgba(255, 255, 255, 0.42); }
 
     .lyric-line.active {
       color: #ffffff;
       font-weight: 700;
       transform: scale(1.03);
-      text-shadow: 0 4px 28px color-mix(in srgb, var(--accent) 55%, rgba(0, 0, 0, 0.6));
     }
 
     .lyric-line.plain {
@@ -305,7 +303,7 @@
       transform: none;
     }
 
-    /* Fallback ambient soundwave when track has no lyrics */
+    /* Fallback ambient soundwave when track has no lyrics (GPU scaleY only, zero reflow) */
     .no-lyrics-stage {
       display: none;
       flex-direction: column;
@@ -322,23 +320,26 @@
       display: flex;
       align-items: flex-end;
       gap: 10px;
-      height: 110px;
+      height: 104px;
     }
 
     .eq-bar {
       width: 10px;
+      height: 100px;
       border-radius: 999px;
       background: linear-gradient(180deg, #ffffff, var(--accent));
-      height: 22px;
-      opacity: 0.85;
-      animation: eqBounce 1.15s ease-in-out infinite alternate;
+      opacity: 0.86;
+      transform-origin: bottom center;
+      transform: scaleY(0.2);
+      animation: eqScale 1.15s ease-in-out infinite alternate;
+      will-change: transform;
     }
 
-    .paused .eq-bar { animation-play-state: paused; height: 18px !important; opacity: 0.35; }
+    .paused .eq-bar { animation-play-state: paused; opacity: 0.35; }
 
-    @keyframes eqBounce {
-      0%   { height: 18px; opacity: 0.45; }
-      100% { height: 104px; opacity: 0.95; }
+    @keyframes eqScale {
+      0%   { transform: scaleY(0.18); }
+      100% { transform: scaleY(0.98); }
     }
 
     .idle-subtitle {
@@ -400,259 +401,380 @@
   </main>
 
   <script>
-    const SEMIFUSA_NS = 'urn:x-cast:io.github.felipepf.semifusa';
-    const context = cast.framework.CastReceiverContext.getInstance();
-    const playerManager = context.getPlayerManager();
-    const mediaEl = document.getElementById('castMediaElement');
+    (function () {
+      const SEMIFUSA_NS = 'urn:x-cast:io.github.felipepf.semifusa';
+      const context = cast.framework.CastReceiverContext.getInstance();
+      const playerManager = context.getPlayerManager();
+      const mediaEl = document.getElementById('castMediaElement');
 
-    const backdropImg = document.getElementById('backdropImg');
-    const coverImg = document.getElementById('coverImg');
-    const trackTitle = document.getElementById('trackTitle');
-    const trackArtist = document.getElementById('trackArtist');
-    const codecBadge = document.getElementById('codecBadge');
-    const albumBadge = document.getElementById('albumBadge');
-    const progressFill = document.getElementById('progressFill');
-    const elapsedTime = document.getElementById('elapsedTime');
-    const totalTime = document.getElementById('totalTime');
-    const lyricsScroller = document.getElementById('lyricsScroller');
-    const noLyricsStage = document.getElementById('noLyricsStage');
-    const idleSubtitle = document.getElementById('idleSubtitle');
+      const backdropImg = document.getElementById('backdropImg');
+      const coverImg = document.getElementById('coverImg');
+      const trackTitle = document.getElementById('trackTitle');
+      const trackArtist = document.getElementById('trackArtist');
+      const codecBadge = document.getElementById('codecBadge');
+      const albumBadge = document.getElementById('albumBadge');
+      const progressFill = document.getElementById('progressFill');
+      const elapsedTime = document.getElementById('elapsedTime');
+      const totalTime = document.getElementById('totalTime');
+      const lyricsScroller = document.getElementById('lyricsScroller');
+      const noLyricsStage = document.getElementById('noLyricsStage');
+      const idleSubtitle = document.getElementById('idleSubtitle');
 
-    // Populate ambient visualizer bars
-    const eqBars = document.getElementById('eqBars');
-    for (let i = 0; i < 14; i++) {
-      const bar = document.createElement('div');
-      bar.className = 'eq-bar';
-      bar.style.animationDelay = `${(i * 0.11) % 1.1}s`;
-      bar.style.animationDuration = `${0.85 + (i % 5) * 0.18}s`;
-      eqBars.appendChild(bar);
-    }
-
-    let syncedLyrics = [];
-    let activeLyricIndex = -1;
-    let lastRenderedContentId = null;
-    let currentMeta = {};
-    let hasRenderedLyrics = false;
-
-    function fmtTime(sec) {
-      const s = Math.max(0, Math.floor(sec || 0));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${m}:${r < 10 ? '0' : ''}${r}`;
-    }
-
-    function renderLyrics(lyricsType, lyricsData, meta) {
-      lyricsScroller.innerHTML = '';
-      lyricsScroller.style.transform = 'translateY(0px)';
-      syncedLyrics = [];
-      activeLyricIndex = -1;
-
-      if (lyricsType === 'synced' && Array.isArray(lyricsData) && lyricsData.length > 0) {
-        hasRenderedLyrics = true;
-        noLyricsStage.classList.remove('visible');
-        syncedLyrics = lyricsData;
-        syncedLyrics.forEach((item, idx) => {
-          const el = document.createElement('div');
-          el.className = 'lyric-line';
-          el.dataset.idx = idx;
-          el.textContent = item.l || '';
-          lyricsScroller.appendChild(el);
-        });
-      } else if (lyricsType === 'plain' && Array.isArray(lyricsData) && lyricsData.length > 0) {
-        hasRenderedLyrics = true;
-        noLyricsStage.classList.remove('visible');
-        lyricsData.forEach((line) => {
-          const el = document.createElement('div');
-          el.className = 'lyric-line plain';
-          el.textContent = line;
-          lyricsScroller.appendChild(el);
-        });
-      } else {
-        hasRenderedLyrics = false;
-        noLyricsStage.classList.add('visible');
-        const m = meta || currentMeta || {};
-        idleSubtitle.textContent = m.albumName
-          ? `${m.artist || ''} — ${m.albumName}`
-          : 'Cada nota, otimizada.';
+      // Populate ambient visualizer bars (GPU transform only)
+      const eqBars = document.getElementById('eqBars');
+      for (let i = 0; i < 12; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'eq-bar';
+        bar.style.animationDelay = `${(i * 0.12) % 1.1}s`;
+        bar.style.animationDuration = `${0.85 + (i % 5) * 0.18}s`;
+        eqBars.appendChild(bar);
       }
-    }
 
-    function renderMediaInfo(media) {
-      if (!media) return;
-      const contentKey = media.contentId || (media.metadata && media.metadata.title) || '';
-      const custom = media.customData || {};
-      const incomingHasLyrics =
-        (custom.lyricsType === 'synced' || custom.lyricsType === 'plain') &&
-        Array.isArray(custom.lyrics) &&
-        custom.lyrics.length > 0;
+      let syncedLyrics = [];
+      let activeLyricIndex = -1;
+      let lastRenderedContentId = null;
+      let currentMeta = {};
+      let hasRenderedLyrics = false;
 
-      if (contentKey && contentKey === lastRenderedContentId) {
-        // Still apply lyrics if they arrived in a later status update
-        if (!hasRenderedLyrics && incomingHasLyrics) {
-          renderLyrics(custom.lyricsType, custom.lyrics, media.metadata);
+      // Authoritative playback clock anchored to CAF / HTML5 media events
+      let isPlaying = false;
+      let knownDurationSec = 0;
+      let anchorTimeSec = 0;
+      let anchorPerfMs = performance.now();
+
+      function fmtTime(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${r < 10 ? '0' : ''}${r}`;
+      }
+
+      function setAnchorTime(sec) {
+        if (Number.isFinite(sec) && sec >= 0) {
+          anchorTimeSec = sec;
+          anchorPerfMs = performance.now();
         }
-        return;
-      }
-      lastRenderedContentId = contentKey;
-
-      const meta = media.metadata || {};
-      currentMeta = meta;
-
-      trackTitle.textContent = meta.title || 'Semifusa';
-      trackArtist.textContent = meta.artist || '';
-
-      if (meta.albumName) {
-        albumBadge.textContent = meta.albumName;
-        albumBadge.style.display = 'inline-flex';
-      } else {
-        albumBadge.style.display = 'none';
       }
 
-      const coverUrl = (meta.images && meta.images.length > 0) ? meta.images[0].url : '';
-      if (coverUrl) {
-        coverImg.src = coverUrl;
-        backdropImg.src = coverUrl;
-        backdropImg.classList.add('visible');
-      } else {
-        backdropImg.classList.remove('visible');
-      }
-
-      if (custom.accentColor) {
-        document.documentElement.style.setProperty('--accent', custom.accentColor);
-      }
-
-      codecBadge.textContent = custom.audioSpecs || custom.codec || 'AUDIO';
-      codecBadge.className = 'codec-badge';
-      if (custom.qualityTier === 'HIRES') codecBadge.classList.add('hires');
-      else if (custom.qualityTier === 'LOSSLESS') codecBadge.classList.add('lossless');
-
-      renderLyrics(custom.lyricsType || 'none', custom.lyrics || [], meta);
-    }
-
-    function updateProgressAndLyrics() {
-      try {
-        const pmCur = playerManager.getCurrentTimeSec();
-        const pmDur = playerManager.getDurationSec();
-        const curSec = (Number.isFinite(pmCur) && pmCur > 0) ? pmCur : (Number.isFinite(mediaEl.currentTime) ? mediaEl.currentTime : 0);
-        const durSec = (Number.isFinite(pmDur) && pmDur > 0) ? pmDur : (Number.isFinite(mediaEl.duration) ? mediaEl.duration : 0);
-        elapsedTime.textContent = fmtTime(curSec);
-        totalTime.textContent = fmtTime(durSec);
-        progressFill.style.width = durSec > 0 ? `${Math.min(100, (curSec / durSec) * 100)}%` : '0%';
-
-        if (syncedLyrics.length > 0) {
-          const curMs = curSec * 1000;
-          let nextIdx = -1;
-          for (let i = 0; i < syncedLyrics.length; i++) {
-            if (syncedLyrics[i].t <= curMs + 140) nextIdx = i;
-            else break;
-          }
-          if (nextIdx !== activeLyricIndex) {
-            activeLyricIndex = nextIdx;
-            const nodes = lyricsScroller.children;
-            for (let i = 0; i < nodes.length; i++) {
-              nodes[i].classList.toggle('active', i === activeLyricIndex);
-              nodes[i].classList.toggle('past', i < activeLyricIndex);
-            }
-            if (activeLyricIndex >= 0 && nodes[activeLyricIndex]) {
-              const targetEl = nodes[activeLyricIndex];
-              const containerHeight = lyricsScroller.parentElement.clientHeight;
-              const offset = targetEl.offsetTop - (containerHeight * 0.42) + (targetEl.clientHeight * 0.5);
-              lyricsScroller.style.transform = `translateY(${-Math.max(0, offset)}px)`;
-            }
-          }
+      function updateKnownDuration(candidateSec) {
+        if (Number.isFinite(candidateSec) && candidateSec > 0 && candidateSec < 86400) {
+          knownDurationSec = candidateSec;
         }
-      } catch (e) {
-        // Ignore transient CAF player state errors before first media load
       }
-    }
 
-    // Receive dynamically fetched online lyrics from the Android app without interrupting audio
-    context.addCustomMessageListener(SEMIFUSA_NS, (event) => {
-      try {
-        const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-        if (!payload) return;
-        if (payload.type === 'lyrics') {
-          renderLyrics(payload.lyricsType, payload.lyrics, currentMeta);
-        }
-      } catch (e) {
-        console.error('Semifusa custom message error:', e);
-      }
-    });
-
-    // Intercept incoming LOAD request immediately so cover & lyrics appear without delay
-    playerManager.setMessageInterceptor(
-      cast.framework.messages.MessageType.LOAD,
-      (loadRequestData) => {
+      function getEffectiveCurrentSec() {
         try {
-          if (loadRequestData && loadRequestData.media) {
-            lastRenderedContentId = null;
-            hasRenderedLyrics = false;
-            renderMediaInfo(loadRequestData.media);
+          const pmCur = playerManager.getCurrentTimeSec();
+          if (Number.isFinite(pmCur) && pmCur > 0) {
+            setAnchorTime(pmCur);
+            return pmCur;
+          }
+        } catch (e) {}
+
+        try {
+          const activeEl = (playerManager.getMediaElement && playerManager.getMediaElement()) || mediaEl;
+          if (activeEl && Number.isFinite(activeEl.currentTime) && activeEl.currentTime > 0) {
+            setAnchorTime(activeEl.currentTime);
+            return activeEl.currentTime;
+          }
+        } catch (e) {}
+
+        if (isPlaying) {
+          const elapsed = (performance.now() - anchorPerfMs) / 1000;
+          const interpolated = anchorTimeSec + Math.max(0, elapsed);
+          return knownDurationSec > 0 ? Math.min(knownDurationSec, interpolated) : interpolated;
+        }
+        return anchorTimeSec;
+      }
+
+      function getEffectiveDurationSec() {
+        try {
+          const pmDur = playerManager.getDurationSec();
+          updateKnownDuration(pmDur);
+        } catch (e) {}
+        try {
+          const activeEl = (playerManager.getMediaElement && playerManager.getMediaElement()) || mediaEl;
+          if (activeEl) updateKnownDuration(activeEl.duration);
+        } catch (e) {}
+        return knownDurationSec;
+      }
+
+      function renderLyrics(lyricsType, lyricsData, meta) {
+        lyricsScroller.innerHTML = '';
+        lyricsScroller.style.transform = 'translateY(0px)';
+        syncedLyrics = [];
+        activeLyricIndex = -1;
+
+        if (lyricsType === 'synced' && Array.isArray(lyricsData) && lyricsData.length > 0) {
+          hasRenderedLyrics = true;
+          noLyricsStage.classList.remove('visible');
+          syncedLyrics = lyricsData;
+          syncedLyrics.forEach((item, idx) => {
+            const el = document.createElement('div');
+            el.className = 'lyric-line';
+            el.dataset.idx = idx;
+            el.textContent = item.l || '';
+            lyricsScroller.appendChild(el);
+          });
+        } else if (lyricsType === 'plain' && Array.isArray(lyricsData) && lyricsData.length > 0) {
+          hasRenderedLyrics = true;
+          noLyricsStage.classList.remove('visible');
+          lyricsData.forEach((line) => {
+            const el = document.createElement('div');
+            el.className = 'lyric-line plain';
+            el.textContent = line;
+            lyricsScroller.appendChild(el);
+          });
+        } else {
+          hasRenderedLyrics = false;
+          noLyricsStage.classList.add('visible');
+          const m = meta || currentMeta || {};
+          idleSubtitle.textContent = m.albumName
+            ? `${m.artist || ''} — ${m.albumName}`
+            : 'Cada nota, otimizada.';
+        }
+      }
+
+      function renderMediaInfo(media, initialTimeSec) {
+        if (!media) return;
+        const contentKey = media.contentId || (media.metadata && media.metadata.title) || '';
+        const custom = media.customData || {};
+        const incomingHasLyrics =
+          (custom.lyricsType === 'synced' || custom.lyricsType === 'plain') &&
+          Array.isArray(custom.lyrics) &&
+          custom.lyrics.length > 0;
+
+        if (Number.isFinite(media.duration) && media.duration > 0) {
+          updateKnownDuration(media.duration);
+        } else if (Number.isFinite(custom.durationSec) && custom.durationSec > 0) {
+          updateKnownDuration(custom.durationSec);
+        }
+
+        if (contentKey && contentKey === lastRenderedContentId) {
+          if (!hasRenderedLyrics && incomingHasLyrics) {
+            renderLyrics(custom.lyricsType, custom.lyrics, media.metadata);
+          }
+          return;
+        }
+        lastRenderedContentId = contentKey;
+        setAnchorTime(Number.isFinite(initialTimeSec) ? initialTimeSec : 0);
+
+        const meta = media.metadata || {};
+        currentMeta = meta;
+
+        trackTitle.textContent = meta.title || 'Semifusa';
+        trackArtist.textContent = meta.artist || '';
+
+        if (meta.albumName) {
+          albumBadge.textContent = meta.albumName;
+          albumBadge.style.display = 'inline-flex';
+        } else {
+          albumBadge.style.display = 'none';
+        }
+
+        const coverUrl = (meta.images && meta.images.length > 0) ? meta.images[0].url : '';
+        if (coverUrl) {
+          coverImg.src = coverUrl;
+        }
+        // Prefer tiny pre-blurred backdrop JPEG from phone (zero Chromecast GPU blur load)
+        const bgUrl = custom.backdropUrl || coverUrl;
+        if (bgUrl) {
+          backdropImg.src = bgUrl;
+          backdropImg.classList.add('visible');
+        } else {
+          backdropImg.classList.remove('visible');
+        }
+
+        if (custom.accentColor) {
+          document.documentElement.style.setProperty('--accent', custom.accentColor);
+        }
+
+        codecBadge.textContent = custom.audioSpecs || custom.codec || 'AUDIO';
+        codecBadge.className = 'codec-badge';
+        if (custom.qualityTier === 'HIRES') codecBadge.classList.add('hires');
+        else if (custom.qualityTier === 'LOSSLESS') codecBadge.classList.add('lossless');
+
+        renderLyrics(custom.lyricsType || 'none', custom.lyrics || [], meta);
+        updateProgressAndLyrics();
+      }
+
+      function updateProgressAndLyrics() {
+        try {
+          const curSec = getEffectiveCurrentSec();
+          const durSec = getEffectiveDurationSec();
+          elapsedTime.textContent = fmtTime(curSec);
+          totalTime.textContent = fmtTime(durSec);
+          const ratio = durSec > 0 ? Math.max(0, Math.min(1, curSec / durSec)) : 0;
+          progressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+
+          if (syncedLyrics.length > 0) {
+            const curMs = curSec * 1000;
+            let nextIdx = -1;
+            for (let i = 0; i < syncedLyrics.length; i++) {
+              if (syncedLyrics[i].t <= curMs + 140) nextIdx = i;
+              else break;
+            }
+            if (nextIdx !== activeLyricIndex) {
+              activeLyricIndex = nextIdx;
+              const nodes = lyricsScroller.children;
+              for (let i = 0; i < nodes.length; i++) {
+                nodes[i].classList.toggle('active', i === activeLyricIndex);
+                nodes[i].classList.toggle('past', i < activeLyricIndex);
+              }
+              if (activeLyricIndex >= 0 && nodes[activeLyricIndex]) {
+                const targetEl = nodes[activeLyricIndex];
+                const containerHeight = lyricsScroller.parentElement.clientHeight;
+                const offset = targetEl.offsetTop - (containerHeight * 0.42) + (targetEl.clientHeight * 0.5);
+                lyricsScroller.style.transform = `translateY(${-Math.max(0, offset)}px)`;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      function syncPlayStateVisual() {
+        try {
+          const state = playerManager.getPlayerState();
+          isPlaying = state === cast.framework.messages.PlayerState.PLAYING;
+          document.body.classList.toggle('playing', isPlaying);
+          document.body.classList.toggle('paused', !isPlaying);
+          anchorPerfMs = performance.now();
+        } catch (e) {}
+      }
+
+      // Listen to native HTML5 media element events as well
+      mediaEl.addEventListener('timeupdate', () => {
+        if (Number.isFinite(mediaEl.currentTime)) setAnchorTime(mediaEl.currentTime);
+        updateKnownDuration(mediaEl.duration);
+        updateProgressAndLyrics();
+      });
+      mediaEl.addEventListener('loadedmetadata', () => {
+        updateKnownDuration(mediaEl.duration);
+        updateProgressAndLyrics();
+      });
+      mediaEl.addEventListener('playing', () => {
+        isPlaying = true;
+        document.body.classList.add('playing');
+        document.body.classList.remove('paused');
+        anchorPerfMs = performance.now();
+      });
+      mediaEl.addEventListener('pause', () => {
+        isPlaying = false;
+        document.body.classList.remove('playing');
+        document.body.classList.add('paused');
+      });
+
+      // Receive dynamically fetched online lyrics from Android without interrupting audio
+      context.addCustomMessageListener(SEMIFUSA_NS, (event) => {
+        try {
+          const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+          if (!payload) return;
+          if (payload.type === 'lyrics') {
+            renderLyrics(payload.lyricsType, payload.lyrics, currentMeta);
+            updateProgressAndLyrics();
           }
         } catch (e) {
-          console.error('Semifusa LOAD render error:', e);
+          console.error('Semifusa custom message error:', e);
         }
-        return loadRequestData;
-      }
-    );
+      });
 
-    function syncPlayStateVisual() {
-      try {
-        const state = playerManager.getPlayerState();
-        const playing = state === cast.framework.messages.PlayerState.PLAYING;
-        document.body.classList.toggle('playing', playing);
-        document.body.classList.toggle('paused', !playing);
-      } catch (e) {}
-    }
+      // Intercept incoming LOAD request so cover, duration & lyrics appear immediately
+      playerManager.setMessageInterceptor(
+        cast.framework.messages.MessageType.LOAD,
+        (loadRequestData) => {
+          try {
+            if (loadRequestData && loadRequestData.media) {
+              lastRenderedContentId = null;
+              hasRenderedLyrics = false;
+              knownDurationSec = 0;
+              renderMediaInfo(loadRequestData.media, loadRequestData.currentTime || 0);
+            }
+          } catch (e) {
+            console.error('Semifusa LOAD render error:', e);
+          }
+          return loadRequestData;
+        }
+      );
 
-    playerManager.addEventListener(cast.framework.events.EventType.PLAYING, syncPlayStateVisual);
-    playerManager.addEventListener(cast.framework.events.EventType.PAUSE, syncPlayStateVisual);
+      playerManager.addEventListener(cast.framework.events.EventType.PLAYING, syncPlayStateVisual);
+      playerManager.addEventListener(cast.framework.events.EventType.PAUSE, syncPlayStateVisual);
 
-    playerManager.addEventListener(
-      cast.framework.events.EventType.PLAYER_LOAD_COMPLETE,
-      () => {
-        try {
-          syncPlayStateVisual();
-          renderMediaInfo(playerManager.getMediaInformation());
-        } catch (e) {}
-      }
-    );
+      playerManager.addEventListener(
+        cast.framework.events.EventType.TIME_UPDATE,
+        (evt) => {
+          try {
+            if (evt && Number.isFinite(evt.currentMediaTime)) {
+              setAnchorTime(evt.currentMediaTime);
+            }
+            updateProgressAndLyrics();
+          } catch (e) {}
+        }
+      );
 
-    playerManager.addEventListener(
-      cast.framework.events.EventType.MEDIA_STATUS,
-      () => {
-        try {
-          syncPlayStateVisual();
-          renderMediaInfo(playerManager.getMediaInformation());
-        } catch (e) {}
-      }
-    );
+      playerManager.addEventListener(
+        cast.framework.events.EventType.SEEKED,
+        (evt) => {
+          try {
+            const t = evt ? (Number.isFinite(evt.currentMediaTime) ? evt.currentMediaTime : evt.currentTime) : NaN;
+            if (Number.isFinite(t)) {
+              setAnchorTime(t);
+            }
+            updateProgressAndLyrics();
+          } catch (e) {}
+        }
+      );
 
-    playerManager.addEventListener(
-      cast.framework.events.EventType.ERROR,
-      (evt) => {
-        try {
-          console.error('Semifusa Cast media error:', evt);
-          const code = evt && evt.detailedErrorCode ? ` (${evt.detailedErrorCode})` : '';
-          idleSubtitle.textContent = `Erro ao reproduzir faixa${code}`;
-        } catch (e) {}
-      }
-    );
+      playerManager.addEventListener(
+        cast.framework.events.EventType.PLAYER_LOAD_COMPLETE,
+        () => {
+          try {
+            syncPlayStateVisual();
+            renderMediaInfo(playerManager.getMediaInformation());
+            updateProgressAndLyrics();
+          } catch (e) {}
+        }
+      );
 
-    const options = new cast.framework.CastReceiverOptions();
-    options.mediaElement = mediaEl;
-    options.disableIdleTimeout = false;
-    options.maxInactivity = 30;
-    options.supportedCommands =
-      cast.framework.messages.Command.ALL_BASIC_MEDIA |
-      cast.framework.messages.Command.STREAM_VOLUME |
-      cast.framework.messages.Command.STREAM_MUTE;
-    options.customNamespaces = {
-      [SEMIFUSA_NS]: cast.framework.system.MessageType.JSON,
-    };
-    context.start(options);
+      playerManager.addEventListener(
+        cast.framework.events.EventType.MEDIA_STATUS,
+        (evt) => {
+          try {
+            syncPlayStateVisual();
+            if (evt && evt.mediaStatus && Number.isFinite(evt.mediaStatus.currentTime)) {
+              setAnchorTime(evt.mediaStatus.currentTime);
+            }
+            renderMediaInfo(playerManager.getMediaInformation());
+            updateProgressAndLyrics();
+          } catch (e) {}
+        }
+      );
 
-    setInterval(updateProgressAndLyrics, 150);
+      playerManager.addEventListener(
+        cast.framework.events.EventType.ERROR,
+        (evt) => {
+          try {
+            console.error('Semifusa Cast media error:', evt);
+            const code = evt && evt.detailedErrorCode ? ` (${evt.detailedErrorCode})` : '';
+            idleSubtitle.textContent = `Erro ao reproduzir faixa${code}`;
+          } catch (e) {}
+        }
+      );
+
+      const options = new cast.framework.CastReceiverOptions();
+      options.mediaElement = mediaEl;
+      options.disableIdleTimeout = false;
+      options.maxInactivity = 60;
+      options.supportedCommands =
+        cast.framework.messages.Command.ALL_BASIC_MEDIA |
+        cast.framework.messages.Command.STREAM_VOLUME |
+        cast.framework.messages.Command.STREAM_MUTE;
+      options.customNamespaces = {
+        [SEMIFUSA_NS]: cast.framework.system.MessageType.JSON,
+      };
+      context.start(options);
+
+      setInterval(updateProgressAndLyrics, 150);
+    })();
   </script>
 </body>
 </html>

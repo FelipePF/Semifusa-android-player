@@ -186,6 +186,36 @@ sealed interface AlbumCover {
     }
 }
 
+fun AlbumCover.loadHighResBytes(song: Song): ByteArray? {
+    return when (this) {
+        is AlbumCover.File -> {
+            try {
+                if (file.exists()) file.readBytes() else extractHighResCoverBytes(song)
+            } catch (_: Exception) {
+                extractHighResCoverBytes(song)
+            }
+        }
+        is AlbumCover.UriBacked -> {
+            val embedded = extractHighResCoverBytes(song)
+            val fromUri = AppContextHolder.appContext?.let { ctx ->
+                try {
+                    ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            when {
+                embedded != null && fromUri != null -> {
+                    if (embedded.size >= fromUri.size) embedded else fromUri
+                }
+                embedded != null -> embedded
+                else -> fromUri
+            }
+        }
+        is AlbumCover.SongBacked -> getRawBytes(song)
+    }
+}
+
 private fun extractHighResCoverBytes(song: Song): ByteArray? {
     try {
         val retriever = MediaMetadataRetriever()

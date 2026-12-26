@@ -91,6 +91,8 @@ object CastPlaybackManager {
     private var isDiscoveryActive = false
     private var isReconnectingRoute = false
     private var pendingRouteId: String? = null
+    private var lastAttemptedRouteId: String? = null
+    private var autoRetryUsedForAttempt = false
     private var lastCastSongKey: Any? = null
     private var handledFinishedContentId: String? = null
     private var syncJob: Job? = null
@@ -203,6 +205,28 @@ object CastPlaybackManager {
             connectTimeoutJob?.cancel()
             connectTimeoutJob = null
             unselectStaleCastRoute()
+            val reason = try {
+                castContext?.getCastReasonCodeForCastStatusCode(error)
+            } catch (_: Throwable) {
+                null
+            }
+            val isTransientSocketError = reason == CastReasonCodes.CAST_SOCKET_ERROR ||
+                reason == CastReasonCodes.CAST_TIMEOUT ||
+                error == 2252
+            val retryRouteId = lastAttemptedRouteId
+            if (isTransientSocketError && !autoRetryUsedForAttempt && retryRouteId != null) {
+                autoRetryUsedForAttempt = true
+                scope.launch {
+                    isReconnectingRoute = true
+                    _state.update { it.copy(isConnecting = true, errorMessage = null) }
+                    delay(1400L)
+                    isReconnectingRoute = false
+                    if (!isConnected) {
+                        connectToDeviceInternal(retryRouteId, resetRetryFlag = false)
+                    }
+                }
+                return
+            }
             val detail = describeCastError(error)
             _state.update {
                 it.copy(
@@ -337,7 +361,15 @@ object CastPlaybackManager {
     }
 
     fun connectToDevice(routeId: String) {
+        connectToDeviceInternal(routeId, resetRetryFlag = true)
+    }
+
+    private fun connectToDeviceInternal(routeId: String, resetRetryFlag: Boolean) {
         val router = mediaRouter ?: return
+        lastAttemptedRouteId = routeId
+        if (resetRetryFlag) {
+            autoRetryUsedForAttempt = false
+        }
         // Wait for CastContext to finish attaching its internal MediaRouter listener first
         if (castContext == null) {
             pendingRouteId = routeId
@@ -358,7 +390,7 @@ object CastPlaybackManager {
                 isReconnectingRoute = true
                 try {
                     router.unselect(MediaRouter.UNSELECT_REASON_UNKNOWN)
-                    delay(260L)
+                    delay(300L)
                     val freshRoute = router.routes.firstOrNull { it.id == routeId } ?: route
                     router.selectRoute(freshRoute)
                 } catch (e: Throwable) {
@@ -385,6 +417,8 @@ object CastPlaybackManager {
         connectTimeoutJob?.cancel()
         connectTimeoutJob = null
         pendingRouteId = null
+        lastAttemptedRouteId = null
+        autoRetryUsedForAttempt = false
         isReconnectingRoute = false
         try {
             castContext?.sessionManager?.endCurrentSession(true)
@@ -398,7 +432,7 @@ object CastPlaybackManager {
     private fun startConnectTimeout() {
         connectTimeoutJob?.cancel()
         connectTimeoutJob = scope.launch {
-            delay(20_000L)
+            delay(35_000L)
             if (!isConnected && _state.value.isConnecting) {
                 pendingRouteId = null
                 isReconnectingRoute = false
@@ -410,7 +444,7 @@ object CastPlaybackManager {
                 _state.update {
                     it.copy(
                         isConnecting = false,
-                        errorMessage = "Cast timeout (receiver did not respond in 20s)",
+                        errorMessage = "Cast timeout (receiver did not respond)",
                     )
                 }
                 refreshDiscoveredRoutes()
@@ -504,7 +538,11 @@ object CastPlaybackManager {
                 if (!liveSession.isConnected || lastCastSongKey != song.uniqueKey) return@launch
                 val liveClient = liveSession.remoteMediaClient ?: return@launch
 
-                val customData = buildCustomCastPayload(song, localLyrics)
+                val customData = buildCustomCastPayload(
+                    song = song,
+                    lyrics = localLyrics,
+                    backdropUrl = urls.backdropUrl,
+                )
 
                 val metadata = MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
                     putString(MediaMetadata.KEY_TITLE, song.title)
@@ -732,7 +770,11 @@ object CastPlaybackManager {
         return String.format(Locale.US, "%02d:%02d:%02d.%03d", hours, mins, secs, millis)
     }
 
-    private fun buildCustomCastPayload(song: Song, lyrics: Lyrics?): JSONObject {
+    private fun buildCustomCastPayload(
+        song: Song,
+        lyrics: Lyrics?,
+        backdropUrl: String? = null,
+    ): JSONObject {
         val ext = song.file.extension.trim().uppercase(Locale.US).ifBlank { "AUDIO" }
         val isLossless = ext in setOf("FLAC", "ALAC", "WAV", "AIFF", "APE", "WV", "DSF", "DFF")
         val accentInt = song.cover?.colorPalette?.firstOrNull()?.let { c ->
@@ -742,11 +784,16 @@ object CastPlaybackManager {
             String.format(Locale.US, "#%02X%02X%02X", r, g, b)
         } ?: "#E14B6A"
 
+        val durationSec = song.length.inWholeMilliseconds.coerceAtLeast(0L) / 1000.0
         return JSONObject().apply {
             put("codec", ext)
             put("qualityTier", if (isLossless) "LOSSLESS" else "STANDARD")
             put("audioSpecs", if (isLossless) "$ext • Lossless Wi-Fi" else "$ext • Wi-Fi Cast")
             put("accentColor", accentInt)
+            put("durationSec", durationSec)
+            if (!backdropUrl.isNullOrBlank()) {
+                put("backdropUrl", backdropUrl)
+            }
             appendLyricsToJson(this, lyrics)
         }
     }

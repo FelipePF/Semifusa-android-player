@@ -1,9 +1,12 @@
 package io.github.felipepf.semifusa.audio
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.compose.ui.graphics.asAndroidBitmap
 import io.github.felipepf.semifusa.data.Song
+import io.github.felipepf.semifusa.data.loadHighResBytes
+import io.github.felipepf.semifusa.utils.createBlurredBackgroundBitmap
 import java.io.BufferedReader
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -14,6 +17,7 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.Collections
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ExecutorService
@@ -21,15 +25,28 @@ import java.util.concurrent.Executors
 import kotlin.io.path.extension
 
 /**
- * Minimal, zero-dependency local HTTP media server for streaming local audio files and album art
+ * Minimal, zero-dependency local HTTP media server for streaming local audio files,
+ * full-resolution album artwork, and lightweight pre-blurred ambient backdrops
  * to Chromecast / Google Home / Google TV devices over the home Wi-Fi LAN.
  *
  * - Runs ONLY while a Cast session is active (0% idle CPU/sockets when disconnected).
- * - Supports HTTP 206 Partial Content (Range) + HEAD probes so Chromecast seeking works cleanly.
+ * - Supports HTTP 206 Partial Content (Range), HEAD probes, and CORS OPTIONS preflight.
+ * - Keeps the last 4 tracks keyed by trackId so quick skips never corrupt in-flight transfers.
  * - Protected by a per-session random URL token.
  */
 object LocalCastMediaServer {
     private const val TAG = "LocalCastMediaServer"
+    private const val MAX_COVER_PX = 1080
+    private const val BACKDROP_BLUR_PX = 96
+    private const val MAX_CACHED_TRACKS = 4
+
+    private data class HostedTrack(
+        val audioFile: File,
+        val mimeType: String,
+        val coverJpeg: ByteArray?,
+        val backdropJpeg: ByteArray?,
+        val lyricsVtt: ByteArray?,
+    )
 
     @Volatile
     private var serverSocket: ServerSocket? = null
@@ -39,16 +56,14 @@ object LocalCastMediaServer {
     private var workerPool: ExecutorService? = null
     @Volatile
     private var sessionToken: String = ""
-    @Volatile
-    private var currentTrackId: String = ""
-    @Volatile
-    private var currentAudioFile: File? = null
-    @Volatile
-    private var currentAudioMime: String = "audio/mpeg"
-    @Volatile
-    private var currentCoverJpeg: ByteArray? = null
-    @Volatile
-    private var currentLyricsVtt: ByteArray? = null
+
+    private val hostedTracks: MutableMap<String, HostedTrack> = Collections.synchronizedMap(
+        object : LinkedHashMap<String, HostedTrack>(MAX_CACHED_TRACKS + 1, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, HostedTrack>?): Boolean {
+                return size > MAX_CACHED_TRACKS
+            }
+        }
+    )
 
     val isRunning: Boolean
         get() = serverSocket?.isClosed == false
@@ -93,15 +108,13 @@ object LocalCastMediaServer {
         } catch (_: Throwable) {
         }
         workerPool = null
-        currentAudioFile = null
-        currentCoverJpeg = null
-        currentLyricsVtt = null
-        currentTrackId = ""
+        hostedTracks.clear()
     }
 
     data class CastMediaUrls(
         val audioUrl: String,
         val coverUrl: String?,
+        val backdropUrl: String?,
         val lyricsVttUrl: String?,
         val mimeType: String,
     )
@@ -114,30 +127,114 @@ object LocalCastMediaServer {
 
         val trackId = UUID.randomUUID().toString().replace("-", "").take(10)
         val mime = guessMimeType(song)
-        val coverBytes = song.cover?.previewImage?.let { img ->
-            try {
-                val baos = ByteArrayOutputStream()
-                img.asAndroidBitmap().compress(Bitmap.CompressFormat.JPEG, 88, baos)
-                baos.toByteArray()
-            } catch (_: Throwable) {
-                null
-            }
-        }
+        val (coverBytes, backdropBytes) = buildCoverAndBackdropJpegs(song)
         val vttBytes = lyricsVttContent?.takeIf { it.isNotBlank() }?.toByteArray(Charsets.UTF_8)
 
-        currentTrackId = trackId
-        currentAudioFile = file
-        currentAudioMime = mime
-        currentCoverJpeg = coverBytes
-        currentLyricsVtt = vttBytes
+        hostedTracks[trackId] = HostedTrack(
+            audioFile = file,
+            mimeType = mime,
+            coverJpeg = coverBytes,
+            backdropJpeg = backdropBytes,
+            lyricsVtt = vttBytes,
+        )
 
         val base = "http://$ip:$port/$sessionToken"
         return CastMediaUrls(
             audioUrl = "$base/audio/$trackId",
             coverUrl = if (coverBytes != null) "$base/cover/$trackId.jpg" else null,
+            backdropUrl = if (backdropBytes != null) "$base/backdrop/$trackId.jpg" else null,
             lyricsVttUrl = if (vttBytes != null) "$base/lyrics/$trackId.vtt" else null,
             mimeType = mime,
         )
+    }
+
+    private fun buildCoverAndBackdropJpegs(song: Song): Pair<ByteArray?, ByteArray?> {
+        val cover = song.cover ?: return null to null
+        var highResBitmap: Bitmap? = null
+        var shouldRecycleHighRes = false
+        try {
+            val rawBytes = try {
+                cover.loadHighResBytes(song)
+            } catch (_: Throwable) {
+                null
+            }
+            if (rawBytes != null && rawBytes.isNotEmpty()) {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, bounds)
+                var sample = 1
+                val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+                while (maxDim / (sample * 2) >= MAX_COVER_PX) {
+                    sample *= 2
+                }
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                }
+                val decoded = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOpts)
+                if (decoded != null) {
+                    val curMax = maxOf(decoded.width, decoded.height)
+                    if (curMax > MAX_COVER_PX) {
+                        val scale = MAX_COVER_PX.toFloat() / curMax.toFloat()
+                        val w = (decoded.width * scale).toInt().coerceAtLeast(1)
+                        val h = (decoded.height * scale).toInt().coerceAtLeast(1)
+                        val scaled = Bitmap.createScaledBitmap(decoded, w, h, true)
+                        if (scaled !== decoded) decoded.recycle()
+                        highResBitmap = scaled
+                    } else {
+                        highResBitmap = decoded
+                    }
+                    shouldRecycleHighRes = true
+                }
+            }
+
+            // Fallback to previewImage only if high-res source couldn't be decoded
+            val sourceBitmap = highResBitmap ?: try {
+                cover.previewImage.asAndroidBitmap()
+            } catch (_: Throwable) {
+                null
+            } ?: return null to null
+
+            val coverJpeg = ByteArrayOutputStream().use { baos ->
+                sourceBitmap.compress(Bitmap.CompressFormat.JPEG, 92, baos)
+                baos.toByteArray()
+            }
+
+            // Pre-blur a tiny 96x96 ambient backdrop on the phone (~2ms, ~3KB) so Chromecast TV
+            // renders an ultra-smooth ambient background with ZERO CSS filter:blur GPU lag.
+            val backdropJpeg = try {
+                val blurSource = try {
+                    cover.previewImage.asAndroidBitmap()
+                } catch (_: Throwable) {
+                    sourceBitmap
+                }
+                val blurred = createBlurredBackgroundBitmap(
+                    source = blurSource,
+                    targetSize = BACKDROP_BLUR_PX,
+                    radius = 10,
+                )
+                try {
+                    ByteArrayOutputStream().use { baos ->
+                        blurred.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+                        baos.toByteArray()
+                    }
+                } finally {
+                    blurred.recycle()
+                }
+            } catch (_: Throwable) {
+                null
+            }
+
+            return coverJpeg to backdropJpeg
+        } catch (_: Throwable) {
+            return null to null
+        } finally {
+            if (shouldRecycleHighRes) {
+                try {
+                    highResBitmap?.recycle()
+                } catch (_: Throwable) {
+                }
+            }
+        }
     }
 
     fun resolveLanIpv4Address(): String? {
@@ -179,7 +276,8 @@ object LocalCastMediaServer {
 
     private fun handleClient(socket: Socket) {
         try {
-            socket.soTimeout = 15_000
+            socket.tcpNoDelay = true
+            socket.soTimeout = 45_000
             val reader = BufferedReader(InputStreamReader(socket.getInputStream(), Charsets.ISO_8859_1))
             val requestLine = reader.readLine() ?: return
             val parts = requestLine.split(' ')
@@ -221,52 +319,43 @@ object LocalCastMediaServer {
             val subPath = path.removePrefix(expectedPrefix)
             when {
                 subPath.startsWith("audio/") -> {
-                    val file = currentAudioFile
-                    if (file == null || !file.exists()) {
+                    val trackId = subPath.removePrefix("audio/").substringBefore('.')
+                    val track = hostedTracks[trackId]
+                    if (track == null || !track.audioFile.exists()) {
                         writeSimpleStatus(out, "404 Not Found")
                         return
                     }
-                    serveAudioFile(out, file, currentAudioMime, rangeHeader, headOnly = (method == "HEAD"))
+                    serveAudioFile(out, track.audioFile, track.mimeType, rangeHeader, headOnly = (method == "HEAD"))
                 }
 
                 subPath.startsWith("cover/") -> {
-                    val bytes = currentCoverJpeg
+                    val trackId = subPath.removePrefix("cover/").substringBefore('.')
+                    val bytes = hostedTracks[trackId]?.coverJpeg
                     if (bytes == null) {
                         writeSimpleStatus(out, "404 Not Found")
                         return
                     }
-                    val headers = buildString {
-                        append("HTTP/1.1 200 OK\r\n")
-                        append("Content-Type: image/jpeg\r\n")
-                        append("Content-Length: ${bytes.size}\r\n")
-                        append("Access-Control-Allow-Origin: *\r\n")
-                        append("Connection: close\r\n\r\n")
+                    serveBytes(out, bytes, "image/jpeg", headOnly = (method == "HEAD"))
+                }
+
+                subPath.startsWith("backdrop/") -> {
+                    val trackId = subPath.removePrefix("backdrop/").substringBefore('.')
+                    val bytes = hostedTracks[trackId]?.backdropJpeg
+                    if (bytes == null) {
+                        writeSimpleStatus(out, "404 Not Found")
+                        return
                     }
-                    out.write(headers.toByteArray(Charsets.ISO_8859_1))
-                    if (method != "HEAD") {
-                        out.write(bytes)
-                    }
-                    out.flush()
+                    serveBytes(out, bytes, "image/jpeg", headOnly = (method == "HEAD"))
                 }
 
                 subPath.startsWith("lyrics/") -> {
-                    val bytes = currentLyricsVtt
+                    val trackId = subPath.removePrefix("lyrics/").substringBefore('.')
+                    val bytes = hostedTracks[trackId]?.lyricsVtt
                     if (bytes == null) {
                         writeSimpleStatus(out, "404 Not Found")
                         return
                     }
-                    val headers = buildString {
-                        append("HTTP/1.1 200 OK\r\n")
-                        append("Content-Type: text/vtt; charset=utf-8\r\n")
-                        append("Content-Length: ${bytes.size}\r\n")
-                        append("Access-Control-Allow-Origin: *\r\n")
-                        append("Connection: close\r\n\r\n")
-                    }
-                    out.write(headers.toByteArray(Charsets.ISO_8859_1))
-                    if (method != "HEAD") {
-                        out.write(bytes)
-                    }
-                    out.flush()
+                    serveBytes(out, bytes, "text/vtt; charset=utf-8", headOnly = (method == "HEAD"))
                 }
 
                 else -> writeSimpleStatus(out, "404 Not Found")
@@ -279,6 +368,27 @@ object LocalCastMediaServer {
             } catch (_: Throwable) {
             }
         }
+    }
+
+    private fun serveBytes(
+        out: OutputStream,
+        bytes: ByteArray,
+        contentType: String,
+        headOnly: Boolean,
+    ) {
+        val headers = buildString {
+            append("HTTP/1.1 200 OK\r\n")
+            append("Content-Type: $contentType\r\n")
+            append("Content-Length: ${bytes.size}\r\n")
+            append("Cache-Control: public, max-age=3600\r\n")
+            append("Access-Control-Allow-Origin: *\r\n")
+            append("Connection: close\r\n\r\n")
+        }
+        out.write(headers.toByteArray(Charsets.ISO_8859_1))
+        if (!headOnly) {
+            out.write(bytes)
+        }
+        out.flush()
     }
 
     private fun serveAudioFile(
