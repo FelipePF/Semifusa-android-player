@@ -261,35 +261,38 @@
     /* RIGHT COLUMN: Synced Lyrics or GPU-light Visualizer */
     .right-col {
       position: relative;
-      height: 82vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      display: block;
+      height: 84vh;
       overflow: hidden;
-      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
-      mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 84%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+      mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
     }
 
+    /* Starts cleanly at the top when the track begins, then centers active verse once it reaches mid-screen */
     .lyrics-scroller {
       position: relative;
       width: 100%;
-      padding: 36vh 0;
-      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      padding: 6vh 0 46vh 0;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
     }
 
     .lyric-line {
-      font-size: clamp(1.5rem, 2.35vw, 2.55rem);
+      font-size: clamp(2.15rem, 3.35vw, 3.6rem);
       font-weight: 600;
-      line-height: 1.38;
-      padding: 14px 8px;
-      color: rgba(255, 255, 255, 0.28);
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      padding: 22px 10px;
+      color: rgba(255, 255, 255, 0.22);
       transform-origin: left center;
-      transform: scale(0.95);
-      transition: color 0.3s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.2, 1);
+      transform: scale(0.94);
+      transition: color 0.32s ease, transform 0.36s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.32s ease;
     }
 
-    .lyric-line.past { color: rgba(255, 255, 255, 0.42); }
+    .lyric-line.past {
+      color: rgba(255, 255, 255, 0.30);
+    }
 
     .lyric-line.active {
       color: #ffffff;
@@ -298,19 +301,21 @@
     }
 
     .lyric-line.plain {
-      font-size: clamp(1.25rem, 1.8vw, 1.9rem);
-      color: rgba(255, 255, 255, 0.80);
+      font-size: clamp(1.75rem, 2.5vw, 2.65rem);
+      color: rgba(255, 255, 255, 0.84);
+      padding: 16px 10px;
       transform: none;
     }
 
     /* Fallback ambient soundwave when track has no lyrics (GPU scaleY only, zero reflow) */
     .no-lyrics-stage {
+      position: absolute;
+      inset: 0;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 28px;
-      height: 100%;
       text-align: center;
     }
 
@@ -464,16 +469,19 @@
 
       function getEffectiveCurrentSec() {
         try {
-          const pmCur = playerManager.getCurrentTimeSec();
-          if (Number.isFinite(pmCur) && pmCur > 0) {
-            setAnchorTime(pmCur);
-            return pmCur;
+          const state = playerManager.getPlayerState();
+          if (state && state !== cast.framework.messages.PlayerState.IDLE) {
+            const pmCur = playerManager.getCurrentTimeSec();
+            if (Number.isFinite(pmCur) && pmCur >= 0) {
+              setAnchorTime(pmCur);
+              return pmCur;
+            }
           }
         } catch (e) {}
 
         try {
           const activeEl = (playerManager.getMediaElement && playerManager.getMediaElement()) || mediaEl;
-          if (activeEl && Number.isFinite(activeEl.currentTime) && activeEl.currentTime > 0) {
+          if (activeEl && Number.isFinite(activeEl.currentTime) && activeEl.currentTime >= 0 && (activeEl.currentTime > 0 || !isPlaying)) {
             setAnchorTime(activeEl.currentTime);
             return activeEl.currentTime;
           }
@@ -501,14 +509,14 @@
 
       function renderLyrics(lyricsType, lyricsData, meta) {
         lyricsScroller.innerHTML = '';
-        lyricsScroller.style.transform = 'translateY(0px)';
+        lyricsScroller.style.transform = 'translate3d(0, 0px, 0)';
         syncedLyrics = [];
         activeLyricIndex = -1;
 
         if (lyricsType === 'synced' && Array.isArray(lyricsData) && lyricsData.length > 0) {
           hasRenderedLyrics = true;
           noLyricsStage.classList.remove('visible');
-          syncedLyrics = lyricsData;
+          syncedLyrics = lyricsData.slice().sort((a, b) => (a.t || 0) - (b.t || 0));
           syncedLyrics.forEach((item, idx) => {
             const el = document.createElement('div');
             el.className = 'lyric-line';
@@ -516,6 +524,8 @@
             el.textContent = item.l || '';
             lyricsScroller.appendChild(el);
           });
+          // Measure layout on next frame so offsetTop/offsetHeight are accurate even if lyrics arrive mid-song
+          requestAnimationFrame(() => updateProgressAndLyrics(true));
         } else if (lyricsType === 'plain' && Array.isArray(lyricsData) && lyricsData.length > 0) {
           hasRenderedLyrics = true;
           noLyricsStage.classList.remove('visible');
@@ -598,7 +608,7 @@
         updateProgressAndLyrics();
       }
 
-      function updateProgressAndLyrics() {
+      function updateProgressAndLyrics(forceScroll) {
         try {
           const curSec = getEffectiveCurrentSec();
           const durSec = getEffectiveDurationSec();
@@ -611,21 +621,27 @@
             const curMs = curSec * 1000;
             let nextIdx = -1;
             for (let i = 0; i < syncedLyrics.length; i++) {
-              if (syncedLyrics[i].t <= curMs + 140) nextIdx = i;
+              if ((syncedLyrics[i].t || 0) <= curMs + 160) nextIdx = i;
               else break;
             }
-            if (nextIdx !== activeLyricIndex) {
+            if (forceScroll || nextIdx !== activeLyricIndex) {
               activeLyricIndex = nextIdx;
               const nodes = lyricsScroller.children;
               for (let i = 0; i < nodes.length; i++) {
                 nodes[i].classList.toggle('active', i === activeLyricIndex);
-                nodes[i].classList.toggle('past', i < activeLyricIndex);
+                nodes[i].classList.toggle('past', activeLyricIndex >= 0 && i < activeLyricIndex);
               }
-              if (activeLyricIndex >= 0 && nodes[activeLyricIndex]) {
+              if (activeLyricIndex < 0) {
+                // Before the first verse begins, stay anchored cleanly at the top
+                lyricsScroller.style.transform = 'translate3d(0, 0px, 0)';
+              } else if (nodes[activeLyricIndex]) {
                 const targetEl = nodes[activeLyricIndex];
                 const containerHeight = lyricsScroller.parentElement.clientHeight;
-                const offset = targetEl.offsetTop - (containerHeight * 0.42) + (targetEl.clientHeight * 0.5);
-                lyricsScroller.style.transform = `translateY(${-Math.max(0, offset)}px)`;
+                const targetCenter = targetEl.offsetTop + (targetEl.offsetHeight * 0.5);
+                const centerAnchor = containerHeight * 0.48;
+                // Stay at the top while early verses are above mid-screen; lock to center once mid-screen is reached
+                const scrollOffset = Math.max(0, targetCenter - centerAnchor);
+                lyricsScroller.style.transform = `translate3d(0, ${-scrollOffset.toFixed(1)}px, 0)`;
               }
             }
           }
@@ -773,7 +789,7 @@
       };
       context.start(options);
 
-      setInterval(updateProgressAndLyrics, 150);
+      setInterval(() => updateProgressAndLyrics(false), 100);
     })();
   </script>
 </body>
