@@ -629,6 +629,10 @@
     <string name="onboarding_tip_extras_desc">Автоматическая 4-квадрантная раскладка на складных устройствах, настраиваемые pop-up/виджеты и полная JSON-копия настроек и статистики.</string>
     <string name="onboarding_tip_cast_title">Локальный Wi-Fi Cast (Chromecast и Google Home)</string>
     <string name="onboarding_tip_cast_desc">Нажмите значок Cast в Библиотеке для трансляции lossless-аудио на Chromecast и Google Home — с фирменным экраном для ТВ с HD-обложкой, кодеком, синхронными текстами и полным управлением.</string>
+    <string name="onboarding_tip_timed_session_title">Сессия по времени (15 / 30 / 60 мин)</string>
+    <string name="onboarding_tip_timed_session_desc">Выберите на Главной, сколько у вас времени (15, 30 или 60 минут), и Semifusa мгновенно соберёт очередь нужной длительности.</string>
+    <string name="settings_hide_bottom_nav_buttons">Скрыть кнопки нижней панели</string>
+    <string name="settings_hide_bottom_nav_buttons_desc">Убирает нижние кнопки и оставляет только компактную панель с текущим треком. Рекомендуется тем, кто уже привык переключать экраны свайпами.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Современный геометрический гротеск с чёткими пропорциями (по умолчанию)</string>
     <string name="font_silkscreen">Silkscreen</string>
@@ -649,7 +653,10 @@
     <string name="home_monthly_pulse_detail">%1$s прослушано • %2$d воспроизв.</string>
     <string name="home_recently_played">Недавно прослушанные</string>
     <string name="home_top_albums">Самые популярные альбомы</string>
+    <string name="home_dusty_shelf">Давно на полке</string>
     <string name="home_rediscover">Откройте заново</string>
+    <string name="home_timed_session_label">У меня есть</string>
+    <string name="home_timed_session_chip">%1$d мин</string>
     <string name="home_refresh_picks">Обновить подборку</string>
     <string name="home_see_all">Все</string>
     <string name="widget_quote_label">Semifusa — Цитата дня</string>

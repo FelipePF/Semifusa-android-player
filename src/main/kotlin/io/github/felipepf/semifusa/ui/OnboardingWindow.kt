@@ -1533,6 +1533,11 @@ private fun AppTourStepPage() {
             stringResource(Res.string.onboarding_tip_cast_desc),
         ),
         Triple(
+            Icons.Default.Timer,
+            stringResource(Res.string.onboarding_tip_timed_session_title),
+            stringResource(Res.string.onboarding_tip_timed_session_desc),
+        ),
+        Triple(
             Icons.Default.DevicesFold,
             stringResource(Res.string.onboarding_tip_extras_title),
             stringResource(Res.string.onboarding_tip_extras_desc),

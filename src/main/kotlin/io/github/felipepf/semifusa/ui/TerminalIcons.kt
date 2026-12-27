@@ -515,4 +515,154 @@ object TerminalIcons {
             px(3, 10, 2, 4)
         }
     }
+
+    /** Retro pixel plus '+' (Add / Save to playlist) */
+    val Add: ImageVector by lazy {
+        buildPixelIcon("TerminalAdd") {
+            px(7, 2, 2, 12)
+            px(2, 7, 12, 2)
+        }
+    }
+
+    /** Retro pixel drag handle '=' */
+    val DragHandle: ImageVector by lazy {
+        buildPixelIcon("TerminalDragHandle") {
+            px(2, 5, 12, 2)
+            px(2, 9, 12, 2)
+        }
+    }
+
+    /** Retro pixel trash can (Remove / Clear) */
+    val Delete: ImageVector by lazy {
+        buildPixelIcon("TerminalDelete") {
+            // Lid handle + lid
+            px(6, 2, 4, 1)
+            px(2, 3, 12, 2)
+            // Can body with vertical ribs
+            px(3, 5, 2, 9)
+            px(7, 5, 2, 9)
+            px(11, 5, 2, 9)
+            px(3, 13, 10, 2)
+        }
+    }
+
+    /** Retro pixel scroll-to-current arrow into list (→≡) */
+    val ScrollTo: ImageVector by lazy {
+        buildPixelIcon("TerminalScrollTo") {
+            // Arrow on left
+            px(1, 7, 5, 2)
+            px(4, 5, 2, 6)
+            px(6, 6, 1, 4)
+            // List lines on right
+            px(9, 3, 6, 2)
+            px(9, 7, 6, 2)
+            px(9, 11, 6, 2)
+        }
+    }
+
+    /** Retro pixel clock (Timed session / Recently played) */
+    val Clock: ImageVector by lazy {
+        buildPixelIcon("TerminalClock") {
+            // Octagonal pixel dial
+            px(5, 2, 6, 2)
+            px(3, 4, 2, 2); px(11, 4, 2, 2)
+            px(2, 6, 2, 4); px(12, 6, 2, 4)
+            px(3, 10, 2, 2); px(11, 10, 2, 2)
+            px(5, 12, 6, 2)
+            // Hands (12 o'clock + 3 o'clock)
+            px(7, 5, 2, 4)
+            px(7, 7, 4, 2)
+        }
+    }
+
+    /** Retro pixel history rewind clock (Tocados recentemente) */
+    val History: ImageVector by lazy {
+        buildPixelIcon("TerminalHistory") {
+            // Top-left arrow head
+            px(2, 3, 4, 2)
+            px(2, 3, 2, 4)
+            // Open circle arc
+            px(6, 2, 5, 2)
+            px(11, 4, 2, 2)
+            px(12, 6, 2, 4)
+            px(11, 10, 2, 2)
+            px(5, 12, 6, 2)
+            px(3, 10, 2, 2)
+            // Clock hands
+            px(7, 5, 2, 4)
+            px(7, 7, 4, 2)
+        }
+    }
+
+    /** Retro pixel star (Álbuns mais ouvidos) */
+    val Star: ImageVector by lazy {
+        buildPixelIcon("TerminalStar") {
+            px(7, 1, 2, 4)
+            px(2, 5, 12, 2)
+            px(4, 7, 8, 2)
+            px(5, 9, 6, 2)
+            px(4, 11, 3, 2); px(9, 11, 3, 2)
+            px(3, 13, 2, 2); px(11, 13, 2, 2)
+        }
+    }
+
+    /** Retro pixel compass (Para redescobrir) */
+    val Compass: ImageVector by lazy {
+        buildPixelIcon("TerminalCompass") {
+            // Crisp 1px outer compass ring
+            px(5, 1, 6, 1)
+            px(3, 2, 2, 1); px(11, 2, 2, 1)
+            px(2, 3, 1, 1); px(13, 3, 1, 1)
+            px(1, 4, 1, 8); px(14, 4, 1, 8)
+            px(2, 12, 1, 1); px(13, 12, 1, 1)
+            px(3, 13, 2, 1); px(11, 13, 2, 1)
+            px(5, 14, 6, 1)
+            // Sharp NE-SW diamond compass needle with hollow center pivot
+            px(11, 4, 1, 1)
+            px(10, 5, 2, 1)
+            px(7, 6, 4, 1)
+            px(6, 7, 1, 1); px(9, 7, 2, 1)
+            px(5, 8, 2, 1); px(9, 8, 1, 1)
+            px(5, 9, 4, 1)
+            px(4, 10, 2, 1)
+            px(4, 11, 1, 1)
+        }
+    }
+
+    /** Retro pixel archive / vinyl crate (Na estante há tempo) */
+    val Archive: ImageVector by lazy {
+        buildPixelIcon("TerminalArchive") {
+            // Top lid
+            px(2, 2, 12, 3)
+            // Crate walls
+            px(3, 5, 2, 9)
+            px(11, 5, 2, 9)
+            px(3, 12, 10, 2)
+            // Center label slot
+            px(6, 7, 4, 2)
+        }
+    }
+
+    /** Retro pixel flame with hollow core (Streak badge) */
+    val Flame: ImageVector by lazy {
+        buildPixelIcon("TerminalFlame") {
+            // Flickering flame tip
+            px(7, 1, 2, 1)
+            px(6, 2, 3, 1)
+            px(6, 3, 4, 1)
+            // Main body + right side lick
+            px(5, 4, 5, 1); px(12, 4, 1, 1)
+            px(4, 5, 7, 1); px(12, 5, 2, 1)
+            // Outer walls around hollow inner flame core
+            px(3, 6, 4, 1); px(9, 6, 5, 1)
+            px(3, 7, 3, 1); px(10, 7, 4, 1)
+            px(2, 8, 3, 1); px(7, 8, 2, 2); px(11, 8, 3, 1)
+            px(2, 9, 3, 1); px(11, 9, 3, 1)
+            px(2, 10, 3, 1); px(11, 10, 3, 1)
+            px(3, 11, 3, 1); px(10, 11, 3, 1)
+            // Rounded base
+            px(4, 12, 8, 1)
+            px(5, 13, 6, 1)
+        }
+    }
 }

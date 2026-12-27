@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.os.Build
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import io.github.felipepf.semifusa.LocalUiActive
 import io.github.felipepf.semifusa.audio.AudioOutputMonitor
 import io.github.felipepf.semifusa.audio.ParametricEqManager
 import io.github.felipepf.semifusa.audio.PlayerController
+import io.github.felipepf.semifusa.audio.SleepTimer
 import io.github.felipepf.semifusa.data.Song
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -155,6 +157,7 @@ fun CameraCutoutStatusBar(
 
     val currentSong = player.queue?.currentSong
     val clockText = rememberLiveClockText(uiActive)
+    val sleepTimerState by SleepTimer.state.collectAsState()
     val audioOutputInfo by AudioOutputMonitor.currentOutput.collectAsState()
     val peqEnabled by ParametricEqManager.isEnabled.collectAsState()
     val activeAutoEqName by ParametricEqManager.activeAutoEqProfileName.collectAsState()
@@ -210,11 +213,12 @@ fun CameraCutoutStatusBar(
                             .padding(start = 16.dp, end = 4.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                        TerminalClockText(
+                        ClockWithSleepTimer(
                             clockText = clockText,
+                            sleepRemaining = if (sleepTimerState.isRunning) sleepTimerState.formattedRemaining else null,
                             uiActive = uiActive,
                             textColor = contentColor.copy(alpha = 0.90f),
-                            cursorColor = accentColor,
+                            accentColor = accentColor,
                             shadow = textShadow,
                         )
                     }
@@ -250,11 +254,12 @@ fun CameraCutoutStatusBar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        TerminalClockText(
+                        ClockWithSleepTimer(
                             clockText = clockText,
+                            sleepRemaining = if (sleepTimerState.isRunning) sleepTimerState.formattedRemaining else null,
                             uiActive = uiActive,
                             textColor = contentColor.copy(alpha = 0.90f),
-                            cursorColor = accentColor,
+                            accentColor = accentColor,
                             shadow = textShadow,
                         )
                         if (terminalItems.isNotEmpty()) {
@@ -283,11 +288,12 @@ fun CameraCutoutStatusBar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        TerminalClockText(
+                        ClockWithSleepTimer(
                             clockText = clockText,
+                            sleepRemaining = if (sleepTimerState.isRunning) sleepTimerState.formattedRemaining else null,
                             uiActive = uiActive,
                             textColor = contentColor.copy(alpha = 0.90f),
-                            cursorColor = accentColor,
+                            accentColor = accentColor,
                             shadow = textShadow,
                         )
                         if (terminalItems.isNotEmpty()) {
@@ -305,6 +311,55 @@ fun CameraCutoutStatusBar(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClockWithSleepTimer(
+    clockText: String,
+    sleepRemaining: String?,
+    uiActive: Boolean,
+    textColor: Color,
+    accentColor: Color,
+    shadow: Shadow,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        TerminalClockText(
+            clockText = clockText,
+            uiActive = uiActive,
+            textColor = textColor,
+            cursorColor = accentColor,
+            shadow = shadow,
+        )
+        if (!sleepRemaining.isNullOrBlank()) {
+            val timerNumberColor =
+                if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color.Black else Color.White
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Icon(
+                    imageVector = TerminalIcons.Hourglass,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(11.dp),
+                )
+                Text(
+                    text = sleepRemaining,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        shadow = shadow,
+                    ),
+                    color = timerNumberColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
+                )
             }
         }
     }

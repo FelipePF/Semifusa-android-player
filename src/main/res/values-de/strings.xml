@@ -626,6 +626,10 @@
     <string name="onboarding_tip_extras_desc">Automatisches 4-Quadranten-Layout auf Foldables, anpassbare Pop-ups/Widgets sowie vollständiges JSON-Backup für Einstellungen und Statistiken.</string>
     <string name="onboarding_tip_cast_title">Lokales WLAN-Casting (Chromecast &amp; Google Home)</string>
     <string name="onboarding_tip_cast_desc">Tippe in der Bibliothek auf das Cast-Symbol, um verlustfreies Audio an Chromecast-TVs und Google Home zu streamen — mit eigener TV-Oberfläche für HD-Cover, Codec, synchronisierte Songtexte und volle Steuerung.</string>
+    <string name="onboarding_tip_timed_session_title">Zeit-Session (15 / 30 / 60 Min.)</string>
+    <string name="onboarding_tip_timed_session_desc">Wähle auf der Startseite 15, 30 oder 60 Minuten und Semifusa erstellt sofort eine passende Warteschlange für deine verfügbare Zeit.</string>
+    <string name="settings_hide_bottom_nav_buttons">Untere Navigationsbuttons ausblenden</string>
+    <string name="settings_hide_bottom_nav_buttons_desc">Entfernt die unteren Symbole und behält nur eine kleinere Leiste für den aktuellen Titel. Empfohlen für Nutzer, die bereits an das Wischen zwischen den Ansichten gewöhnt sind.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Moderne geometrische Sans-Serif mit klaren technischen Proportionen (Standard)</string>
     <string name="font_silkscreen">Silkscreen</string>
@@ -646,7 +650,10 @@
     <string name="home_monthly_pulse_detail">%1$s gehört • %2$d Wiedergaben</string>
     <string name="home_recently_played">Zuletzt gespielt</string>
     <string name="home_top_albums">Meistgehörte Alben</string>
+    <string name="home_dusty_shelf">Lange nicht gehört</string>
     <string name="home_rediscover">Wiederentdecken</string>
+    <string name="home_timed_session_label">Ich habe</string>
+    <string name="home_timed_session_chip">%1$d Min.</string>
     <string name="home_refresh_picks">Vorschläge neu mischen</string>
     <string name="home_see_all">Alle anzeigen</string>
     <string name="widget_quote_label">Semifusa — Zitat des Tages</string>

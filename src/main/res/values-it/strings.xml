@@ -639,6 +639,10 @@
     <string name="onboarding_tip_extras_desc">Layout automatico a 4 quadranti sui pieghevoli, pop-up e widget personalizzabili e backup completo in JSON di impostazioni e statistiche.</string>
     <string name="onboarding_tip_cast_title">Trasmissione Wi-Fi locale (Chromecast e Google Home)</string>
     <string name="onboarding_tip_cast_desc">Tocca l\'icona Cast nella Libreria per trasmettere audio lossless su Chromecast e Google Home — con interfaccia TV dedicata con copertina HD, codec, testi sincronizzati e controllo completo dal lettore.</string>
+    <string name="onboarding_tip_timed_session_title">Sessione a durata (15 / 30 / 60 min)</string>
+    <string name="onboarding_tip_timed_session_desc">Scegli nella Home quanto tempo hai (15, 30 o 60 minuti) e Semifusa prepara subito una coda adatta al tuo tempo.</string>
+    <string name="settings_hide_bottom_nav_buttons">Nascondi pulsanti barra inferiore</string>
+    <string name="settings_hide_bottom_nav_buttons_desc">Rimuove i pulsanti in basso e mantiene solo una pillola più piccola con il brano corrente. Consigliato a chi è già abituato a scorrere tra le schermate.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Carattere geometrico moderno con proporzioni tecniche nitide (predefinito)</string>
     <string name="font_silkscreen">Silkscreen</string>
@@ -659,7 +663,10 @@
     <string name="home_monthly_pulse_detail">%1$s ascoltati • %2$d riproduzioni</string>
     <string name="home_recently_played">Ascoltati di recente</string>
     <string name="home_top_albums">Album più ascoltati</string>
+    <string name="home_dusty_shelf">Sullo scaffale da un po\'</string>
     <string name="home_rediscover">Da riscoprire</string>
+    <string name="home_timed_session_label">Ho</string>
+    <string name="home_timed_session_chip">%1$d min</string>
     <string name="home_refresh_picks">Aggiorna suggerimenti</string>
     <string name="home_see_all">Vedi tutto</string>
     <string name="widget_quote_label">Semifusa — Frase del Giorno</string>

@@ -140,6 +140,7 @@ fun PlayerUI(
     val song = queue?.currentSong
     val albumCoverStyle by Preferences.albumCoverStyle.state
     val isFullCover = albumCoverStyle == AlbumCoverStyle.FULL
+    val hideBottomNavButtons by Preferences.hideBottomNavButtons.state
     val onlineLyricsEnabled by Preferences.onlineLyricsEnabled.state
     val lyricsFocusMode by Preferences.lyricsFocusMode.state
     val coverMusicReaction by Preferences.coverMusicReaction.state
@@ -248,6 +249,9 @@ fun PlayerUI(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Top,
             ) {
+                if (!isFullCover && hideBottomNavButtons) {
+                    Spacer(Modifier.height(lerp(24.dp, 0.dp, focusProgress)))
+                }
                 if (totalHeight > ALBUM_COVER_MIN_TOTAL_HEIGHT) {
                     val statusBarTop = if (isFullCover) {
                         WindowInsets.statusBars
@@ -449,8 +453,8 @@ fun PlayerUI(
                         }
                     }
 
-                    if (shouldMoveControlsToBottom && large && !isLandscape) {
-                        Spacer(Modifier.height(60.dp))
+                    if (shouldMoveControlsToBottom && large && !isLandscape && !(hideBottomNavButtons && isFocusLyricsActive)) {
+                        Spacer(Modifier.height(if (hideBottomNavButtons) 16.dp else 60.dp))
                     }
                 }
 

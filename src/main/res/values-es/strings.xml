@@ -638,6 +638,10 @@
     <string name="onboarding_tip_extras_desc">Diseño automático de 4 cuadrantes en plegables, pop-ups y widgets personalizables, y copia completa en JSON de ajustes y estadísticas.</string>
     <string name="onboarding_tip_cast_title">Transmisión Wi-Fi local (Chromecast y Google Home)</string>
     <string name="onboarding_tip_cast_desc">Toca el icono de Cast en la Biblioteca para transmitir audio sin pérdidas a Chromecast y Google Home, con una pantalla propia para TV que muestra carátula HD, códec, letras sincronizadas y control total desde el reproductor.</string>
+    <string name="onboarding_tip_timed_session_title">Sesión por duración (15 / 30 / 60 min)</string>
+    <string name="onboarding_tip_timed_session_desc">Elige en Inicio cuánto tiempo tienes (15, 30 o 60 minutos) y Semifusa crea al instante una cola adaptada a esa duración.</string>
+    <string name="settings_hide_bottom_nav_buttons">Ocultar botones de la barra inferior</string>
+    <string name="settings_hide_bottom_nav_buttons_desc">Elimina los botones inferiores y deja solo una píldora más pequeña con la pista actual. Recomendado para quienes ya están acostumbrados a deslizar entre pantallas (Ajustes sigue accesible en Inicio).</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Fuente geométrica moderna con proporciones técnicas nítidas (predeterminada)</string>
     <string name="font_silkscreen">Silkscreen</string>
@@ -658,7 +662,10 @@
     <string name="home_monthly_pulse_detail">%1$s escuchados • %2$d reproducciones</string>
     <string name="home_recently_played">Escuchados recientemente</string>
     <string name="home_top_albums">Álbumes más escuchados</string>
+    <string name="home_dusty_shelf">En la estantería hace tiempo</string>
     <string name="home_rediscover">Para redescubrir</string>
+    <string name="home_timed_session_label">Tengo</string>
+    <string name="home_timed_session_chip">%1$d min</string>
     <string name="home_refresh_picks">Actualizar sugerencias</string>
     <string name="home_see_all">Ver todo</string>
     <string name="widget_quote_label">Semifusa — Frase del Día</string>

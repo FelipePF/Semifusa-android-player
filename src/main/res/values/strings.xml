@@ -645,6 +645,10 @@
     <string name="onboarding_tip_extras_desc">Automatic 4-quadrant layout on foldables, customizable pop-ups/widgets, and full JSON settings + stats backup.</string>
     <string name="onboarding_tip_cast_title">Local Wi-Fi Cast (Chromecast &amp; Google Home)</string>
     <string name="onboarding_tip_cast_desc">Tap the Cast icon in the Library to stream lossless audio to Chromecast TVs and Google Home — with a custom TV screen showing HD cover art, codec, synced lyrics, and full remote control.</string>
+    <string name="onboarding_tip_timed_session_title">Timed Session (15 / 30 / 60 min)</string>
+    <string name="onboarding_tip_timed_session_desc">Short on time? Pick 15, 30, or 60 minutes on Home and Semifusa instantly builds a shuffled queue that fits your available time.</string>
+    <string name="settings_hide_bottom_nav_buttons">Hide bottom navigation buttons</string>
+    <string name="settings_hide_bottom_nav_buttons_desc">Removes the bottom icons and keeps only a smaller floating pill with the current track. Recommended for users already used to swiping between screens (Settings stays accessible from Home).</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Modern geometric sans-serif with crisp technical proportions (default)</string>
     <string name="font_silkscreen">Silkscreen</string>
@@ -665,7 +669,10 @@
     <string name="home_monthly_pulse_detail">%1$s listened • %2$d plays</string>
     <string name="home_recently_played">Recently played</string>
     <string name="home_top_albums">Most played albums</string>
+    <string name="home_dusty_shelf">Dusty on the shelf</string>
     <string name="home_rediscover">Rediscover</string>
+    <string name="home_timed_session_label">I have</string>
+    <string name="home_timed_session_chip">%1$d min</string>
     <string name="home_refresh_picks">Refresh picks</string>
     <string name="home_see_all">See all</string>
     <string name="widget_quote_label">Semifusa — Daily Quote</string>

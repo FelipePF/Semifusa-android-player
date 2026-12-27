@@ -247,7 +247,7 @@ internal fun rememberBlurredCover(cover: AlbumCover?): ImageBitmap? {
     val blurred by produceState<ImageBitmap?>(initialValue = cover.previewImage, key1 = cover) {
         value = withContext(Dispatchers.Default) {
             blurredBackgroundCache.get(cover) ?: try {
-                val created = createBlurredBackgroundBitmap(cover.previewImage.asAndroidBitmap(), targetSize = 48, radius = 6)
+                val created = createBlurredBackgroundBitmap(cover.previewImage.asAndroidBitmap(), targetSize = 96, radius = 2)
                     .asImageBitmap()
                 blurredBackgroundCache.put(cover, created)
                 created

@@ -74,7 +74,7 @@ fun SongQueueUI(
                 }
                 BigMessage(
                     Modifier.fillMaxSize(),
-                    Icons.AutoMirrored.Default.QueueMusic,
+                    TerminalIcons.Queue,
                     stringResource(Res.string.empty_queue),
                     stringResource(Res.string.help_play_a_song_message),
                 )
@@ -394,7 +394,7 @@ private fun LazyItemScope.QueueSongRowItem(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Add,
+                                imageVector = TerminalIcons.Add,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
@@ -446,7 +446,7 @@ private fun LazyItemScope.QueueSongRowItem(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                                            imageVector = TerminalIcons.Queue,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(20.dp)
@@ -627,7 +627,7 @@ private fun LazyItemScope.QueueSongRowItem(
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.MoreVert,
+                        imageVector = TerminalIcons.MoreVert,
                         contentDescription = stringResource(Res.string.action_open_menu),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
@@ -640,7 +640,7 @@ private fun LazyItemScope.QueueSongRowItem(
                     ) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.action_shuffle_from_here)) },
-                        leadingIcon = { Icon(Icons.Default.Shuffle, null) },
+                        leadingIcon = { Icon(TerminalIcons.Shuffle, null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             showMenu = false
                             controller.playQueued(song, index, true)
@@ -648,7 +648,7 @@ private fun LazyItemScope.QueueSongRowItem(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.action_play_next)) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Default.ReadMore, null) },
+                        leadingIcon = { Icon(TerminalIcons.ScrollTo, null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             showMenu = false
                             controller.playNext(song)
@@ -656,7 +656,7 @@ private fun LazyItemScope.QueueSongRowItem(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.action_add_to_playlist)) },
-                        leadingIcon = { Icon(Icons.Default.Add, null) },
+                        leadingIcon = { Icon(TerminalIcons.Add, null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             showMenu = false
                             showSelectPlaylistDialog = true
@@ -664,7 +664,7 @@ private fun LazyItemScope.QueueSongRowItem(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.action_play_album)) },
-                        leadingIcon = { Icon(Icons.Default.Album, null) },
+                        leadingIcon = { Icon(TerminalIcons.Album, null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             showMenu = false
                             controller.playAlbum(song)
@@ -672,7 +672,7 @@ private fun LazyItemScope.QueueSongRowItem(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.action_play_artist)) },
-                        leadingIcon = { Icon(Icons.Default.Groups, null) },
+                        leadingIcon = { Icon(TerminalIcons.Artists, null, modifier = Modifier.size(18.dp)) },
                         onClick = {
                             showMenu = false
                             controller.playArtist(song)
@@ -681,7 +681,7 @@ private fun LazyItemScope.QueueSongRowItem(
                     if (canRemove) {
                         DropdownMenuItem(
                             text = { Text(stringResource(Res.string.action_remove_from_queue)) },
-                            leadingIcon = { Icon(Icons.Default.DeleteOutline, null) },
+                            leadingIcon = { Icon(TerminalIcons.Delete, null, modifier = Modifier.size(18.dp)) },
                             onClick = {
                                 showMenu = false
                                 onRemove()
@@ -710,7 +710,7 @@ private fun LazyItemScope.QueueSongRowItem(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.DragHandle,
+                    imageVector = TerminalIcons.DragHandle,
                     contentDescription = "Reorder",
                     tint = if (isBeingDragged) {
                         MaterialTheme.colorScheme.primary

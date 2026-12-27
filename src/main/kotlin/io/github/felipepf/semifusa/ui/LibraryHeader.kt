@@ -467,6 +467,19 @@ fun LibraryHeader(
                                         modifier = Modifier.weight(1f, fill = false),
                                         compactIconOnTop = true,
                                     )
+                                    Tag(
+                                        active = false,
+                                        enabled = true,
+                                        showAsSubtitle = false,
+                                        icon = TerminalIcons.Refresh,
+                                        description = stringResource(Res.string.reload_library),
+                                        selectedLabel = null,
+                                        selectedIcon = null,
+                                        reset = null,
+                                        onClick = { io.github.felipepf.semifusa.utils.Preferences.requestLibraryRescan() },
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        compactIconOnTop = true,
+                                    )
                                 }
                                 if (library.playlists.isNotEmpty() || playlistRenderer.selectedOption != null || options.queryFilter.isNotEmpty()) {
                                     FlowRow(

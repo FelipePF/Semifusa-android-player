@@ -57,6 +57,7 @@ import io.github.felipepf.semifusa.utils.hsb
 import io.github.felipepf.semifusa.utils.orNoop
 import io.github.felipepf.semifusa.utils.throttle
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -91,7 +92,16 @@ fun App(
     libraryTab: LibraryHeaderTab?,
     selectLibraryTab: (LibraryHeaderTab?) -> Unit,
 ) {
-    var rawListOptions by remember { mutableStateOf(SongListOptions()) }
+    var rawListOptions by remember {
+        mutableStateOf(
+            SongListOptions(
+                artistSorter = Preferences.libraryArtistSorter.get(),
+                albumSorter = Preferences.libraryAlbumSorter.get(),
+                songSorter = Preferences.librarySongSorter.get(),
+                songSorterInAlbum = Preferences.librarySongSorterInAlbum.get(),
+            )
+        )
+    }
     val listOptions = remember(rawListOptions, library) { rawListOptions.adjust(library) }
     val libraryViewMode by Preferences.libraryViewMode.state
     val flightController = remember { AlbumCoverFlightController() }
@@ -270,6 +280,18 @@ fun App(
                                                     val cover = lib?.albums?.firstOrNull { it.uniqueKey == albumKey }?.cover
                                                     flightController.startReverse(albumKey, cover)
                                                 }
+                                            }
+                                            if (newOptions.artistSorter != rawListOptions.artistSorter) {
+                                                Preferences.libraryArtistSorter.set(newOptions.artistSorter)
+                                            }
+                                            if (newOptions.albumSorter != rawListOptions.albumSorter) {
+                                                Preferences.libraryAlbumSorter.set(newOptions.albumSorter)
+                                            }
+                                            if (newOptions.songSorter != rawListOptions.songSorter) {
+                                                Preferences.librarySongSorter.set(newOptions.songSorter)
+                                            }
+                                            if (newOptions.songSorterInAlbum != rawListOptions.songSorterInAlbum) {
+                                                Preferences.librarySongSorterInAlbum.set(newOptions.songSorterInAlbum)
                                             }
                                             rawListOptions = newOptions
                                         },
@@ -521,40 +543,128 @@ private fun MainContent(
     var showLyrics by remember { mutableStateOf(false) }
 
     if (large) {
-        PanelContainer(modifier, Panel.entriesSet, visiblePanels) { panel ->
-            PanelContent(
-                panel = panel,
-                libraryExtended = libraryExtended,
-                listOptions = listOptions,
-                setListOptions = setListOptions,
-                openSettings = openSettings,
-                closeApp = closeApp,
-                libraryTab = libraryTab,
-                selectLibraryTab = selectLibraryTab,
-                libraryViewMode = libraryViewMode,
-                onSelectLibraryViewMode = onSelectLibraryViewMode,
-                onAlbumClickFromGrid = onAlbumClickFromGrid,
-                onArtistClickFromGrid = onArtistClickFromGrid,
-                selectedFolderPath = selectedFolderPath,
-                onSelectFolderPath = onSelectFolderPath,
-                showPlaylistsInLibrary = showPlaylistsInLibrary,
-                setShowPlaylistsInLibrary = setShowPlaylistsInLibrary,
-                libraryScrollState = libraryScrollState,
-                albumGridState = albumGridState,
-                artistGridState = artistGridState,
-                flatSongListState = flatSongListState,
-                folderListState = folderListState,
-                folderSongsState = folderSongsState,
-                flightController = flightController,
-                cs = cs,
-                player = player,
-                large = true,
-                isLandscape = isLandscape,
-                showLyrics = showLyrics,
-                setShowLyrics = { showLyrics = it },
-                selectedPanel = selectedPanel,
-                selectPanel = selectPanel,
-            )
+        val parentUiActive = LocalUiActive.current
+        val leftPanels = remember { listOf(Panel.HOME, Panel.LIBRARY, Panel.QUEUE) }
+        val initialLeftIndex = leftPanels.indexOf(selectedPanel).coerceAtLeast(0)
+        val leftPagerState = rememberPagerState(
+            initialPage = initialLeftIndex,
+            pageCount = { leftPanels.size },
+        )
+
+        // Sync external panel changes (button tap, Player song title -> Library, etc.) into the left pager
+        LaunchedEffect(selectedPanel) {
+            val idx = leftPanels.indexOf(selectedPanel)
+            if (idx >= 0 && leftPagerState.currentPage != idx) {
+                leftPagerState.animateScrollToPage(idx)
+            }
+        }
+
+        // Sync user swipe gestures on the left half back to selectedPanel
+        LaunchedEffect(leftPagerState) {
+            snapshotFlow { leftPagerState.settledPage }.collect { page ->
+                val panel = leftPanels.getOrNull(page)
+                if (panel != null && panel != selectedPanel) {
+                    selectPanel(panel)
+                }
+            }
+        }
+
+        Row(modifier = modifier) {
+            HorizontalPager(
+                state = leftPagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                beyondViewportPageCount = 1,
+                key = { page -> leftPanels[page] },
+            ) { page ->
+                val isPageActive by remember(leftPagerState, page, parentUiActive) {
+                    derivedStateOf {
+                        parentUiActive && (
+                            leftPagerState.currentPage == page ||
+                                leftPagerState.targetPage == page ||
+                                leftPagerState.isScrollInProgress
+                            )
+                    }
+                }
+                CompositionLocalProvider(LocalUiActive provides isPageActive) {
+                    PanelContent(
+                        panel = leftPanels[page],
+                        libraryExtended = libraryExtended,
+                        listOptions = listOptions,
+                        setListOptions = setListOptions,
+                        openSettings = openSettings,
+                        closeApp = closeApp,
+                        libraryTab = libraryTab,
+                        selectLibraryTab = selectLibraryTab,
+                        libraryViewMode = libraryViewMode,
+                        onSelectLibraryViewMode = onSelectLibraryViewMode,
+                        onAlbumClickFromGrid = onAlbumClickFromGrid,
+                        onArtistClickFromGrid = onArtistClickFromGrid,
+                        selectedFolderPath = selectedFolderPath,
+                        onSelectFolderPath = onSelectFolderPath,
+                        showPlaylistsInLibrary = showPlaylistsInLibrary,
+                        setShowPlaylistsInLibrary = setShowPlaylistsInLibrary,
+                        libraryScrollState = libraryScrollState,
+                        albumGridState = albumGridState,
+                        artistGridState = artistGridState,
+                        flatSongListState = flatSongListState,
+                        folderListState = folderListState,
+                        folderSongsState = folderSongsState,
+                        flightController = flightController,
+                        cs = cs,
+                        player = player,
+                        large = true,
+                        isLandscape = isLandscape,
+                        showLyrics = showLyrics,
+                        setShowLyrics = { showLyrics = it },
+                        selectedPanel = selectedPanel,
+                        selectPanel = selectPanel,
+                    )
+                }
+            }
+
+            if (Panel.PLAYER in visiblePanels) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
+                    PanelContent(
+                        panel = Panel.PLAYER,
+                        libraryExtended = libraryExtended,
+                        listOptions = listOptions,
+                        setListOptions = setListOptions,
+                        openSettings = openSettings,
+                        closeApp = closeApp,
+                        libraryTab = libraryTab,
+                        selectLibraryTab = selectLibraryTab,
+                        libraryViewMode = libraryViewMode,
+                        onSelectLibraryViewMode = onSelectLibraryViewMode,
+                        onAlbumClickFromGrid = onAlbumClickFromGrid,
+                        onArtistClickFromGrid = onArtistClickFromGrid,
+                        selectedFolderPath = selectedFolderPath,
+                        onSelectFolderPath = onSelectFolderPath,
+                        showPlaylistsInLibrary = showPlaylistsInLibrary,
+                        setShowPlaylistsInLibrary = setShowPlaylistsInLibrary,
+                        libraryScrollState = libraryScrollState,
+                        albumGridState = albumGridState,
+                        artistGridState = artistGridState,
+                        flatSongListState = flatSongListState,
+                        folderListState = folderListState,
+                        folderSongsState = folderSongsState,
+                        flightController = flightController,
+                        cs = cs,
+                        player = player,
+                        large = true,
+                        isLandscape = isLandscape,
+                        showLyrics = showLyrics,
+                        setShowLyrics = { showLyrics = it },
+                        selectedPanel = selectedPanel,
+                        selectPanel = selectPanel,
+                    )
+                }
+            }
         }
     } else {
         val parentUiActive = LocalUiActive.current
@@ -827,6 +937,18 @@ private fun PanelContent(
                                                     compositingStrategy = CompositingStrategy.ModulateAlpha
                                                 }
                                         ) {
+                                            val albumLetterIndex = remember(effectiveGridAlbums, listOptions.albumSorter, listOptions.artistSorter) {
+                                                if (effectiveGridAlbums.size < 8) emptyMap()
+                                                else LinkedHashMap<Char, Int>().apply {
+                                                    val useArtistName = listOptions.artistSorter != ArtistSorter.NONE &&
+                                                        listOptions.albumSorter != AlbumSorter.ALPHABETICAL &&
+                                                        listOptions.albumSorter != AlbumSorter.ALPHABETICAL_DESC
+                                                    effectiveGridAlbums.forEachIndexed { idx, album ->
+                                                        val key = alphabetBucket(if (useArtistName) album.artist.name else album.title)
+                                                        putIfAbsent(key, idx)
+                                                    }
+                                                }
+                                            }
                                             AlbumGridUI(
                                                 albums = effectiveGridAlbums,
                                                 songsByAlbum = effectiveGridSongsByAlbum,
@@ -837,11 +959,22 @@ private fun PanelContent(
                                                 controller = controller,
                                                 contentPadding = PaddingValues(
                                                     start = 8.dp,
-                                                    end = 8.dp,
+                                                    end = if (albumLetterIndex.size >= 4) 24.dp else 8.dp,
                                                     top = topContentPadding + 8.dp,
                                                     bottom = 128.dp,
                                                 ),
                                             )
+                                            if (!isViewingAlbum && albumLetterIndex.size >= 4) {
+                                                AlphabetFastScroller(
+                                                    letterToIndex = albumLetterIndex,
+                                                    onScrollToIndex = { targetIdx ->
+                                                        cs.launch { albumGridState.scrollToItem(targetIdx) }
+                                                    },
+                                                    modifier = Modifier
+                                                        .align(Alignment.CenterEnd)
+                                                        .padding(top = topContentPadding + 12.dp, bottom = 92.dp),
+                                                )
+                                            }
                                         }
                                         AnimatedVisibility(
                                             visible = isViewingAlbum,
@@ -882,30 +1015,76 @@ private fun PanelContent(
                                                     bottom = 128.dp,
                                                 ),
                                             )
-                                            2 -> FlatSongListUI(
-                                                songs = flatMixedSongs,
-                                                maxTrackNumber = libraryExtended.filteredLib.stats.maxTrackNumber,
-                                                state = flatSongListState,
-                                                controller = controller,
-                                                contentPadding = PaddingValues(
-                                                    start = 12.dp,
-                                                    end = 12.dp,
-                                                    top = topContentPadding + 4.dp,
-                                                    bottom = 128.dp,
-                                                ),
-                                            )
-                                            3 -> ArtistGridUI(
-                                                artists = libraryExtended.filteredLib.artists,
-                                                songsByArtist = libraryExtended.filteredLib.songsByArtist,
-                                                state = artistGridState,
-                                                onArtistClick = onArtistClickFromGrid,
-                                                contentPadding = PaddingValues(
-                                                    start = 8.dp,
-                                                    end = 8.dp,
-                                                    top = topContentPadding + 8.dp,
-                                                    bottom = 128.dp,
-                                                ),
-                                            )
+                                            2 -> {
+                                                val songLetterIndex = remember(flatMixedSongs) {
+                                                    if (flatMixedSongs.size < 12) emptyMap()
+                                                    else LinkedHashMap<Char, Int>().apply {
+                                                        flatMixedSongs.forEachIndexed { idx, s ->
+                                                            putIfAbsent(alphabetBucket(s.title), idx)
+                                                        }
+                                                    }
+                                                }
+                                                Box(Modifier.fillMaxSize()) {
+                                                    FlatSongListUI(
+                                                        songs = flatMixedSongs,
+                                                        maxTrackNumber = libraryExtended.filteredLib.stats.maxTrackNumber,
+                                                        state = flatSongListState,
+                                                        controller = controller,
+                                                        contentPadding = PaddingValues(
+                                                            start = 12.dp,
+                                                            end = if (songLetterIndex.size >= 4) 28.dp else 12.dp,
+                                                            top = topContentPadding + 4.dp,
+                                                            bottom = 128.dp,
+                                                        ),
+                                                    )
+                                                    if (songLetterIndex.size >= 4) {
+                                                        AlphabetFastScroller(
+                                                            letterToIndex = songLetterIndex,
+                                                            onScrollToIndex = { targetIdx ->
+                                                                cs.launch { flatSongListState.scrollToItem(targetIdx) }
+                                                            },
+                                                            modifier = Modifier
+                                                                .align(Alignment.CenterEnd)
+                                                                .padding(top = topContentPadding + 12.dp, bottom = 92.dp),
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                            3 -> {
+                                                val artistLetterIndex = remember(libraryExtended.filteredLib.artists) {
+                                                    if (libraryExtended.filteredLib.artists.size < 8) emptyMap()
+                                                    else LinkedHashMap<Char, Int>().apply {
+                                                        libraryExtended.filteredLib.artists.forEachIndexed { idx, a ->
+                                                            putIfAbsent(alphabetBucket(a.name), idx)
+                                                        }
+                                                    }
+                                                }
+                                                Box(Modifier.fillMaxSize()) {
+                                                    ArtistGridUI(
+                                                        artists = libraryExtended.filteredLib.artists,
+                                                        songsByArtist = libraryExtended.filteredLib.songsByArtist,
+                                                        state = artistGridState,
+                                                        onArtistClick = onArtistClickFromGrid,
+                                                        contentPadding = PaddingValues(
+                                                            start = 8.dp,
+                                                            end = if (artistLetterIndex.size >= 4) 24.dp else 8.dp,
+                                                            top = topContentPadding + 8.dp,
+                                                            bottom = 128.dp,
+                                                        ),
+                                                    )
+                                                    if (artistLetterIndex.size >= 4) {
+                                                        AlphabetFastScroller(
+                                                            letterToIndex = artistLetterIndex,
+                                                            onScrollToIndex = { targetIdx ->
+                                                                cs.launch { artistGridState.scrollToItem(targetIdx) }
+                                                            },
+                                                            modifier = Modifier
+                                                                .align(Alignment.CenterEnd)
+                                                                .padding(top = topContentPadding + 12.dp, bottom = 92.dp),
+                                                        )
+                                                    }
+                                                }
+                                            }
                                             4 -> FolderListUI(
                                                 songs = libraryExtended.filteredLib.songs,
                                                 maxTrackNumber = libraryExtended.filteredLib.stats.maxTrackNumber,
@@ -990,13 +1169,15 @@ private fun PanelContent(
         }
 
         PLAYER -> {
+            val hideBottomNavButtons by Preferences.hideBottomNavButtons.state
+            val playerBottomBarPadding = if (hideBottomNavButtons) 0.dp else 74.dp
             WindowDraggableArea {
                 Box(
-                    if (!large) Modifier.fillMaxSize().padding(bottom = 74.dp).navigationBarsPadding()
+                    if (!large) Modifier.fillMaxSize().padding(bottom = playerBottomBarPadding).navigationBarsPadding()
                     else Modifier.fillMaxSize()
                 ) {
                     Box(
-                        if (large) Modifier.fillMaxSize().padding(bottom = 74.dp).navigationBarsPadding()
+                        if (large) Modifier.fillMaxSize().padding(bottom = playerBottomBarPadding).navigationBarsPadding()
                         else Modifier.fillMaxSize()
                     ) {
                         PlayerUI(

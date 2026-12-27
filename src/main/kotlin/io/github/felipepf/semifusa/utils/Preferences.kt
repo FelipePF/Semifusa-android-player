@@ -310,6 +310,57 @@ object Preferences {
         }
     )
 
+    val hideBottomNavButtons = PreferenceContainer(
+        read = { sharedPrefs?.getBoolean("hide_bottom_nav_buttons", false) ?: false },
+        write = { value ->
+            sharedPrefs?.edit()?.putBoolean("hide_bottom_nav_buttons", value)?.apply()
+        }
+    )
+
+    val libraryArtistSorter = PreferenceContainer(
+        read = {
+            val saved = sharedPrefs?.getString("library_artist_sorter", null)
+            io.github.felipepf.semifusa.data.ArtistSorter.entries.firstOrNull { it.name == saved }
+                ?: io.github.felipepf.semifusa.data.ArtistSorter.ALPHABETICAL
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("library_artist_sorter", value.name)?.apply()
+        }
+    )
+
+    val libraryAlbumSorter = PreferenceContainer(
+        read = {
+            val saved = sharedPrefs?.getString("library_album_sorter", null)
+            io.github.felipepf.semifusa.data.AlbumSorter.entries.firstOrNull { it.name == saved }
+                ?: io.github.felipepf.semifusa.data.AlbumSorter.DATE
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("library_album_sorter", value.name)?.apply()
+        }
+    )
+
+    val librarySongSorter = PreferenceContainer(
+        read = {
+            val saved = sharedPrefs?.getString("library_song_sorter", null)
+            io.github.felipepf.semifusa.data.SongSorter.entries.firstOrNull { it.name == saved }
+                ?: io.github.felipepf.semifusa.data.SongSorter.ALPHABETICAL
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("library_song_sorter", value.name)?.apply()
+        }
+    )
+
+    val librarySongSorterInAlbum = PreferenceContainer(
+        read = {
+            val saved = sharedPrefs?.getString("library_song_sorter_in_album", null)
+            io.github.felipepf.semifusa.data.SongSorter.entries.firstOrNull { it.name == saved }
+                ?: io.github.felipepf.semifusa.data.SongSorter.TRACK
+        },
+        write = { value ->
+            sharedPrefs?.edit()?.putString("library_song_sorter_in_album", value.name)?.apply()
+        }
+    )
+
     val showTotalDurationInPlayer = PreferenceContainer(
         read = { sharedPrefs?.getBoolean("show_total_duration_in_player", false) ?: false },
         write = { value ->

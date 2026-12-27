@@ -108,6 +108,7 @@ fun AppSettingsWindow(close: () -> Unit) {
     val libraryFolder by Preferences.libraryFolder.state
     val fontScale by Preferences.fontScale.state
     val theme by Preferences.theme.state
+    val hideBottomNavButtons by Preferences.hideBottomNavButtons.state
     val customBgPath by Preferences.customBackgroundImagePath.state
     val customBgBlur by Preferences.customBackgroundBlur.state
     val customBgDim by Preferences.customBackgroundDim.state
@@ -854,6 +855,20 @@ fun AppSettingsWindow(close: () -> Unit) {
                                         Switch(
                                             checked = libraryPlayingVinylDisc,
                                             onCheckedChange = { Preferences.libraryPlayingVinylDisc.set(it) }
+                                        )
+                                    }
+                                )
+
+                                PreferenceItem(
+                                    title = stringResource(Res.string.settings_hide_bottom_nav_buttons),
+                                    value = stringResource(if (hideBottomNavButtons) Res.string.yes else Res.string.no),
+                                    description = stringResource(Res.string.settings_hide_bottom_nav_buttons_desc),
+                                    modifier = Modifier.clickable { Preferences.hideBottomNavButtons.set(!hideBottomNavButtons) },
+                                    leadingContent = { Icon(Icons.Default.Swipe, contentDescription = null) },
+                                    tailingContent = {
+                                        Switch(
+                                            checked = hideBottomNavButtons,
+                                            onCheckedChange = { Preferences.hideBottomNavButtons.set(it) }
                                         )
                                     }
                                 )

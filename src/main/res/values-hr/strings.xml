@@ -629,6 +629,10 @@
     <string name="onboarding_tip_extras_desc">Automatski raspored u 4 kvadranta na preklopnim uređajima, prilagodljivi pop-upovi/widgeti i potpuna JSON sigurnosna kopija postavki i statistike.</string>
     <string name="onboarding_tip_cast_title">Lokalni Wi-Fi Cast (Chromecast i Google Home)</string>
     <string name="onboarding_tip_cast_desc">Dodirnite ikonu Cast u Biblioteci za prijenos zvuka bez gubitaka na Chromecast TV i Google Home — uz vlastito TV sučelje s HD omotom, kodekom, sinkroniziranim tekstovima i potpunom kontrolom.</string>
+    <string name="onboarding_tip_timed_session_title">Sesija po trajanju (15 / 30 / 60 min)</string>
+    <string name="onboarding_tip_timed_session_desc">Odaberite na Početnoj koliko vremena imate (15, 30 ili 60 minuta) i Semifusa odmah slaže red reprodukcije idealnog trajanja.</string>
+    <string name="settings_hide_bottom_nav_buttons">Sakrij donje gumbe navigacije</string>
+    <string name="settings_hide_bottom_nav_buttons_desc">Uklanja donje gumbe i zadržava samo manju kapsulu s trenutnom pjesmom. Preporučeno za korisnike koji su već navikli na klizanje između zaslona.</string>
     <string name="font_space_grotesk">Space Grotesk</string>
     <string name="font_space_grotesk_desc">Moderno geometrijsko pismo jasnih tehničkih proporcija (zadano)</string>
     <string name="font_silkscreen">Silkscreen</string>
@@ -649,7 +653,10 @@
     <string name="home_monthly_pulse_detail">%1$s slušano • %2$d reprodukcija</string>
     <string name="home_recently_played">Nedavno slušano</string>
     <string name="home_top_albums">Najslušaniji albumi</string>
+    <string name="home_dusty_shelf">Dugo na polici</string>
     <string name="home_rediscover">Ponovno otkrij</string>
+    <string name="home_timed_session_label">Imam</string>
+    <string name="home_timed_session_chip">%1$d min</string>
     <string name="home_refresh_picks">Osvježi prijedloge</string>
     <string name="home_see_all">Vidi sve</string>
     <string name="widget_quote_label">Semifusa — Citat dana</string>

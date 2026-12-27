@@ -283,14 +283,6 @@ fun AppSettingsButton(
                     },
                 )
                 DropdownMenuItem(
-                    text = { SingleLineText(stringResource(Res.string.reload_library), style = LocalTextStyle.current) },
-                    leadingIcon = { Icon(TerminalIcons.Refresh, null, modifier = Modifier.size(20.dp)) },
-                    onClick = {
-                        Preferences.requestLibraryRescan()
-                        showMenu = false
-                    },
-                )
-                DropdownMenuItem(
                     text = {
                         Row(
                             modifier = Modifier.fillMaxWidth(),

@@ -1,21 +1,37 @@
 ## Novidades e Melhorias
 
-### Edição completa de Playlists e escolha de capa
-- **Renomear e escolher capa após criar:** agora é possível editar qualquer playlist já criada (pelo botão de editar na lista, no cabeçalho ou tocando na capa) para alterar o nome (com proteção contra nomes duplicados) e escolher uma **capa personalizada** entre as músicas presentes na própria playlist — ou voltar para a capa **Automática**.
-- **Capa exibida em todo o app:** a capa escolhida é salva no próprio arquivo `.m3u` (cabeçalho compatível `#SEMIFUSA-COVER:`) e exibida na aba **Playlists**, no cabeçalho da playlist aberta e na prateleira de playlists do **Home**.
-- **Mais controle na playlist:** adicionados botão **Aleatório** no cabeçalho da playlist e botão para **remover músicas** individualmente dentro da playlist.
+### Visual retrô/terminal e nova identidade
+- **Nova logo em pixel art** em todo o app, ícones e widgets.
+- **Ícones e botões estilo terminal:** botões flutuantes no Player e na barra inferior, além de novos ícones retrô na Biblioteca, Home, Fila, Configurações e **Lab de Áudio**.
+- **Fundo mais nítido e cores mais fiéis:** o desfoque da capa no fundo ficou mais leve e definido, e as cores do tema acompanham melhor as cores reais de cada álbum.
 
-### Barra superior audiófila na faixa da câmera e proteção contra o recorte
-- **Espaço lateral da câmera aproveitado:** com os ícones do Android ocultos nativamente, a faixa superior da câmera agora exibe um **relógio minimalista estilo terminal** (que apaga e redigita apenas na troca de minuto) de um lado e, do outro, um **leitor estilo terminal** com cursor piscante (`_`) alternando automaticamente entre **selo de qualidade** (`HI-RES`/`LOSSLESS`), **codec ativo** e **perfil AutoEq ativo** do fone.
-- **Alinhamento exato com o `DisplayCutout`:** o topo do **Home**, **Biblioteca**, **Fila**, **Player** e **Tour** ajusta automaticamente o recuo abaixo da bolha da câmera em qualquer dispositivo, evitando colisões com o recorte sem desperdiçar espaço em telas sem furo.
-- **Transição instantânea no Player em Capa Tela Cheia:** a barra superior desaparece e retorna imediatamente conforme o movimento do deslize ou toque ao entrar e sair do **Player** quando o estilo **Capa em tela cheia** está ativo (via `graphicsLayer`, 0 recomposições por frame).
+### Home mais inteligente e prático
+- **Prateleiras paginadas com `<` e `>`:** as seções do Home exibem 3 itens por vez com setas de navegação, liberando o gesto lateral para ir direto à Biblioteca sem conflitos.
+- **Na estante há tempo:** nova prateleira com álbuns que você nunca ouviu ou não escuta há mais de 30 dias.
+- **Sessão por duração (15 / 30 / 60 min):** escolha quanto tempo você tem e o app monta uma fila instantânea com a duração ideal.
+- **Mini gráfico semanal:** o card de atividade no Home agora mostra 7 barras verticais com o seu ritmo nos últimos 7 dias.
+- **Ícones retrô em todo o Home:** todos os títulos e indicadores do Home agora seguem o visual pixel art/terminal do app.
 
-### Transmissão Wi-Fi local (Chromecast TV e Google Home) com interface própria na TV
-- **Botão de Cast na Biblioteca:** ícone dedicado ao lado do filtro de playlists para descobrir e conectar a dispositivos **Chromecast**, **Google TV** e **Google Home / Nest Audio** na mesma rede Wi-Fi, com servidor HTTP local embarcado (suporte a `Range`/seek e streaming direto sem perdas).
-- **Player 100% sincronizado:** ao conectar, o áudio local do celular pausa automaticamente e o **Player do Semifusa** (Play/Pause, barra de progresso/seek, Próxima/Anterior, troca de faixa, mini-player e **botões físicos de volume**) passa a controlar o Chromecast/Google Home em tempo real.
-- **Interface própria para Chromecast TV (60 FPS em GPU):** exibe a **capa do álbum em alta definição (até 1080×1080)** com fundo pré-desfocado leve, selo de codec/formato (`FLAC • Lossless Wi-Fi`), barra de progresso suave e **letras sincronizadas em fonte grande** (começando no topo e travando no centro conforme a música avança, inclusive buscando letras online automaticamente e enviando ao vivo para a TV), com transições suaves de capa (quando muda de álbum) e de letras ao trocar de faixa.
+### Navegação mais rápida e barra minimalista
+- **Índice alfabético lateral:** barra de letras animada no canto direito para deslizar rapidamente por álbuns, artistas e músicas.
+- **Ocultar botões da barra inferior:** nova opção em **Configurações → Aparência** para deixar apenas o mini-player visível e navegar deslizando o dedo entre as telas (inclusive em tablets e dobráveis), liberando mais espaço para o Player e para as letras em foco.
+- **Filtros salvos automaticamente:** a Biblioteca agora lembra a forma de ordenação escolhida por você.
+- **Recarregar biblioteca no topo:** o botão de atualizar a biblioteca foi movido para o topo da Biblioteca, ao lado da transmissão.
+- **Atalho para o álbum:** tocar no nome da música dentro do Player leva direto para o álbum dela na Biblioteca.
 
-### Notas e descrições de álbuns, navegação rápida e nova identidade visual
-- **Avaliação e descrição dos álbuns (com cache offline):** ao abrir um álbum, exibe nota da comunidade (**MusicBrainz**) e uma breve descrição obtida automaticamente via **Wikidata**, **Wikipédia**, **TheAudioDB** e **Deezer/iTunes** em um cartão semi-transparente (com leitor completo, links para Wikipédia/RYM e opção liga/desliga em **Configurações → Biblioteca** e no **Tour**).
-- **Toque no título da música no Player:** tocar no nome da faixa dentro do Player leva diretamente para o álbum correspondente na Biblioteca.
-- **Nova logo em pixel art:** identidade visual renovada aplicada no ícone do aplicativo, Tour, Sobre, widgets, site e README.
+### Transmissão para TV e caixas de som (Chromecast e Google Home)
+- **Botão de transmissão na Biblioteca** para enviar suas músicas pela rede Wi-Fi para Chromecast, Google TV e Google Home.
+- **Controle completo pelo celular:** ao conectar, o Player e os botões de volume do aparelho passam a controlar a transmissão.
+- **Visual próprio na TV:** exibe a capa em alta qualidade, formato do áudio, barra de progresso e letras sincronizadas em fonte grande.
+
+### Barra superior e Sleep Timer
+- **Topo aproveitado ao lado da câmera:** exibe o relógio estilo terminal e alterna entre qualidade do áudio, codec e perfil AutoEq — ocultando-se rapidamente ao abrir o Player em capa tela cheia.
+- **Cronômetro do Sleep Timer:** quando o temporizador estiver ativo, o tempo restante aparece ao lado do relógio no topo da tela.
+
+### Playlists e informações dos álbuns
+- **Edição completa de playlists:** agora é possível renomear playlists já criadas, escolher uma capa entre as músicas da lista, tocar em modo aleatório e remover faixas individualmente.
+- **Notas e descrições de álbuns:** ao abrir um álbum, veja a avaliação e um breve resumo com salvamento offline (pode ser ativado ou desativado nas Configurações e no Tour).
+
+### Áudio inteligente e frases do dia
+- **Volume inteligente:** o volume da música diminui suavemente quando você reproduz um áudio do WhatsApp, vídeo ou outro som no celular, e volta ao normal assim que termina.
+- **306 frases reais:** o catálogo de frases do Home e do widget foi ampliado e agora muda a cada 12 horas.

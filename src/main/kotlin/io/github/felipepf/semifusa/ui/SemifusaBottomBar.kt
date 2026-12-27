@@ -60,6 +60,7 @@ fun SemifusaBottomBar(
     applyNavigationBarsPadding: Boolean = true,
 ) {
     val useSystemDecorations by Preferences.useSystemDecorations.state
+    val hideBottomNavButtons by Preferences.hideBottomNavButtons.state
     val theme by Preferences.theme.state
     val isAmoled = theme == SemifusaTheme.UserPreference.AMOLED
     val isChristmas = theme == SemifusaTheme.UserPreference.CHRISTMAS
@@ -70,6 +71,9 @@ fun SemifusaBottomBar(
     val currentSong = player.queue?.currentSong
     val hasPlayerPanel = panels.contains(Panel.PLAYER)
     val showMiniPlayer = hasPlayerPanel && selectedPanel != Panel.PLAYER && currentSong != null
+
+    // When bottom nav buttons are hidden, only show the compact current-track pill outside the Player
+    if (hideBottomNavButtons && !showMiniPlayer) return
 
     val cornerRadius by animateDpAsState(
         targetValue = if (showMiniPlayer) 16.dp else 14.dp,
@@ -199,15 +203,18 @@ fun SemifusaBottomBar(
                                         }
                                     },
                                 )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 14.dp),
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                )
+                                if (!hideBottomNavButtons) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                    )
+                                }
                             }
                         }
                     }
 
                     // Barra de botões inferiores dentro da mesma cápsula flutuante
+                    if (!hideBottomNavButtons) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -262,6 +269,7 @@ fun SemifusaBottomBar(
                                 Spacer(Modifier.height(indicatorSpacing + indicatorHeight))
                             }
                         }
+                    }
                     }
                 }
             }

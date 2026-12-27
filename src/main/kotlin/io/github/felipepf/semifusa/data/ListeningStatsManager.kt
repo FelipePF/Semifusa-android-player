@@ -234,6 +234,25 @@ object ListeningStatsManager {
         }
     }
 
+    /**
+     * Returns the most recent playback timestamp (epoch ms) for every song key present in history.
+     */
+    fun getLastPlayedTimestampBySong(): Map<String, Long> {
+        return synchronized(lock) {
+            ensureLoadedLocked()
+            if (events.isEmpty()) return emptyMap()
+            val map = HashMap<String, Long>(events.size.coerceAtMost(2048))
+            for (ev in events) {
+                if (ev.songKey.isEmpty()) continue
+                val prev = map[ev.songKey]
+                if (prev == null || ev.timestampMs > prev) {
+                    map[ev.songKey] = ev.timestampMs
+                }
+            }
+            map
+        }
+    }
+
     fun exportRawTsv(): String {
         val snapshot = synchronized(lock) {
             ensureLoadedLocked()
