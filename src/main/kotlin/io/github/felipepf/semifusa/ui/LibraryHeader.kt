@@ -78,8 +78,8 @@ private sealed interface SortFilterOption {
         override fun description() = stringResource(sorter.fullDescription ?: Res.string.do_not_sort)
 
         val icon: ImageVector? = when (sorter.isInverse) {
-            true -> Icons.Filled.ArrowUpward
-            false -> Icons.Filled.ArrowDownward
+            true -> TerminalIcons.ArrowUp
+            false -> TerminalIcons.ArrowDown
             else -> null
         }
     }
@@ -159,11 +159,11 @@ enum class LibraryHeaderTab {
 
 private fun libraryViewModeIcon(mode: LibraryViewMode): ImageVector {
     return when (mode) {
-        LibraryViewMode.GROUPED_LIST -> Icons.AutoMirrored.Filled.ViewList
-        LibraryViewMode.FLAT_SONGS -> Icons.Filled.MusicNote
-        LibraryViewMode.ALBUM_GRID -> Icons.Filled.GridView
-        LibraryViewMode.ARTIST_GRID -> Icons.Filled.Groups
-        LibraryViewMode.FOLDER_LIST -> Icons.Filled.Folder
+        LibraryViewMode.GROUPED_LIST -> TerminalIcons.ViewList
+        LibraryViewMode.FLAT_SONGS -> TerminalIcons.Player
+        LibraryViewMode.ALBUM_GRID -> TerminalIcons.GridView
+        LibraryViewMode.ARTIST_GRID -> TerminalIcons.Artists
+        LibraryViewMode.FOLDER_LIST -> TerminalIcons.Folder
     }
 }
 
@@ -442,7 +442,7 @@ fun LibraryHeader(
                                         active = showPlaylistsMode,
                                         enabled = true,
                                         showAsSubtitle = false,
-                                        icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                                        icon = TerminalIcons.Queue,
                                         description = stringResource(Res.string.main_menu_playlists),
                                         selectedLabel = null,
                                         selectedIcon = null,
@@ -458,7 +458,7 @@ fun LibraryHeader(
                                         active = castState.isConnected,
                                         enabled = true,
                                         showAsSubtitle = false,
-                                        icon = if (castState.isConnected) Icons.Default.CastConnected else Icons.Default.Cast,
+                                        icon = if (castState.isConnected) TerminalIcons.CastConnected else TerminalIcons.Cast,
                                         description = stringResource(Res.string.cast_title),
                                         selectedLabel = null,
                                         selectedIcon = null,
@@ -485,7 +485,7 @@ fun LibraryHeader(
                                                         active = tab == null || tab == SEARCH,
                                                         enabled = true,
                                                         showAsSubtitle = false,
-                                                        icon = Icons.Default.Search,
+                                                        icon = TerminalIcons.Search,
                                                         description = stringResource(Res.string.action_search),
                                                         selectedLabel = q,
                                                         selectedIcon = null,
@@ -552,7 +552,7 @@ fun LibraryHeader(
                                             trailingIcon = if (isSelected) {
                                                 {
                                                     Icon(
-                                                        imageVector = Icons.Filled.Check,
+                                                        imageVector = TerminalIcons.Check,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.primary,
                                                     )
@@ -586,7 +586,7 @@ fun LibraryHeader(
                                                     ) 0f else 1f
                                                 )
                                             ) {
-                                                Icon(Icons.Filled.Search, stringResource(Res.string.action_search))
+                                                Icon(TerminalIcons.Search, stringResource(Res.string.action_search))
                                             }
                                         }
                                     }
@@ -602,7 +602,7 @@ fun LibraryHeader(
                             ) { (tab, showToolbar) ->
                                 if (tab != null && tab != SEARCH) {
                                     IconButton({ setTab(null) }) {
-                                        Icon(Icons.Filled.Close, stringResource(Res.string.action_close))
+                                        Icon(TerminalIcons.Close, stringResource(Res.string.action_close))
                                     }
                                 } else if (showToolbar) {
                                     AppToolbar(openSettings = openSettings, closeApp = closeApp, modifier = Modifier)
@@ -753,7 +753,7 @@ private class ArtistOptionsRenderer(
 ) : OptionsRenderer {
     @Composable
     override fun description() = stringResource(Res.string.artists)
-    override val icon = Icons.Default.Groups
+    override val icon = TerminalIcons.Artists
     override val activeFilter = options.artistFilter
     override val withoutFilter = options.withArtistFilter(null)
     private val libForArtists by lazy(LazyThreadSafetyMode.NONE) {
@@ -808,7 +808,7 @@ private class AlbumOptionsRenderer(
 ) : OptionsRenderer {
     @Composable
     override fun description() = stringResource(Res.string.albums)
-    override val icon = Icons.Default.Album
+    override val icon = TerminalIcons.Album
     override val activeFilter = options.albumFilter
     override val withoutFilter = options.withAlbumFilter(null)
     private val libForAlbums by lazy(LazyThreadSafetyMode.NONE) {
@@ -883,7 +883,7 @@ private class SongOptionsRenderer(
 ) : OptionsRenderer {
     @Composable
     override fun description() = stringResource(Res.string.songs)
-    override val icon = Icons.Default.MusicNote
+    override val icon = TerminalIcons.Player
     override val activeFilter = null
     override val withoutFilter = options
     private val isGroupingByAlbum = options.isInAlbumMode
@@ -928,7 +928,7 @@ private class PlaylistOptionsRenderer(
 
     @Composable
     override fun description() = stringResource(Res.string.playlists)
-    override val icon = Icons.Default.LibraryMusic
+    override val icon = TerminalIcons.Library
     override val activeFilter = options.playlistFilter
     override val withoutFilter = options.withPlaylistFilter(null)
     override val selectedOption = playlistFilters[options.playlistFilter]

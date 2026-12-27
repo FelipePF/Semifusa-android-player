@@ -241,13 +241,13 @@ fun HomeUI(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     HomeHeaderIconButton(
-                        icon = if (sleepTimerState.isRunning) Icons.Default.HourglassTop else Icons.Default.Snooze,
+                        icon = if (sleepTimerState.isRunning) TerminalIcons.Hourglass else TerminalIcons.Snooze,
                         contentDescription = stringResource(Res.string.sleep_timer),
                         highlighted = sleepTimerState.isRunning,
                         onClick = { showSleepTimerDialog = true },
                     )
                     HomeHeaderIconButton(
-                        icon = Icons.Default.Settings,
+                        icon = TerminalIcons.Settings,
                         contentDescription = stringResource(Res.string.settings),
                         onClick = openSettings,
                     )
@@ -318,7 +318,7 @@ fun HomeUI(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     HomeQuickActionCard(
-                        icon = Icons.Default.Shuffle,
+                        icon = TerminalIcons.Shuffle,
                         label = stringResource(Res.string.home_action_shuffle_all),
                         accent = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f),
@@ -328,7 +328,7 @@ fun HomeUI(
                         },
                     )
                     HomeQuickActionCard(
-                        icon = Icons.Default.AutoAwesome,
+                        icon = TerminalIcons.Sparkle,
                         label = stringResource(Res.string.home_action_surprise),
                         accent = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.weight(1f),
@@ -342,7 +342,7 @@ fun HomeUI(
                         },
                     )
                     HomeQuickActionCard(
-                        icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                        icon = TerminalIcons.Queue,
                         label = stringResource(Res.string.main_menu_playlists),
                         accent = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.weight(1f),
@@ -675,7 +675,7 @@ private fun HomeHeaderIconButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = CircleShape,
+        shape = RoundedCornerShape(10.dp),
         color = if (highlighted) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
         } else {
@@ -709,7 +709,7 @@ private fun HomeQuickActionCard(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(10.dp),
         color = accent.copy(alpha = 0.14f),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.32f)),
         modifier = modifier,

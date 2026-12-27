@@ -253,22 +253,42 @@ object SemifusaTheme {
     }
 
     fun colorScheme(palette: List<HSLColor>): ColorSchemeContainer {
-        fun penalty(color: HSLColor): Float {
-            return if (color.lightness < TOO_DARK_THRESHOLD) {
-                1 - color.lightness
-            } else if (color.lightness > TOO_BRIGHT_THRESHOLD_LIGHT && color.saturation < TOO_BRIGHT_THRESHOLD_SATURATION) {
-                color.lightness
-            } else 0f
+        if (palette.isEmpty()) {
+            val fallback = defaultPalette[0].pastel()
+            return ColorSchemeContainer(primary = fallback, secondary = fallback, tertiary = fallback)
         }
 
-        val sorted = palette.sortedBy { color -> penalty(color) }
-        val primary = sorted[0].pastel()
-        val secondary = sorted.getOrNull(1)?.pastel() ?: primary
-        val tertiary = sorted.getOrNull(2)?.pastel() ?: secondary
+        fun score(color: HSLColor, rankIndex: Int): Float {
+            val lightnessPenalty = when {
+                color.lightness < TOO_DARK_THRESHOLD ->
+                    (TOO_DARK_THRESHOLD.toFloat() - color.lightness) * 3.0f
+                color.lightness > TOO_BRIGHT_THRESHOLD_LIGHT && color.saturation < TOO_BRIGHT_THRESHOLD_SATURATION ->
+                    (color.lightness - TOO_BRIGHT_THRESHOLD_LIGHT.toFloat()) * 2.5f
+                else -> 0f
+            }
+            // Perceptual chroma rewards true signature album hues over dull gray/beige backgrounds
+            val chroma = color.saturation * (1f - kotlin.math.abs(2f * color.lightness - 1f))
+            val dominanceBonus = (1f - rankIndex * 0.08f).coerceAtLeast(0.5f) * 0.25f
+            return chroma + dominanceBonus - lightnessPenalty
+        }
+
+        val ranked = palette
+            .mapIndexed { idx, c -> c to score(c, idx) }
+            .sortedByDescending { it.second }
+            .map { it.first }
+
+        val primaryRaw = ranked[0]
+        val secondaryRaw = ranked.drop(1).firstOrNull { it.hueDistance(primaryRaw) >= 22f }
+            ?: ranked.getOrNull(1)
+            ?: primaryRaw
+        val tertiaryRaw = ranked.drop(1).firstOrNull { it !== secondaryRaw && it.hueDistance(primaryRaw) >= 22f }
+            ?: ranked.getOrNull(2)
+            ?: secondaryRaw
+
         return ColorSchemeContainer(
-            primary = primary,
-            secondary = secondary,
-            tertiary = tertiary,
+            primary = primaryRaw.pastel(),
+            secondary = secondaryRaw.pastel(),
+            tertiary = tertiaryRaw.pastel(),
         )
     }
 

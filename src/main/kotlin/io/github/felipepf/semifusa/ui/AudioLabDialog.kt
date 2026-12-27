@@ -58,19 +58,39 @@ private enum class AudioLabTab {
     GONIOMETER
 }
 
-// Studio Color Palette (Zero runtime overhead)
-private val DarkStudioBg = Color(0xFF0B0E14)
-private val CardSurfaceBg = Color(0xFF131822)
-private val GridColor = Color(0xFF1E2638)
-private val GridSubtleColor = Color(0xFF161D2B)
-private val TextMutedColor = Color(0xFF7E8B9B)
+// Retro Monochrome Terminal Studio Palette (Zero runtime overhead)
+private val DarkStudioBg = Color(0xFF060709)
+private val CardSurfaceBg = Color(0xFF0C0E12)
+private val GridColor = Color(0xFF232832)
+private val GridSubtleColor = Color(0xFF161A22)
+private val TextMutedColor = Color(0xFF8C94A3)
 
-private val ColorCyan = Color(0xFF00E5FF)
-private val ColorMagenta = Color(0xFFFF4081)
-private val ColorGreen = Color(0xFF00E676)
-private val ColorAmber = Color(0xFFFFB74D)
-private val ColorViolet = Color(0xFFBB86FC)
-private val ColorRed = Color(0xFFFF3366)
+private val ColorCyan = Color(0xFFFFFFFF)      // Crisp terminal white (primary trace / active UI)
+private val ColorMagenta = Color(0xFFFFB84D)   // Warm amber (CH2 R trace)
+private val ColorGreen = Color(0xFFE6EBF5)     // Soft bright white
+private val ColorAmber = Color(0xFFFFB84D)     // Vintage amber
+private val ColorViolet = Color(0xFF5CE1E6)    // Terminal cyan
+private val ColorRed = Color(0xFFFF4D6D)       // Clipping / anti-phase alert
+
+private fun Modifier.crtScanlines(): Modifier = this.drawWithCache {
+    val stepPx = 3.dp.toPx().coerceAtLeast(3f)
+    val lineColor = Color.Black.copy(alpha = 0.16f)
+    onDrawWithContent {
+        drawContent()
+        var y = 0f
+        val w = size.width
+        val h = size.height
+        while (y < h) {
+            drawLine(
+                color = lineColor,
+                start = Offset(0f, y),
+                end = Offset(w, y),
+                strokeWidth = 1f,
+            )
+            y += stepPx
+        }
+    }
+}
 
 /**
  * Full-screen native Audio Lab Window.
@@ -124,16 +144,17 @@ fun AudioLabWindow(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Surface(
-                            shape = CircleShape,
-                            color = ColorCyan.copy(alpha = 0.15f),
-                            modifier = Modifier.size(34.dp)
+                            shape = RoundedCornerShape(4.dp),
+                            color = ColorCyan.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, ColorCyan.copy(alpha = 0.55f)),
+                            modifier = Modifier.size(32.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.GraphicEq,
+                                    imageVector = TerminalIcons.AudioLab,
                                     contentDescription = null,
                                     tint = ColorCyan,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
@@ -141,19 +162,45 @@ fun AudioLabWindow(
                         Spacer(Modifier.width(10.dp))
 
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(Res.string.audio_lab),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    fontSize = 16.sp
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = "> ${stringResource(Res.string.audio_lab).uppercase()}",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ColorCyan,
+                                        fontSize = 14.sp,
+                                        letterSpacing = 1.sp,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                            )
+                                Surface(
+                                    shape = RoundedCornerShape(2.dp),
+                                    color = ColorCyan.copy(alpha = 0.14f),
+                                    border = BorderStroke(0.8.dp, ColorCyan.copy(alpha = 0.5f)),
+                                ) {
+                                    Text(
+                                        text = "60HZ",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 8.5.sp,
+                                            color = ColorCyan,
+                                        ),
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                    )
+                                }
+                            }
                             Text(
-                                text = currentlyPlaying?.title ?: stringResource(Res.string.audio_lab_no_audio),
+                                text = "$ ${currentlyPlaying?.title ?: stringResource(Res.string.audio_lab_no_audio)}",
                                 style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = FontFamily.Monospace,
                                     color = TextMutedColor,
-                                    fontSize = 11.sp
+                                    fontSize = 10.5.sp
                                 ),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -164,26 +211,28 @@ fun AudioLabWindow(
                 navigationIcon = {
                     IconButton(onClick = close) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Default.ArrowBack,
+                            imageVector = TerminalIcons.SkipPrevious,
                             contentDescription = stringResource(Res.string.action_close),
-                            tint = Color.White
+                            tint = ColorCyan,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 },
                 actions = {
                     IconButton(onClick = close) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = TerminalIcons.Close,
                             contentDescription = stringResource(Res.string.cancel),
-                            tint = Color.White.copy(alpha = 0.8f)
+                            tint = ColorCyan.copy(alpha = 0.85f),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = DarkStudioBg,
-                    titleContentColor = Color.White,
-                    navigationIconContentColor = Color.White,
-                    actionIconContentColor = Color.White
+                    titleContentColor = ColorCyan,
+                    navigationIconContentColor = ColorCyan,
+                    actionIconContentColor = ColorCyan
                 )
             )
         }
@@ -276,9 +325,9 @@ fun EmbeddedAudioLabPanel(
     }
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = CardSurfaceBg.copy(alpha = 0.80f),
-        border = BorderStroke(1.dp, GridColor.copy(alpha = 0.9f)),
+        shape = RoundedCornerShape(6.dp),
+        color = CardSurfaceBg.copy(alpha = 0.90f),
+        border = BorderStroke(1.dp, GridColor),
         modifier = modifier
     ) {
         Column(
@@ -305,26 +354,27 @@ fun EmbeddedAudioLabPanel(
                 tabs.forEach { (tab, labelRes) ->
                     val isSelected = selectedTab == tab
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) ColorCyan.copy(alpha = 0.22f) else DarkStudioBg.copy(alpha = 0.72f),
+                        shape = RoundedCornerShape(4.dp),
+                        color = if (isSelected) ColorCyan.copy(alpha = 0.16f) else DarkStudioBg.copy(alpha = 0.85f),
                         border = BorderStroke(
                             1.dp,
-                            if (isSelected) ColorCyan.copy(alpha = 0.75f) else GridColor.copy(alpha = 0.55f)
+                            if (isSelected) ColorCyan.copy(alpha = 0.80f) else GridColor
                         ),
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(4.dp))
                             .clickable { Preferences.flexAudioLabMode.set(tab.name) }
                     ) {
                         Text(
-                            text = stringResource(labelRes),
+                            text = if (isSelected) "> ${stringResource(labelRes).uppercase()}" else stringResource(labelRes).uppercase(),
                             style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                fontSize = 10.sp
+                                fontSize = 9.5.sp
                             ),
                             color = if (isSelected) ColorCyan else TextMutedColor,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }
@@ -334,8 +384,9 @@ fun EmbeddedAudioLabPanel(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(DarkStudioBg.copy(alpha = 0.92f))
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(DarkStudioBg)
+                    .crtScanlines()
             ) {
                 when (selectedTab) {
                     AudioLabTab.SPECTROGRAM -> SpectrogramCanvas(snapshotState = snapshotState, isCompact = true)
@@ -410,26 +461,28 @@ private fun ScrollableTabChips(
         tabs.forEach { (tab, labelRes) ->
             val isSelected = selectedTab == tab
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (isSelected) ColorCyan.copy(alpha = 0.22f) else CardSurfaceBg,
+                shape = RoundedCornerShape(4.dp),
+                color = if (isSelected) ColorCyan.copy(alpha = 0.16f) else CardSurfaceBg,
                 border = BorderStroke(
                     1.dp,
-                    if (isSelected) ColorCyan.copy(alpha = 0.7f) else Color.Transparent
+                    if (isSelected) ColorCyan.copy(alpha = 0.80f) else GridColor
                 ),
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(4.dp))
                     .clickable { onTabSelected(tab) }
             ) {
                 Text(
-                    text = stringResource(labelRes),
+                    text = if (isSelected) "> ${stringResource(labelRes).uppercase()}" else "[${stringResource(labelRes).uppercase()}]",
                     style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 11.sp
+                        fontSize = 10.5.sp,
+                        letterSpacing = 0.5.sp,
                     ),
                     color = if (isSelected) ColorCyan else TextMutedColor,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 )
             }
         }
@@ -601,7 +654,7 @@ private fun VisualizerCard(
     content: @Composable () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(4.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = modifier.clickable { onClick() }
@@ -619,21 +672,23 @@ private fun VisualizerCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = title,
+                    text = ":: ${title.uppercase()}",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.85f),
-                        fontSize = 10.sp
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        color = ColorCyan.copy(alpha = 0.92f),
+                        fontSize = 9.5.sp
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "EXPAND",
+                    text = "[+]",
                     style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        color = ColorCyan.copy(alpha = 0.6f),
-                        fontSize = 8.sp
+                        color = ColorCyan.copy(alpha = 0.65f),
+                        fontSize = 8.5.sp
                     )
                 )
             }
@@ -641,8 +696,9 @@ private fun VisualizerCard(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(2.dp))
                     .background(DarkStudioBg)
+                    .crtScanlines()
             ) {
                 content()
             }
@@ -656,7 +712,7 @@ private fun VisualizerCard(
 @Composable
 private fun DetailedOscilloscopeView(snapshotState: State<AudioLabSnapshot>) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = Modifier.fillMaxSize()
@@ -674,10 +730,12 @@ private fun DetailedOscilloscopeView(snapshotState: State<AudioLabSnapshot>) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(Res.string.audio_lab_tab_oscilloscope),
+                    text = ":: ${stringResource(Res.string.audio_lab_tab_oscilloscope).uppercase()}",
                     style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = ColorCyan,
+                        fontSize = 14.sp,
                     )
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -690,8 +748,9 @@ private fun DetailedOscilloscopeView(snapshotState: State<AudioLabSnapshot>) {
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(2.dp))
                     .background(DarkStudioBg)
+                    .crtScanlines()
             ) {
                 OscilloscopeCanvas(snapshotState = snapshotState, isCompact = false)
             }
@@ -702,9 +761,9 @@ private fun DetailedOscilloscopeView(snapshotState: State<AudioLabSnapshot>) {
 @Composable
 private fun TraceBadge(label: String, color: Color) {
     Surface(
-        shape = RoundedCornerShape(4.dp),
-        color = color.copy(alpha = 0.15f),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.5f))
+        shape = RoundedCornerShape(2.dp),
+        color = color.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.6f))
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -713,14 +772,15 @@ private fun TraceBadge(label: String, color: Color) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(6.dp)
-                    .background(color, CircleShape)
+                    .size(5.dp)
+                    .background(color, RoundedCornerShape(1.dp))
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
+                    fontSize = 9.5.sp,
                     color = color
                 )
             )
@@ -819,7 +879,7 @@ private fun OscilloscopeCanvas(
 @Composable
 private fun DetailedSpectrogramView(snapshotState: State<AudioLabSnapshot>) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = Modifier.fillMaxSize()
@@ -837,10 +897,12 @@ private fun DetailedSpectrogramView(snapshotState: State<AudioLabSnapshot>) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(Res.string.audio_lab_tab_spectrogram),
+                    text = ":: ${stringResource(Res.string.audio_lab_tab_spectrogram).uppercase()}",
                     style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = ColorCyan,
+                        fontSize = 14.sp,
                     )
                 )
 
@@ -987,7 +1049,7 @@ private fun SpectrogramCanvas(
 @Composable
 private fun DetailedWaveformSplitView(snapshotState: State<AudioLabSnapshot>) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = Modifier.fillMaxSize()
@@ -1004,16 +1066,19 @@ private fun DetailedWaveformSplitView(snapshotState: State<AudioLabSnapshot>) {
                     .padding(bottom = 6.dp)
             ) {
                 Text(
-                    text = stringResource(Res.string.audio_lab_tab_waveform),
+                    text = ":: ${stringResource(Res.string.audio_lab_tab_waveform).uppercase()}",
                     style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = ColorCyan,
+                        fontSize = 14.sp,
                     )
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = stringResource(Res.string.audio_lab_waveform_desc),
                     style = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
                         color = TextMutedColor,
                         fontSize = 11.sp,
                         lineHeight = 14.sp
@@ -1239,7 +1304,7 @@ private fun WaveformSplitCanvas(
 @Composable
 private fun DetailedGoniometerView(snapshotState: State<AudioLabSnapshot>) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = CardSurfaceBg,
         border = BorderStroke(1.dp, GridColor),
         modifier = Modifier.fillMaxSize()
@@ -1258,10 +1323,12 @@ private fun DetailedGoniometerView(snapshotState: State<AudioLabSnapshot>) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(Res.string.audio_lab_tab_goniometer),
+                    text = ":: ${stringResource(Res.string.audio_lab_tab_goniometer).uppercase()}",
                     style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = ColorCyan,
+                        fontSize = 14.sp,
                     )
                 )
 

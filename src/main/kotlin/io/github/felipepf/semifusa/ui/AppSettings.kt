@@ -343,7 +343,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_appearance),
                                 description = stringResource(Res.string.settings_appearance_desc),
-                                icon = Icons.Default.Palette,
+                                icon = TerminalIcons.Palette,
                                 accent = MaterialTheme.colorScheme.primary,
                                 onClick = { currentSection = SettingsSection.APPEARANCE }
                             )
@@ -351,7 +351,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_audio),
                                 description = stringResource(Res.string.settings_audio_desc),
-                                icon = Icons.Default.GraphicEq,
+                                icon = TerminalIcons.AudioLab,
                                 accent = MaterialTheme.colorScheme.secondary,
                                 onClick = { currentSection = SettingsSection.AUDIO }
                             )
@@ -359,7 +359,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_in_ear_tws),
                                 description = stringResource(Res.string.settings_in_ear_tws_desc),
-                                icon = Icons.Default.Headphones,
+                                icon = TerminalIcons.Headphones,
                                 accent = MaterialTheme.colorScheme.tertiary,
                                 onClick = { currentSection = SettingsSection.IN_EAR_TWS }
                             )
@@ -367,7 +367,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_parametric_eq),
                                 description = stringResource(Res.string.settings_peq_tab_desc),
-                                icon = Icons.Default.Tune,
+                                icon = TerminalIcons.Tune,
                                 accent = MaterialTheme.colorScheme.primary,
                                 onClick = { currentSection = SettingsSection.EQUALIZER }
                             )
@@ -375,7 +375,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_widgets),
                                 description = stringResource(Res.string.settings_widgets_desc),
-                                icon = Icons.Default.Widgets,
+                                icon = TerminalIcons.Widgets,
                                 accent = MaterialTheme.colorScheme.secondary,
                                 onClick = { currentSection = SettingsSection.WIDGETS }
                             )
@@ -383,7 +383,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.main_menu_library),
                                 description = stringResource(Res.string.settings_library_desc),
-                                icon = Icons.Default.LibraryMusic,
+                                icon = TerminalIcons.Library,
                                 accent = MaterialTheme.colorScheme.tertiary,
                                 onClick = { currentSection = SettingsSection.LIBRARY }
                             )
@@ -391,7 +391,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_language),
                                 description = getLanguageDisplayName(appLanguage),
-                                icon = Icons.Default.Language,
+                                icon = TerminalIcons.Globe,
                                 accent = MaterialTheme.colorScheme.primary,
                                 onClick = { currentSection = SettingsSection.LANGUAGE }
                             )
@@ -399,7 +399,7 @@ fun AppSettingsWindow(close: () -> Unit) {
                             SettingsCategoryItem(
                                 title = stringResource(Res.string.settings_about),
                                 description = stringResource(Res.string.settings_about_desc),
-                                icon = Icons.Default.Info,
+                                icon = TerminalIcons.Info,
                                 accent = MaterialTheme.colorScheme.secondary,
                                 onClick = { currentSection = SettingsSection.ABOUT }
                             )

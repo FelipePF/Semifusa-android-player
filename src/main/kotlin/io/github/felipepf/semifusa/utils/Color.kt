@@ -54,15 +54,29 @@ data class HSLColor(
 
     fun interpolate(another: HSLColor, progress: Float = .5f): HSLColor {
         require(progress in 0.0..1.0)
+        // Shortest-arc hue interpolation around the 360° color wheel
+        val diff = ((another.hue - hue + 540f) % 360f) - 180f
+        val interpHue = (hue + diff * progress).mod(360f)
         return HSLColor(
-            (hue..another.hue).progress(progress),
+            interpHue,
             (saturation..another.saturation).progress(progress),
             (lightness..another.lightness).progress(progress),
         )
     }
 
+    /**
+     * Preserves the album cover's true hue and rich saturation while keeping
+     * lightness in a clean, legible range for dark/AMOLED/light UI elements.
+     * Genuinely monochrome/B&W covers remain neutral instead of tinted.
+     */
     fun pastel(): HSLColor {
-        return interpolate(copy(saturation = 0.35f, lightness = 1f))
+        val targetSat = if (saturation < 0.08f) {
+            saturation
+        } else {
+            (saturation * 0.88f).coerceIn(0.32f, 0.82f)
+        }
+        val targetLight = lightness.coerceIn(0.58f, 0.78f)
+        return copy(saturation = targetSat, lightness = targetLight)
     }
 
     companion object {
@@ -79,7 +93,14 @@ fun Color.hsb(): HSLColor {
     val maxC = maxOf(r, g, b)
     val minC = minOf(r, g, b)
     val delta = maxC - minC
-    val saturation = if (maxC <= 0f) 0f else delta / maxC
+    // True HSL lightness and saturation (matches Color.hsl(...) accurately)
+    val lightness = (maxC + minC) * 0.5f
+    val saturation = if (delta <= 0f) {
+        0f
+    } else {
+        val denom = 1f - abs(2f * lightness - 1f)
+        if (denom <= 1e-5f) 0f else (delta / denom).coerceIn(0f, 1f)
+    }
     val hue = if (delta <= 0f) {
         0f
     } else {
@@ -90,7 +111,5 @@ fun Color.hsb(): HSLColor {
         } * 60f
         if (h < 0f) h + 360f else h
     }
-    // Middle component of (r, g, b)
-    val lightness = max(min(r, g), min(max(r, g), b))
     return HSLColor(hue, saturation, lightness)
 }

@@ -11,6 +11,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,10 +26,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,7 +72,7 @@ fun SemifusaBottomBar(
     val showMiniPlayer = hasPlayerPanel && selectedPanel != Panel.PLAYER && currentSong != null
 
     val cornerRadius by animateDpAsState(
-        targetValue = if (showMiniPlayer) 22.dp else 30.dp,
+        targetValue = if (showMiniPlayer) 16.dp else 14.dp,
         animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
         label = "islandCornerRadius",
     )
@@ -228,6 +238,7 @@ fun SemifusaBottomBar(
                                 size = buttonSize,
                                 iconSize = iconSize,
                                 containerColor = Color.Transparent,
+                                terminalStyle = true,
                             )
                             Spacer(Modifier.height(indicatorSpacing + indicatorHeight))
                         }
@@ -351,36 +362,142 @@ private fun BottomNavButton(
     indicatorSpacing: Dp,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "navTerminalScale",
+    )
+    val pressOffsetPx by animateFloatAsState(
+        targetValue = if (isPressed) 3f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "navTerminalOffset",
+    )
+
+    val csColors = MaterialTheme.colorScheme
+    val isLight = csColors.surface.luminance() > 0.5f
+    val shape = RoundedCornerShape(10.dp)
+
     val indicatorWidth by animateDpAsState(
         targetValue = if (isSelected) indicatorWidthTarget else 0.dp,
         label = "indicatorWidth",
     )
     val indicatorColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        targetValue = if (isSelected) csColors.primary else Color.Transparent,
         label = "indicatorColor",
     )
-    val buttonBgColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f) else Color.Transparent,
-        label = "buttonBgColor",
+    val topBg by animateColorAsState(
+        targetValue = when {
+            isSelected && !isLight -> csColors.primaryContainer.copy(alpha = 0.88f)
+            isSelected && isLight -> csColors.surface.copy(alpha = 0.95f)
+            !isLight -> csColors.surfaceContainerHigh.copy(alpha = 0.42f)
+            else -> csColors.surface.copy(alpha = 0.55f)
+        },
+        label = "navTopBg",
+    )
+    val bottomBg by animateColorAsState(
+        targetValue = when {
+            isSelected && !isLight -> csColors.surfaceContainerLowest.copy(alpha = 0.90f)
+            isSelected && isLight -> csColors.primaryContainer.copy(alpha = 0.78f)
+            !isLight -> csColors.surfaceContainerLowest.copy(alpha = 0.52f)
+            else -> csColors.surfaceVariant.copy(alpha = 0.52f)
+        },
+        label = "navBottomBg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            csColors.primary.copy(alpha = if (isLight) 0.68f else 0.76f)
+        } else {
+            csColors.onSurface.copy(alpha = if (isLight) 0.16f else 0.18f)
+        },
+        label = "navBorderColor",
     )
     val iconTint by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+        targetValue = when {
+            isSelected && isLight -> csColors.primary
+            isSelected -> csColors.onPrimaryContainer
+            else -> csColors.onSurface.copy(alpha = 0.78f)
+        },
         label = "iconTint",
     )
+    val topBevelColor = Color.White.copy(
+        alpha = when {
+            isSelected && isLight -> 0.72f
+            isSelected -> 0.24f
+            isLight -> 0.42f
+            else -> 0.10f
+        }
+    )
+    val elevation = when {
+        isPressed -> 1.dp
+        isSelected -> 7.dp
+        else -> 2.dp
+    }
+    val labelText = stringResource(panel.label)
+    val retroIcon = when (panel) {
+        Panel.HOME -> TerminalIcons.Home
+        Panel.LIBRARY -> TerminalIcons.Library
+        Panel.PLAYER -> TerminalIcons.Player
+        Panel.QUEUE -> TerminalIcons.Queue
+    }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        IconButton(
-            onClick = onClick,
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(buttonSize)
-                .background(color = buttonBgColor, shape = CircleShape),
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                    translationY = pressOffsetPx
+                }
+                .shadow(
+                    elevation = elevation,
+                    shape = shape,
+                    ambientColor = if (isSelected) csColors.primary.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.35f),
+                    spotColor = Color.Black.copy(alpha = if (isLight) 0.28f else 0.75f),
+                )
+                .clip(shape)
+                .background(
+                    brush = Brush.verticalGradient(listOf(topBg, bottomBg))
+                )
+                .drawWithCache {
+                    val strokePx = 1.dp.toPx()
+                    val inset = strokePx * 0.5f
+                    val radiusPx = 10.dp.toPx()
+                    onDrawWithContent {
+                        drawContent()
+                        // Subtle top bevel light
+                        drawLine(
+                            color = topBevelColor,
+                            start = Offset(radiusPx * 0.7f, strokePx),
+                            end = Offset(size.width - radiusPx * 0.7f, strokePx),
+                            strokeWidth = strokePx,
+                        )
+                        // Clean outer terminal frame
+                        drawRoundRect(
+                            color = borderColor,
+                            topLeft = Offset(inset, inset),
+                            size = Size(size.width - strokePx, size.height - strokePx),
+                            cornerRadius = CornerRadius(radiusPx, radiusPx),
+                            style = Stroke(width = strokePx),
+                        )
+                    }
+                }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = ripple(color = csColors.primary),
+                    onClickLabel = labelText,
+                    onClick = onClick,
+                ),
         ) {
             Icon(
-                imageVector = panel.icon,
-                contentDescription = stringResource(panel.label),
+                imageVector = retroIcon,
+                contentDescription = labelText,
                 modifier = Modifier.size(iconSize),
                 tint = iconTint,
             )
@@ -396,7 +513,7 @@ private fun BottomNavButton(
                 modifier = Modifier
                     .width(indicatorWidth)
                     .height(indicatorHeight)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(1.5.dp))
                     .background(indicatorColor),
             )
         }

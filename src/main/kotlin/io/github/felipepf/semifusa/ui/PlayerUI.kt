@@ -22,6 +22,8 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -39,9 +41,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -495,14 +501,15 @@ private fun PlaybackControlsRow(
     totalWidth: Dp = 400.dp,
 ) {
     val isCompact = totalWidth < 380.dp
-    val playPauseSize = if (largeControls) (if (isCompact) 62.dp else 68.dp) else 54.dp
-    val playPauseIconSize = if (largeControls) (if (isCompact) 52.dp else 58.dp) else 50.dp
-    val skipSize = if (largeControls) (if (isCompact) 48.dp else 52.dp) else 44.dp
-    val skipIconSize = if (largeControls) (if (isCompact) 38.dp else 42.dp) else 28.dp
+    // Slightly larger (+4dp) floating terminal-style transport buttons
+    val playPauseSize = if (largeControls) (if (isCompact) 66.dp else 72.dp) else 58.dp
+    val playPauseIconSize = if (largeControls) (if (isCompact) 36.dp else 40.dp) else 32.dp
+    val skipSize = if (largeControls) (if (isCompact) 52.dp else 56.dp) else 48.dp
+    val skipIconSize = if (largeControls) (if (isCompact) 26.dp else 28.dp) else 24.dp
     val modeSize = if (largeControls) (if (isCompact) 42.dp else 46.dp) else 42.dp
     val modeIconSize = if (largeControls) (if (isCompact) 28.dp else 32.dp) else 26.dp
-    val outerSpacing = if (largeControls) (if (isCompact) 10.dp else 16.dp) else 16.dp
-    val innerSpacing = if (largeControls) (if (isCompact) 8.dp else 12.dp) else 8.dp
+    val outerSpacing = if (largeControls) (if (isCompact) 10.dp else 14.dp) else 14.dp
+    val innerSpacing = if (largeControls) (if (isCompact) 10.dp else 14.dp) else 10.dp
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         ShuffleIcon(
@@ -512,12 +519,13 @@ private fun PlaybackControlsRow(
             iconModifier = Modifier.size(modeIconSize),
         )
         Spacer(Modifier.width(outerSpacing))
-        PlayerIcon(
+        TerminalTransportButton(
             cs = cs,
-            icon = Icons.Default.SkipPrevious,
+            icon = TerminalIcons.SkipPrevious,
             label = stringResource(Res.string.action_go_to_previous_song),
             size = skipSize,
-            iconModifier = Modifier.size(skipIconSize),
+            iconSize = skipIconSize,
+            isPrimary = false,
         ) {
             player.transformQueue { queue ->
                 queue?.previous() to Position.Beginning
@@ -525,12 +533,13 @@ private fun PlaybackControlsRow(
             player.play()
         }
         Spacer(Modifier.width(innerSpacing))
-        PlayerIcon(
+        TerminalTransportButton(
             cs = cs,
-            icon = if (player.pause) Icons.Default.PlayArrow else Icons.Default.Pause,
+            icon = if (player.pause) TerminalIcons.Play else TerminalIcons.Pause,
             label = stringResource(if (player.pause) Res.string.action_play else Res.string.action_pause),
-            iconModifier = Modifier.size(playPauseIconSize),
             size = playPauseSize,
+            iconSize = playPauseIconSize,
+            isPrimary = true,
         ) {
             if (player.pause) {
                 player.play()
@@ -539,12 +548,13 @@ private fun PlaybackControlsRow(
             }
         }
         Spacer(Modifier.width(innerSpacing))
-        PlayerIcon(
+        TerminalTransportButton(
             cs = cs,
-            icon = Icons.Default.SkipNext,
+            icon = TerminalIcons.SkipNext,
             label = stringResource(Res.string.action_go_to_next_song),
             size = skipSize,
-            iconModifier = Modifier.size(skipIconSize),
+            iconSize = skipIconSize,
+            isPrimary = false,
         ) {
             player.transformQueue { queue ->
                 queue?.next() to Position.Beginning
@@ -562,6 +572,124 @@ private fun PlaybackControlsRow(
 }
 
 @Composable
+private fun TerminalTransportButton(
+    cs: CoroutineScope,
+    icon: ImageVector,
+    label: String,
+    size: Dp,
+    iconSize: Dp,
+    isPrimary: Boolean,
+    onClick: suspend CoroutineScope.() -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.93f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "terminalBtnScale",
+    )
+    val pressOffsetPx by animateFloatAsState(
+        targetValue = if (isPressed) 5f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "terminalBtnOffset",
+    )
+
+    val csColors = MaterialTheme.colorScheme
+    val isLight = csColors.surface.luminance() > 0.5f
+    val shape = RoundedCornerShape(if (isPrimary) 12.dp else 10.dp)
+
+    val topBg = when {
+        isPrimary && !isLight -> csColors.primaryContainer.copy(alpha = 0.88f)
+        isPrimary && isLight -> csColors.surface.copy(alpha = 0.94f)
+        !isLight -> csColors.surfaceContainerHigh.copy(alpha = 0.78f)
+        else -> csColors.surface.copy(alpha = 0.86f)
+    }
+    val bottomBg = when {
+        isPrimary && !isLight -> csColors.surfaceContainerLowest.copy(alpha = 0.92f)
+        isPrimary && isLight -> csColors.primaryContainer.copy(alpha = 0.82f)
+        !isLight -> csColors.surfaceContainerLowest.copy(alpha = 0.84f)
+        else -> csColors.surfaceVariant.copy(alpha = 0.82f)
+    }
+    val borderColor = if (isPrimary) {
+        csColors.primary.copy(alpha = if (isLight) 0.65f else 0.72f)
+    } else {
+        csColors.onSurface.copy(alpha = if (isLight) 0.28f else 0.30f)
+    }
+    val topBevelColor = Color.White.copy(alpha = if (isLight) 0.70f else 0.24f)
+    val shadowAmbient = if (isPrimary) csColors.primary else Color.Black
+    val contentTint = if (isPrimary) {
+        if (isLight) csColors.primary else csColors.onPrimaryContainer
+    } else {
+        csColors.onSurface
+    }
+    val elevation = if (isPressed) {
+        if (isPrimary) 4.dp else 2.dp
+    } else {
+        if (isPrimary) 14.dp else 9.dp
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(size)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+                translationY = pressOffsetPx
+            }
+            .shadow(
+                elevation = elevation,
+                shape = shape,
+                ambientColor = shadowAmbient.copy(alpha = 0.65f),
+                spotColor = Color.Black.copy(alpha = if (isLight) 0.38f else 0.85f),
+            )
+            .clip(shape)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(topBg, bottomBg),
+                )
+            )
+            .drawWithCache {
+                val strokePx = 1.dp.toPx()
+                val inset = strokePx * 0.5f
+                val cornerRadiusPx = (if (isPrimary) 12.dp else 10.dp).toPx()
+                onDrawWithContent {
+                    drawContent()
+                    // Subtle top light bevel so keycap feels physically elevated over the blur
+                    drawLine(
+                        color = topBevelColor,
+                        start = Offset(cornerRadiusPx * 0.7f, strokePx),
+                        end = Offset(this.size.width - cornerRadiusPx * 0.7f, strokePx),
+                        strokeWidth = strokePx,
+                    )
+                    // Crisp terminal outer frame
+                    drawRoundRect(
+                        color = borderColor,
+                        topLeft = Offset(inset, inset),
+                        size = Size(this.size.width - strokePx, this.size.height - strokePx),
+                        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+                        style = Stroke(width = strokePx),
+                    )
+                }
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = csColors.primary),
+                onClickLabel = label,
+            ) {
+                cs.launch { onClick() }
+            },
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = contentTint,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+@Composable
 private fun PlayerLyricsToggleBar(
     showLyrics: Boolean,
     onToggleLyrics: () -> Unit,
@@ -570,31 +698,25 @@ private fun PlayerLyricsToggleBar(
     onAdjustOffset: (Int) -> Unit,
     onOpenSearch: () -> Unit,
 ) {
+    val theme by Preferences.theme.state
+    val isAmoled = theme == SemifusaTheme.UserPreference.AMOLED
+    val pillShape = RoundedCornerShape(10.dp)
+    val idleBg = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+    val idleBorder = if (isAmoled) Color.White.copy(alpha = 0.22f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    val activeBg = if (isAmoled) Color.Black else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+    val activeContentColor = if (isAmoled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer
+    val activeBorder = MaterialTheme.colorScheme.primary.copy(alpha = if (isAmoled) 0.72f else 0.4f)
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Surface(
             onClick = onToggleLyrics,
-            shape = CircleShape,
-            color = if (showLyrics) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-            },
-            contentColor = if (showLyrics) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
-            border = BorderStroke(
-                1.dp,
-                if (showLyrics) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-                }
-            ),
+            shape = pillShape,
+            color = if (showLyrics) activeBg else idleBg,
+            contentColor = if (showLyrics) activeContentColor else MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(1.dp, if (showLyrics) activeBorder else idleBorder),
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -602,7 +724,7 @@ private fun PlayerLyricsToggleBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lyrics,
+                    imageVector = TerminalIcons.Lyrics,
                     contentDescription = stringResource(
                         if (showLyrics) Res.string.action_hide_lyrics else Res.string.action_show_lyrics
                     ),
@@ -619,10 +741,10 @@ private fun PlayerLyricsToggleBar(
         if (!(showLyrics && lyricsFocusMode)) {
             Surface(
                 onClick = { io.github.felipepf.semifusa.AppState.openAudioLab.value = true },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = pillShape,
+                color = idleBg,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                border = BorderStroke(1.dp, idleBorder),
             ) {
                 Row(
                     modifier = Modifier.padding(
@@ -633,7 +755,7 @@ private fun PlayerLyricsToggleBar(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.GraphicEq,
+                        imageVector = TerminalIcons.AudioLab,
                         contentDescription = stringResource(Res.string.audio_lab),
                         modifier = Modifier.size(16.dp),
                     )
@@ -650,9 +772,9 @@ private fun PlayerLyricsToggleBar(
         if (showLyrics) {
             if (isSynced) {
                 Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                    shape = pillShape,
+                    color = idleBg,
+                    border = BorderStroke(1.dp, idleBorder),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -691,16 +813,16 @@ private fun PlayerLyricsToggleBar(
 
             Surface(
                 onClick = onOpenSearch,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+                shape = pillShape,
+                color = idleBg,
+                border = BorderStroke(1.dp, idleBorder),
             ) {
                 Box(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Search,
+                        imageVector = TerminalIcons.Search,
                         contentDescription = stringResource(Res.string.lyrics_search_manual),
                         modifier = Modifier.size(16.dp),
                     )
